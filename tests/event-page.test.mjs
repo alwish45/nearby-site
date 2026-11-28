@@ -223,3 +223,24 @@ test('the photo album link is http(s) only', async () => {
   assert.equal(await t.page.locator('a', { hasText: 'Open the photo album' }).getAttribute('href'), 'https://photos.app.goo.gl/abc');
   await t.close();
 });
+
+test('the host’s messages show on the page, newest first and escaped; comments say they notify no one', async () => {
+  const t = await openEvent(makeEvent({ activity: [
+    { line: '📝 The host changed the details: Saturday, Nov 28 at 7pm' },
+    { line: '📣 Parking’s out back' },
+    { line: '📣 Bring a <b>coat</b>' },
+  ] }));
+  const box = t.page.locator('.fromhost');
+  assert.equal(await box.count(), 1);
+  const lines = await box.locator('p').allInnerTexts();
+  assert.deepEqual(lines, ['Bring a <b>coat</b>', 'Parking’s out back']); // newest first, shown as text
+  assert.doesNotMatch(await box.innerText(), /changed the details/);   // only the host's messages
+  assert.match(await t.page.locator('#step-notes').innerText(), /Comments[\s\S]*No one gets a notification/);
+  await t.close();
+});
+
+test('a private address with no place name says when it’s shared, not a bare pin', async () => {
+  const t = await openEvent(makeEvent({ event: { ...makeEvent().event, place: {}, address_hidden: true } }));
+  assert.match(await t.page.locator('#app').innerText(), /📍 Address shared once you RSVP Going/);
+  await t.close();
+});
