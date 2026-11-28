@@ -51,6 +51,9 @@
   .guest:last-child { border-bottom:0; }
   .banner { background:#fee2e2; color:#7f1d1d; font-weight:800; padding:12px; border-radius:12px; }
   .note { white-space:pre-wrap; }
+  .fromhost { background:#fff7e6; border:1px solid #f5dfb0; border-radius:12px; padding:12px; margin:14px 0; }
+  .fromhost b { color:#7a5a12; }
+  .fromhost p { margin:6px 0 0; white-space:pre-wrap; }
   .small { font-size:14px; color:var(--muted); }
   .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
   .cta { display:block; text-align:center; background:var(--fill); color:#fff; text-decoration:none; font-weight:800; padding:14px; border-radius:14px; margin-top:24px; }
@@ -167,11 +170,12 @@ function render() {
       ${notDenver ? '<div class="small" style="color:inherit">🕐 Utah time (MT)</div>' : ''}</div>
     ${ev.cancelled ? '<p class="banner">🚫 This event was cancelled.</p>' : ''}
     ${e.updated_at && !ev.cancelled ? `<p class="small">Updated ${esc(new Date(e.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</p>` : ''}
-    <p><b>📍 ${esc(place.business || place.title || '')}</b>${place.address ? '<br>' + esc(place.address) : ''}</p>
+    <p><b>📍 ${esc(place.business || place.title || (e.address_hidden ? 'Address shared once you RSVP Going' : ''))}</b>${place.address ? '<br>' + esc(place.address) : ''}</p>
     ${e.address_hidden ? '<p class="small">The address is shared with guests who say they’re going.</p>' : ''}
     ${e.host ? `<p class="small">Hosted by ${esc(e.host)}</p>` : ''}
     ${bookHtml(e)}
     ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}
+    ${fromHostHtml(ev)}
     <div class="actions">
       ${!ev.cancelled ? `<a class="ghost" href="${esc(calLink(e))}" target="_blank" rel="noopener">🗓️ Add to calendar</a>` : ''}
       ${(place.address || place.business) && !e.address_hidden ? `<a class="ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address || place.business)}" target="_blank" rel="noopener">🧭 Directions</a>` : ''}
@@ -196,11 +200,19 @@ function render() {
       ${!ev.cancelled && !done ? `<div class="row" style="margin-top:10px"><input type="text" id="bring" maxlength="60" placeholder="I’m bringing…"><button class="btn" onclick="addBring()">Add</button></div>` : ''}
       ${bringErr ? `<p class="err">${esc(bringErr)}</p>` : ''}</div>` : ''}
     ${done && !ev.cancelled ? `<div class="card"><h2>How was it? 📸</h2>${album ? `<a class="ghost" href="${esc(album)}" target="_blank" rel="noopener">Open the photo album</a>` : '<p class="small">The host can add a shared photo album.</p>'}</div>` : ''}
-    <div class="card" id="step-notes"><h2>Notes</h2>
-      ${(ev.comments || []).slice(-20).map(n => `<div class="guest"><b>${esc(n.name)}</b> ${esc(n.body)}</div>`).join('') || '<p class="small">No notes yet.</p>'}
-      ${!ev.cancelled ? `<div class="row" style="margin-top:10px"><input type="text" id="note" maxlength="300" placeholder="Say something to everyone"><button class="btn" onclick="addNote()">Post</button></div>` : ''}
+    <div class="card" id="step-notes"><h2>Comments</h2>
+      <p class="small">Shows on this page. No one gets a notification.</p>
+      ${(ev.comments || []).slice(-20).map(n => `<div class="guest"><b>${esc(n.name)}</b> ${esc(n.body)}</div>`).join('') || '<p class="small">No comments yet.</p>'}
+      ${!ev.cancelled ? `<div class="row" style="margin-top:10px"><input type="text" id="note" maxlength="300" placeholder="Add a comment" aria-label="Add a comment"><button class="btn" onclick="addNote()">Post</button></div>` : ''}
       ${noteErr ? `<p class="err">${esc(noteErr)}</p>` : ''}</div>
     ${host ? '<p class="small">You’re a host. Open near.by on your phone to edit the event, message guests or cancel it.</p>' : ''}`;
+}
+
+// The host's last few messages ("📣 …" activity lines), newest first: guests
+// on this page get no notification, so this is where they see them.
+function fromHostHtml(ev) {
+  const lines = (ev.activity || []).map(a => String((a && a.line) || '')).filter(l => l.startsWith('📣 ')).slice(-3).reverse();
+  return lines.length ? `<div class="fromhost"><b>📣 From the host</b>${lines.map(l => `<p>${esc(l.slice(2).trim())}</p>`).join('')}</div>` : '';
 }
 
 function setGuests(d) { const e = ev.event || {}; guests = Math.min(Math.max(guests + d, 0), Number(e.plus_ones) || 0); const el = document.getElementById('gcount'); if (el) el.textContent = guests ? '+' + guests : 'just me'; }
