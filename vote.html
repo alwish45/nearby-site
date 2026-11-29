@@ -2513,7 +2513,11 @@ async function lockIn(kept = null, chosen = null) {
   if (!final.day && poll.plan_day) final.day = poll.plan_day;
   if (!chosen && !confirm('Lock it in? Voting stops and everyone is told the plan.')) return; // a day's plan was confirmed already
   await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: final }); render(); toast('It’s set · everyone’s been told'); }
-    catch (e) { alert(/only the/.test(e.message) ? 'Only the organizers can lock it in.' : "Couldn't lock it in. Try again."); } });
+    catch (e) {
+      // A co-organizer made it final first: show their plan instead of replacing it.
+      if (/already set/.test(e.message)) { try { poll = await rpc('get_poll', { p_code: code, p_voter_key: me }); render(); } catch {} alert('It’s already set. Have a look at the plan.'); return; }
+      alert(/only the/.test(e.message) ? 'Only the organizers can lock it in.' : "Couldn't lock it in. Try again.");
+    } });
 }
 async function unlock() {
   if (!isOrg() || !confirm('Unlock the plan? Friends can vote and suggest again until it’s locked in.')) return;
