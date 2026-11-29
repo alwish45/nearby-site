@@ -14,8 +14,14 @@ async function withPlan(poll, opts, fn) {
 }
 const texts = (t, sel) => t.page.locator(sel).allInnerTexts();
 const count = (t, sel) => t.page.locator(sel).count();
+// "✏️ Suggest a change": the page shows just the plan until it's tapped.
+async function suggest(t) {
+  if (await t.page.locator('#changeplan[aria-expanded="false"]').count()) await t.page.click('#changeplan');
+}
 // The floating button, then wait for the nearby list to load.
 async function openAdd(t) {
+  await suggest(t);
+  await suggest(t);
   await t.page.click('#fab');
   await t.page.waitForSelector('#step-addstop');
   await t.page.waitForFunction(() => !/Loading what’s on nearby/.test(document.getElementById('step-addstop')?.textContent || ''));
@@ -466,6 +472,7 @@ describe('suggest another place for a stop', () => {
   });
   test('a 5:30pm dinner stop starts on Evening + Food, and "Show everything" clears them', async () => {
     await withPlan(dinnerDrinks(), { name: 'Sam', nearby: rows() }, async t => {
+      await suggest(t);
       await t.page.click('[data-suggest="0"]');
       await t.page.waitForSelector('.pick');
       assert.equal(await count(t, '[data-slot="evening"].on'), 1);
@@ -482,6 +489,7 @@ describe('suggest another place for a stop', () => {
 
   test('adding a place from a stop’s list joins that stop', async () => {
     await withPlan(dinnerDrinks(), { name: 'Sam', nearby: rows() }, async t => {
+      await suggest(t);
       await t.page.click('[data-suggest="0"]');
       await t.page.waitForSelector('.pick');
       const id = await t.page.locator('.pick .plus').first().getAttribute('data-id');
@@ -503,11 +511,13 @@ describe('suggest another place for a stop', () => {
       weekly: [aroundRow({ title: 'Friday trivia', deal_type: 'recurring', recurring_days: [5] }), aroundRow({ title: 'Saturday karaoke', deal_type: 'recurring', recurring_days: [6] })],
     };
     await withPlan(poll, { name: 'Sam', nearby }, async t => {
+      await suggest(t);
       await t.page.click('[data-suggest="1"]');
       await t.page.click('#feedclear'); // the stop's own filters (Evening · Food) aside
       await t.page.waitForSelector('.pick');
       assert.match(await t.text('.feed .who'), /What’s on Sat, Nov 28/);
       assert.deepEqual((await texts(t, '.pick .grow > .t')).sort(), ['Sat show', 'Saturday karaoke']);
+      await suggest(t);
       await t.page.click('[data-suggest="0"]');
       await t.page.waitForSelector('.feed');
       await t.page.waitForFunction(() => /Fri, Nov 27/.test(document.querySelector('.feed .who')?.textContent || ''));
@@ -538,6 +548,8 @@ describe('suggest another place for a stop', () => {
 describe('a plan for each day', () => {
   test('day rows offer "＋ Plan Sat", "＋ Add to Fri" and "↪ Bring over from Fri"', async () => {
     await withPlan(friWithSat(), async t => {
+      assert.equal(await count(t, '#step-day .dayplan'), 0, 'only after "Suggest a change"');
+      await suggest(t);
       const rows = await texts(t, '#step-day .dayplan');
       assert.match(rows[0], /2 stops: 5:30pm, 8pm/);
       assert.match(rows[0], /＋ Add to Fri/);
@@ -551,6 +563,7 @@ describe('a plan for each day', () => {
 
   test('"＋ Plan Sat" adds your own stop on Saturday', async () => {
     await withPlan(friWithSat(), { name: 'Sam' }, async t => {
+      await suggest(t);
       await t.page.click(`[data-planday="${SAT}"]`);
       await t.page.waitForSelector('#step-addstop');
       assert.match(await t.page.locator('#step-addstop h2').textContent(), /Add something to Saturday, Nov 28/);
@@ -569,6 +582,7 @@ describe('a plan for each day', () => {
 
   test('bring over: the sheet lists Friday’s stops and copies them to Saturday', async () => {
     await withPlan(friWithSat(), { name: 'Sam' }, async t => {
+      await suggest(t);
       await t.page.click(`[data-bringfrom="${FRI}|${SAT}"]`);
       await t.page.waitForSelector('#bring-t');
       assert.equal(await t.text('#bring-t'), 'Bring over to Saturday, Nov 28');
@@ -589,6 +603,7 @@ describe('a plan for each day', () => {
 
   test('bring over only what you leave ticked', async () => {
     await withPlan(friWithSat(), { name: 'Sam' }, async t => {
+      await suggest(t);
       await t.page.click(`[data-bringfrom="${FRI}|${SAT}"]`);
       await t.page.click('[data-bpi="0"]');
       assert.equal(await t.text('#bring-ok'), 'Bring 1 stop over');
@@ -688,6 +703,29 @@ describe('show nights: rides and a festival lineup', () => {
   });
 });
 
+describe('just the plan until you suggest a change', () => {
+  const SUGGEST = ['[data-suggest]', '#fab', '#stopopen', '[data-pmore]', '#daymore', '#addtime', '#zoom', '[data-planday]'];
+  const shown = async t => { const out = []; for (const sel of SUGGEST) if (await count(t, sel)) out.push(sel); return out; };
+  test('friends see the plan, the votes and "✏️ Suggest a change", none of the ways to change it', async () => {
+    await withPlan(dinnerDrinks({ counts: [2, 1, 0] }), async t => {
+      assert.deepEqual(await shown(t), []);
+      assert.equal(await count(t, '.opt[data-i]'), 3, 'the places are still there to vote on');
+      assert.match(await t.text('#changeplan'), /Suggest a change\s+A new time, day or place/);
+      await t.page.click('#changeplan');
+      assert.ok((await shown(t)).includes('[data-suggest]'));
+      assert.ok((await shown(t)).includes('#fab'));
+      assert.match(await t.text('#changeplan'), /Done suggesting/);
+      await t.page.click('[data-suggest="0"]');
+      await t.page.click('#changeplan');
+      assert.deepEqual(await shown(t), [], 'Done closes everything');
+    });
+  });
+  test('no button once it’s locked in or closed', async () => {
+    await withPlan(dinnerDrinks({ final: { parts: [0, 2], day: FRI } }), async t => assert.equal(await count(t, '#changeplan'), 0));
+    await withPlan(dinnerDrinks({ closed: true }), async t => assert.equal(await count(t, '#changeplan'), 0));
+  });
+});
+
 describe('organizers', () => {
   test('friends (not organizers) see no organizer controls', async () => {
     await withPlan(dinnerDrinks({ counts: [2, 1, 0] }), async t => {
@@ -702,6 +740,35 @@ describe('organizers', () => {
       assert.equal(await count(t, '#invitemore'), 1);
     });
     await withPlan(dinnerDrinks({ is_organizer: false, is_creator: true }), async t => assert.equal(await count(t, '#lockin'), 0));
+  });
+
+  test('friends can invite friends: the same link, saying who it’s from', async () => {
+    const shared = async t => {
+      await t.page.evaluate(() => { window.__shared = []; navigator.share = async d => { window.__shared.push(d.text); }; });
+      await t.page.click('#invitefriend');
+      await t.page.waitForFunction(() => window.__shared.length === 1);
+      return t.page.evaluate(() => window.__shared[0]);
+    };
+    await withPlan(dinnerDrinks({ counts: [2, 1, 0] }), { name: 'Sam' }, async t => {
+      assert.equal(await count(t, '#invitemore'), 0);
+      assert.match(await t.text('#invitebox'), /Invite a friend/);
+      const text = await shared(t);
+      assert.match(text, /^Sam invited you$/m);
+      assert.match(text, /Vote, suggest a place or another time \(no app needed\): .*vote\.html\?p=test123$/);
+    });
+    // Locked in: "Send the plan to a friend", with just the picks.
+    await withPlan(dinnerDrinks({ final: { parts: [0, 2], day: FRI } }), async t => {
+      assert.match(await t.text('#invitefriend'), /Send the plan to a friend/);
+      const text = await shared(t);
+      assert.doesNotMatch(text, /\(vote\)|invited you/);
+      assert.match(text, /Say if you’re in \(no app needed\)/);
+    });
+    // Organizers (co-organizers too) have the button at the top instead.
+    await withPlan(dinnerDrinks({ is_organizer: true, is_creator: false }), async t => {
+      assert.equal(await count(t, '#invitemore'), 1);
+      assert.equal(await count(t, '#invitebox'), 0);
+    });
+    await withPlan(dinnerDrinks({ closed: true }), async t => assert.equal(await count(t, '#invitebox'), 0));
   });
 
   test('"⭐ Also organizing" names the co-organizers, even before anyone answers', async () => {
@@ -832,6 +899,7 @@ describe('times and days', () => {
       await t.page.click('[data-ptime="1|20:00"]');
       assert.deepEqual(await t.waitCall('toggle_part_time'), { p_code: CODE, p_voter_key: VOTER, p_part: 1, p_time: '20:00', p_name: 'Sam' });
       await t.page.waitForSelector('[data-ptime="1|20:00"].on');
+      await suggest(t);
       await t.page.click('[data-pmore="0"]');
       await t.page.click('[data-ptime="0|18:30"]');
       assert.deepEqual(await t.waitCall('toggle_part_time', 2), { p_code: CODE, p_voter_key: VOTER, p_part: 0, p_time: '18:30', p_name: 'Sam' });
@@ -844,6 +912,7 @@ describe('times and days', () => {
       assert.deepEqual(await t.waitCall('toggle_time'), { p_code: CODE, p_voter_key: VOTER, p_index: 1, p_name: 'Sam' });
     });
     await withPlan(dinnerDrinks(), { name: 'Sam' }, async t => {
+      await suggest(t);
       await t.page.click('#daymore');
       await t.page.click(`[data-dayadd="${SAT}"]`);
       assert.deepEqual(await t.waitCall('add_poll_time'), { p_code: CODE, p_voter_key: VOTER, p_day: SAT, p_time: '17:30', p_name: 'Sam', p_planned_day: FRI, p_planned_time: '17:30' });
@@ -879,6 +948,7 @@ describe('more ways to add', () => {
   test('typing your own stop while the nearby list loads keeps the typing going', async () => {
     const slow = async () => { await new Promise(r => setTimeout(r, 2000)); return [nearRow({ title: 'Lunch special' })]; };
     await withPlan(makePoll({ plan_day: TODAY, parts: [{ name: 'Dinner', time: '19:00' }], options: [opt({ part: 0 })] }), { name: 'Sam', rpc: { deals_near_v3: slow } }, async t => {
+      await suggest(t);
       await t.page.click('#fab');
       await t.page.click('#owntitle');
       await t.page.keyboard.type('Bow');
@@ -913,6 +983,7 @@ describe('more ways to add', () => {
 
   test('"＋ Add to Fri" in a plan for each day offers only Friday’s stops to join', async () => {
     await withPlan(eachDay(), { name: 'Sam' }, async t => {
+      await suggest(t);
       await t.page.click(`[data-planday="${FRI}"]`);
       await t.page.fill('#owntitle', 'Bowling');
       await t.page.click('#ownadd');
@@ -990,6 +1061,7 @@ describe('times that have passed today', () => {
 
   test('other-time chips skip times already gone', async () => {
     await withPlan(lateLunch(), { now: at210 }, async t => {
+      await suggest(t);
       await t.page.click('[data-pmore="1"]');
       const chips = await t.page.locator('[data-ptime^="1|"]').evaluateAll(bs => bs.map(b => b.dataset.ptime.split('|')[1]));
       assert.ok(chips.includes('14:30'));
@@ -1009,6 +1081,7 @@ describe('times that have passed today', () => {
 
   test('on another day nothing is left out', async () => {
     await withPlan({ ...lateLunch(), plan_day: FRI }, { now: at210 }, async t => {
+      await suggest(t);
       await t.page.click('[data-pmore="1"]');
       const chips = await t.page.locator('[data-ptime^="1|"]').evaluateAll(bs => bs.map(b => b.dataset.ptime.split('|')[1]));
       assert.ok(chips.includes('12:00'));
@@ -1329,7 +1402,9 @@ describe('the hangout', () => {
       assert.equal(await count(t, '.game'), 1, 'opens once, not on every redraw');
     });
     await withPlan(hang(), { name: 'Kai', hash: '#hangout' }, async t => {
-      await t.page.waitForFunction(() => document.getElementById('hangout').getBoundingClientRect().top < 50);
+      // At the top of the screen, or as far down as the page goes (a short page).
+      await t.page.waitForFunction(() => document.getElementById('hangout').getBoundingClientRect().top < 50
+        || (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2));
       assert.equal(await count(t, '.game'), 0);
     });
   });
