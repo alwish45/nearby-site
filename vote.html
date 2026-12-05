@@ -273,6 +273,12 @@ const openDetails = new Set();
 // The organizer moves a place to another stop, or to a new time ("↔ Move").
 let moveOpen = null;
 let editing = false; // the organizer's "Edit stops": Move and remove show only then
+// The page shows just the plan. "✏️ Suggest a change" opens the ways to
+// suggest a new time, day or place (and anything already open keeps them shown).
+let changing = false;
+const suggestOn = () => changing || adding || addingTime || dayOpen || stopOpen || !!zoom || ptOpen.size > 0;
+const canSuggest = () => !!poll && !poll.final && !poll.closed && !!(poll.can_add || poll.can_add_time || Array.isArray(poll.times));
+function stopSuggesting() { changing = false; adding = false; addPart = null; addingTime = false; dayOpen = false; stopOpen = false; zoom = null; ptOpen.clear(); addDay = null; }
 function moveHtml(o, i, pi, p) {
   if (moveOpen !== i) return `<button class="linkbtn movebtn" data-move="${i}">↔ Move to another time</button>`;
   const pd = partDay(p);
@@ -436,7 +442,7 @@ function render() {
     ${peopleHtml()}
     ${activityHtml()}
     ${hangbarHtml(fullyClosed)}
-    ${poll.is_creator && !poll.closed && !poll.final ? '<button class="downbtn" id="invitemore" style="margin:4px 0 12px">📣 Send the link to friends</button>' : ''}
+    ${isOrg() && !poll.closed && !poll.final ? '<button class="downbtn" id="invitemore" style="margin:4px 0 12px">📣 Send the link to friends</button>' : ''}
     <p class="sub">${invite
       ? (poll.closed ? 'This invite has closed.' : rsvpShown ? 'Tap “I’m in” if you’re coming. No app needed.' : 'Tap “I’m down” if you’re in. No app needed.')
       : `${poll.closed ? 'This vote has closed.' : final ? 'The plan is set. Say if you’re in below.' : (poll.parts || []).length ? 'Tick the times you can make and vote on places. No app needed.' : multi ? (voted ? 'Thanks! Tap any others you’d be happy with, or tap again to undo.' : 'Tap every one you’d be happy with. No app needed.') : voted ? 'Thanks for voting! Tap another to change it.' : 'Tap your favorite. No app needed.'} ${people ? `· ${people} ${people === 1 ? 'person' : 'people'} voted` : ''}`}</p>
@@ -451,6 +457,7 @@ function render() {
     ${isPotluckPoll() ? bringHtml(fullyClosed) : ''}
     ${hasShow() ? showPlanHtml(fullyClosed) : ''}
     ${parted && rsvpShown ? rsvpHtml(final, fullyClosed) : ''}
+    ${canSuggest() ? `<button class="edittoggle ${suggestOn() ? 'on' : ''}" id="changeplan" aria-expanded="${suggestOn()}"><b>${suggestOn() ? '✓ Done suggesting' : '✏️ Suggest a change'}</b><span>${suggestOn() ? 'Suggest another place, time or day below' : 'A new time, day or place'}</span></button>` : ''}
     ${stepsHtml(sections, mine, final, invite, parted, rsvpShown)}
     ${parted && !final && !poll.closed ? '<h2 class="sec">Help shape it</h2>' : ''}
     ${final ? finalHtml(final) : !invite && !parted ? summaryHtml(sections, partWin, win, lead, mine, people) : ''}
@@ -487,7 +494,7 @@ function render() {
       </button>${more(o, i)}${editing && p && isOrg() && !final && !poll.closed ? moveHtml(o, i, pi, p) : ''}`;
       }).join('');
       const open = adding && addPart === pi;
-      const sug = poll.can_add && !final && (!p || idxs.length < 6)
+      const sug = suggestOn() && poll.can_add && !final && (!p || idxs.length < 6)
         ? `<button class="suggest" data-suggest="${pi ?? ''}">${open ? 'Done' : p ? `＋ Suggest another place${p.time ? ` for ${esc(t12(p.time))}` : ''}` : '＋ Suggest another place'}</button>${open ? (p && 'part_times' in poll ? ownHtml(/walk|park|hang|something to do|activity/i.test(p.name), /^potluck\b/i.test(p.name || '')) : '') + picksHtml() : ''}` : '';
       return head + opts + sug + (p ? threadHtml(pi, p) : '');
     }).join('')}
@@ -499,6 +506,7 @@ function render() {
       <div class="m">${(poll.down || []).length ? esc(poll.down.join(', ')) : parted ? 'Tap if you’re in for the night.' : `Tap if you’re in for ${esc(poll.options[go].business || 'the winner')}.`}</div>
       <button class="downbtn ${poll.i_am_down ? 'on' : ''}" id="downbtn" ${fullyClosed ? 'disabled' : ''}>${poll.i_am_down ? '✓ You’re down (tap to undo)' : 'I’m down 🙌'}</button>
     </div>` : ''}
+    ${!poll.closed && !(isOrg() && !final) ? `<div class="box" id="invitebox"><h2>📣 Know someone who’d come?</h2><p class="m" style="margin:0">Send them the link. ${final ? 'They’ll see the plan and can say they’re in.' : 'They can vote, suggest a place and say they’re in, like you.'} No app needed.</p><button class="downbtn" id="invitefriend">${final ? 'Send the plan to a friend' : 'Invite a friend'}</button></div>` : ''}
     ${hangoutHtml(fullyClosed)}
     ${notesHtml(nameCard || savedName ? null : '', typedNote)}
     ${stopHtml()}
@@ -514,6 +522,13 @@ function render() {
   document.getElementById('name')?.addEventListener('keydown', e => { if (e.key === 'Enter') saveName(); });
   document.getElementById('name')?.addEventListener('input', e => { try { if (e.target.value.trim()) localStorage.setItem('nearby.name', e.target.value.trim()); } catch {} });
   document.getElementById('invitemore')?.addEventListener('click', inviteMore);
+  document.getElementById('changeplan')?.addEventListener('click', () => {
+    if (suggestOn()) { stopSuggesting(); render(); return; }
+    changing = true; render();
+    const first = app.querySelector('[data-suggest], #addtime, #daymore, [data-pmore], #stopopen');
+    first?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  });
+  document.getElementById('invitefriend')?.addEventListener('click', inviteMore);
   document.getElementById('chname')?.addEventListener('click', () => { nameAsk = true; render(); document.getElementById('name')?.focus(); });
   document.getElementById('ics')?.addEventListener('click', downloadIcs);
   bindHangout();
@@ -860,7 +875,7 @@ function timesAround(ds, center, place) {
   return [...list].filter(t => !gonePast(ds, t)).sort((a, b) => nmins(a) - nmins(b)).map(t => ({ t, of: os.length, on: os.filter(o => onAt(o, ds, t) === true).length, placeOn: place ? onAt(place, ds, t) : null }));
 }
 function zoomHtml(win) {
-  if (poll.closed) return '';
+  if (poll.closed || !suggestOn()) return '';
   if (!zoom) return '<button class="suggest" id="zoom" style="margin:10px 0 0">🎯 Zero in on the time · suggest another</button>';
   const today = isoDay(utahNow()), last = isoDay(new Date(utahNow().getTime() + 60 * 864e5));
   const place = win >= 0 ? timed(poll.options[win]) : null, pname = place ? placeOf(place) : '';
@@ -927,22 +942,23 @@ function whenHtml(win = -1) {
   }).join('');
   const intro = times.length
     ? (poll.closed ? '' : 'Tap every time you can make.')
-    : plan || planDay || starts.length ? 'Can’t make it? Suggest another time.' : 'No time picked yet. Suggest one.';
+    : !suggestOn() ? '' : plan || planDay || starts.length ? 'Can’t make it? Suggest another time.' : 'No time picked yet. Suggest one.';
   // What's already planned, before anyone suggests another time: the vote's
   // day and time, or its day and each place's own start time.
   const planCard = !times.length && (plan || planDay || starts.length) ? `<div class="opt mine plan" style="cursor:default"><span class="row"><span class="grow">
       <div class="t">📅 ${plan ? `${esc(day(plan.day))} · ${esc(t12(plan.time))}` : `${planDay ? esc(day(planDay)) : 'Today'} · ${starts.length ? 'times vary' : 'no time set'}`}</div>
-      <div class="who">${plan ? 'The plan' : starts.length ? starts.map(o => `${esc(o.business || o.title)} ${esc(t12(o.start_time))}`).join(' · ') : 'The plan · suggest a time below'}</div>
+      <div class="who">${plan ? 'The plan' : starts.length ? starts.map(o => `${esc(o.business || o.title)} ${esc(t12(o.start_time))}`).join(' · ') : suggestOn() ? 'The plan · suggest a time below' : 'The plan'}</div>
       ${plan && poll.options.length > 1 ? `<div class="fit-line">${esc(fitLine(placesAt(plan.day, plan.time)))}</div>` : ''}
     </span></span></div>` : '';
   const form = addingTime ? `<div class="how" style="margin-top:8px">
       <input id="tday" type="date" min="${today}" max="${last}" value="${esc(plan ? (plan.day < today ? today : plan.day) : poll.plan_day && poll.plan_day > today ? poll.plan_day : today)}" style="margin:0">
       <input id="ttime" type="time" step="900" value="${esc(plan ? plan.time : starts.length ? String(starts[0].start_time).slice(0, 5) : '19:00')}" style="margin:0">
     </div><div id="tfit"></div><button class="downbtn" id="savetime">Add this time</button>` : '';
+  if (!suggestOn() && !times.length && !planCard) return '';
   return `<div class="box"><h2>When works?</h2>
     ${intro ? `<p class="m" style="margin:0 0 10px">${intro}</p>` : ''}
     ${planCard}${rows}
-    ${poll.can_add_time ? `<button class="suggest" id="addtime" style="margin:0">${addingTime ? 'Cancel' : '＋ Suggest another time'}</button>${form}` : ''}
+    ${suggestOn() && poll.can_add_time ? `<button class="suggest" id="addtime" style="margin:0">${addingTime ? 'Cancel' : '＋ Suggest another time'}</button>${form}` : ''}
     ${mismatchHtml(win)}
     ${zoomHtml(win)}
   </div>`;
@@ -1366,7 +1382,7 @@ function dayPlanSlot() {
 // Saturday" (add a place or your own, on that day), and "Bring over from
 // Friday" (copy that day's stops). Locking in keeps the winning day's plan.
 function dayPlanHtml(d) {
-  if (!poll.can_add || poll.final || poll.closed || (poll.parts || []).length >= 6) return '';
+  if (!suggestOn() || !poll.can_add || poll.final || poll.closed || (poll.parts || []).length >= 6) return '';
   const on = (poll.parts || []).filter(p => partDay(p) === d);
   const from = [...new Set((poll.parts || []).map(partDay))].filter(x => x !== d).sort();
   return `<div class="dayplan">${on.length ? `<span class="who" style="margin:0">${on.length} stop${on.length === 1 ? '' : 's'}: ${esc(on.map(p => (p.time ? t12(p.time) : p.name)).join(', '))}</span>` : ''}
@@ -1449,8 +1465,8 @@ function dayVoteHtml() {
   const more = dayOpen ? Array.from({ length: 21 }, (_, i) => isoDay(new Date(utahNow().getTime() + i * 864e5))).filter(d => !listed.has(d) && (times.length || d !== plan.day || d === poll.rain_day))
     .map(d => `<button class="chip" data-dayadd="${d}">${d === today ? 'Today' : esc(day(d))}</button>`).join('') : '';
   return `<div class="box" id="step-day"><h2>📅 Which day?</h2>
-    <p class="m" style="margin:0 0 10px">${times.length ? 'Tap every day that works for you.' : poll.rain_day === plan.day ? 'Suggest a day that works.' : 'Does this day work? Tap it, or suggest another day.'}</p>${rows}
-    ${poll.can_add_time ? `<button class="suggest" id="daymore" style="margin:0">${dayOpen ? 'Cancel' : '＋ Suggest another day'}</button>${more ? `<div class="chips" style="padding-top:8px">${more}</div>` : ''}` : '<div class="who">This plan already has 6 days to pick from.</div>'}</div>`;
+    <p class="m" style="margin:0 0 10px">${times.length ? 'Tap every day that works for you.' : poll.rain_day === plan.day ? 'Suggest a day that works.' : suggestOn() ? 'Does this day work? Tap it, or suggest another day.' : 'Does this day work? Tap it.'}</p>${rows}
+    ${!suggestOn() && !(poll.rain_day === plan.day && !times.length) ? '' : poll.can_add_time ? `<button class="suggest" id="daymore" style="margin:0">${dayOpen ? 'Cancel' : '＋ Suggest another day'}</button>${more ? `<div class="chips" style="padding-top:8px">${more}</div>` : ''}` : '<div class="who">This plan already has 6 days to pick from.</div>'}</div>`;
 }
 
 // Times for each stop of a plan: the stop's own time and any others friends
@@ -1477,9 +1493,10 @@ function partTimesHtml(pi, p) {
   }).join('');
   const others = ptOpen.has(pi) ? ALL_TIMES.filter(t => !list.includes(t) && !gonePast(partDay(p), t) && (!planned || Math.abs(nmins(t) - nmins(planned)) <= 180))
     .map(t => `<button class="chip" data-ptime="${pi}|${t}">${esc(t12(t))}</button>`).join('') : '';
+  if (!suggestOn() && !list.length) return '';
   const who = rows.length ? `<div class="fit-line">${esc(list.filter(at).map(t => `${t12(t)}: ${at(t).names.join(', ')}`).join(' · '))}</div>` : '';
-  return `<div class="ptimes"><div class="who" style="margin:0">🕒 ${rows.length ? 'Tap every time that works for you' : planned ? `Can you make ${esc(t12(planned))}? Tap it, or suggest another time` : 'When? Suggest a time'}</div>
-    <div class="chips">${chips}<button class="chip dash" data-pmore="${pi}">${ptOpen.has(pi) ? 'Cancel' : '＋ Other time'}</button></div>
+  return `<div class="ptimes"><div class="who" style="margin:0">🕒 ${rows.length ? 'Tap every time that works for you' : planned ? `Can you make ${esc(t12(planned))}? Tap it${suggestOn() ? ', or suggest another time' : ''}` : 'When? Suggest a time'}</div>
+    <div class="chips">${chips}${suggestOn() ? `<button class="chip dash" data-pmore="${pi}">${ptOpen.has(pi) ? 'Cancel' : '＋ Other time'}</button>` : ''}</div>
     ${others ? `<div class="chips">${others}</div>` : ''}${who}
     ${best ? `<div class="on">⭐ ${esc(t12(best))} works for the most so far</div>` : ''}</div>`;
 }
@@ -1643,10 +1660,10 @@ function stopKind(d, time = null) {
 }
 // The floating "＋ Suggest or add an event": anyone on the link can suggest a
 // place or their own event before or after the plan, from anywhere on the page.
-const fabOn = () => !!poll && poll.can_add && !poll.final && !poll.closed && (poll.parts || []).length < 6 && !(adding && addPart === 'any');
+const fabOn = () => !!poll && suggestOn() && poll.can_add && !poll.final && !poll.closed && (poll.parts || []).length < 6 && !(adding && addPart === 'any');
 function stopHtml() {
   const parts = poll.parts || [];
-  if (!poll.can_add || poll.final || poll.closed || parts.length >= 6) return '';
+  if (!suggestOn() || !poll.can_add || poll.final || poll.closed || parts.length >= 6) return '';
   if (!(stopOpen && adding && addPart === 'any')) return `<button class="suggest" id="stopopen">＋ Add something to the plan</button>`;
   return `<div class="box" id="step-addstop"><h2>＋ Add something to ${addDay ? esc(longDay(addDay)) : 'the plan'}</h2>
     <div class="m" style="margin-bottom:10px">Pick a place below or add your own, then choose when: at the same time as a stop (friends vote between them) or a time of its own.</div>
@@ -1990,10 +2007,12 @@ const FACE_COLORS = ['#e8542a', '#1f7a3d', '#2563eb', '#9333ea', '#c2410c', '#0f
 // The invite: the plan at a glance (each time and its places, "(vote)" where
 // there are a few) and what friends can do; the same as the app sends.
 function inviteText() {
-  const parts = poll.parts || [];
+  const parts = poll.parts || [], f = poll.final;
+  // Once it's locked in, just the picks.
+  const picked = (o, i) => !f || (Array.isArray(f.parts) ? f.parts.includes(i) : f.option === i);
   const rows = parts.length
-    ? parts.map((p, pi) => ({ date: partDay(p), time: p.time, names: [...new Set(poll.options.filter(o => o.part === pi).map(placeName))] }))
-    : [{ date: planDayOf(), time: null, names: [...new Set(poll.options.map(placeName))] }];
+    ? parts.map((p, pi) => ({ date: partDay(p), time: p.time, names: [...new Set(poll.options.filter((o, i) => o.part === pi && picked(o, i)).map(placeName))] }))
+    : [{ date: planDayOf(), time: f?.time || null, names: [...new Set(poll.options.filter(picked).map(placeName))] }];
   const days = [...new Set(rows.map(r => r.date).filter(Boolean))].sort(), multi = days.length > 1, title = poll.title || 'Plans';
   const md = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const named = d => title.toLowerCase().includes(new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase());
@@ -2003,8 +2022,10 @@ function inviteText() {
   const lines = rows.slice(0, 6).map(r => { const n = r.names; const what = n.length > 3 ? `${n.slice(0, 3).join(', ')} +${n.length - 3} more` : n.length > 1 ? `${n.slice(0, -1).join(', ')} or ${n[n.length - 1]}` : n[0] || 'TBD';
     return `${multi && r.date ? wday(r.date) + ' ' : ''}${r.time ? t12(r.time) + ': ' : ''}${what}${n.length > 1 ? ' (vote)' : ''}`; });
   const votes = rows.some(r => r.names.length > 1);
-  const ask = rows.length === 1 && !votes ? 'Say if you’re in' : votes ? 'Vote, suggest a place or another time' : 'Say if you’re in, or suggest a place or another time';
-  return [head, ...lines, `${ask} (no app needed): ${location.origin}${location.pathname}?p=${code}`].join('\n');
+  const ask = poll.final || (rows.length === 1 && !votes) ? 'Say if you’re in' : votes ? 'Vote, suggest a place or another time' : 'Say if you’re in, or suggest a place or another time';
+  // A friend passing it on says who it's from (the one link: they join the same plan).
+  const from = !isOrg() && myName();
+  return [head, from ? `${from} invited you` : null, ...lines, `${ask} (no app needed): ${location.origin}${location.pathname}?p=${code}`].filter(Boolean).join('\n');
 }
 async function inviteMore() {
   const text = inviteText();
