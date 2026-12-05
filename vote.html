@@ -169,7 +169,6 @@
   @media (prefers-reduced-motion: reduce) { .floaty, .game.shake { animation:none; } .floaty { display:none; } }
   .lockbox { margin:0 0 14px; text-align:left; }
   .lockbtn { display:block; width:100%; font:inherit; font-size:17px; font-weight:800; color:#fff; background:var(--ink); border:0; border-radius:14px; padding:14px; cursor:pointer; }
-  .newbar { display:block; margin:0 0 10px; padding:10px 12px; border-radius:12px; background:#fff1e6; color:#9a3412; font-weight:800; text-decoration:none; text-align:left; }
   .actrow { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--line); font-size:15px; text-align:left; }
   .actrow.new span:first-child { font-weight:800; } .actrow.new span:first-child::after { content:' · New'; color:#c2410c; }
   .stand { font-size:14px; font-weight:700; margin-top:2px; }
@@ -241,7 +240,11 @@ const day = d => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { we
 const longDay = d => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }) : '');
 
 async function rpc(fn, body) {
-  const r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  // A stalled phone connection gives up after 20s, so a save can't freeze the page (the callers say Try again).
+  const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined;
+  let r;
+  try { r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal }); }
+  catch (e) { throw new Error(e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'That took too long. Check your connection and try again.' : 'Couldn’t connect. Check your connection and try again.'); }
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error((j && j.message) || 'Something went wrong');
   return j;
@@ -646,7 +649,7 @@ function nightHtml(winners, people, locked = false, pastDay = false) {
     const near = off ? nearestOn(t, pd, p.time) : null;
     const st = locked || pastDay ? null : stopStanding(pi);
     // Today, and the time's gone by (a 9am stop on a plan sent at noon).
-    const now = utahNow(), gone = !locked && !pastDay && pd === isoDay(now) && p.time && mins(p.time) < now.getHours() * 60 + now.getMinutes();
+    const now = utahNow(), gone = !locked && !pastDay && p.time && gonePast(pd, p.time); // a 12:30am stop hasn't passed at 6pm
     return `${hopLine}<div class="night-row"><span class="ntime">${showDays() ? esc(wday(pd)) + '<br>' : ''}${p.time ? esc(t12(p.time)) : '—'}</span><span class="grow">
       <div class="t">${o ? esc(stopLabel(p, o)) : st && st.tie ? esc(st.tie) : 'Still voting'}</div>
       ${st ? `<div class="stand ${st.ok ? 'ok' : 'open'}">${esc(st.line)}</div>${st.time ? `<div class="who" style="margin:2px 0 0">${esc(st.time)}</div>` : ''}` : ''}
@@ -1240,7 +1243,7 @@ function redrawFeed() {
 }
 const typingIn = () => { const id = (document.activeElement && document.activeElement.id) || ''; return ['name', 'note', 'find', 'zday', 'phone', 'owntitle', 'ownplace', 'bringitem'].includes(id) || id.startsWith('note-'); };
 const agoText = at => { const m = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : day(String(at).slice(0, 10)); };
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : new Date(at).toLocaleDateString('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric' }); }; // Utah's day, not UTC's
 const noteRow = c => `<div class="cnote"><div><b>${c.mine ? 'You' : esc(c.name)}</b> <span class="who">${esc(agoText(c.at))}</span>${c.mine ? ` <button class="del" data-del="${Number(c.id)}">Delete</button>` : ''}</div><div>${esc(c.body)}</div></div>`;
 const notesOpen = () => !(poll.closed && new Date(poll.closes_at).getTime() < Date.now() - 864e5);
 // Each stop's own thread ("Can we do 10:30?"), under its places. Shown when it
@@ -1878,7 +1881,9 @@ function saveName() {
 async function setRsvp(st) {
   if (!(await askNameFirst())) return;
   return once(async () => {
-    const next = poll.my_rsvp === st ? null : st;
+    // A rain check is saved as "can't" but shown on its own: tapping Can't makes it a plain no, not a blank.
+    const cur = poll.my_rain_check ? null : poll.my_rsvp;
+    const next = cur === st ? null : st;
     if (nameAsk && myName()) nameAsk = false;
     try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); }
     catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : "Couldn't save that. Try again."); }
@@ -2045,7 +2050,7 @@ let photosAll = false;
 function startsAt() {
   const d = planDayOf();
   if (!d) return null;
-  const ps = (poll.parts || []).filter(p => partDay(p) === d && p.time).map(p => String(p.time).slice(0, 5)).sort();
+  const ps = (poll.parts || []).filter(p => partDay(p) === d && p.time).map(p => String(p.time).slice(0, 5)).sort((a, b) => nkey(a).localeCompare(nkey(b))); // 12:30am comes after 9pm
   const t = ps[0] || (poll.final && poll.final.time) || null;
   return { d, t };
 }
@@ -2056,9 +2061,9 @@ function countdownText() {
   const now = utahNow(), today = isoDay(now);
   const days = Math.round((new Date(s.d + 'T12:00:00') - new Date(today + 'T12:00:00')) / 864e5);
   const nowM = now.getHours() * 60 + now.getMinutes();
-  const startM = s.t ? Number(s.t.slice(0, 2)) * 60 + Number(s.t.slice(3, 5)) : null;
-  if (days < 0) return '';
-  if (startM == null) return days === 0 ? '🎉 It’s today!' : days === 1 ? '⏳ Tomorrow!' : `⏳ ${days} days to go`;
+  // A stop after midnight is late that night, not early that morning.
+  const startM = s.t ? nmins(s.t) : null;
+  if (startM == null) { if (days < 0) return ''; return days === 0 ? '🎉 It’s today!' : days === 1 ? '⏳ Tomorrow!' : `⏳ ${days} days to go`; }
   const left = days * 1440 + startM - nowM;
   if (left <= 0) return left > -360 ? `🎉 It’s on · started ${t12(s.t)}` : '';
   if (left < 60) return `⏳ ${left} min to go!`;
