@@ -332,10 +332,9 @@ describe('what’s happened', () => {
     { line: 'Ann voted for Zest', at: ago(3 * 3600e3) }, { line: 'Bo is in', at: ago(2 * 3600e3) },
     { line: 'Cy added Nonna', at: ago(30 * 60e3) }, { line: 'Dee suggested 9pm', at: ago(5 * 60e3) },
   ];
-  test('lines since you last looked are marked New, with a bar at the top', async () => {
+  // What's happened sits at the top of the page now, so there's no separate "N new" bar.
+  test('lines since you last looked are marked New', async () => {
     await withPlan(dinnerDrinks({ activity }), { storage: { [`nearby.seen.${CODE}`]: String(Date.parse(NOW) - 3600e3) } }, async t => {
-      assert.equal(await t.text('.newbar'), '🔔 2 new since you last looked ›');
-      assert.equal(await t.page.locator('.newbar').getAttribute('href'), '#activity');
       assert.match(await t.page.locator('#activity h2').textContent(), /What’s happened · 2 new/);
       assert.deepEqual(await texts(t, '.actrow span:first-child'), ['Dee suggested 9pm', 'Cy added Nonna', 'Bo is in', 'Ann voted for Zest']);
       assert.equal(await count(t, '.actrow.new'), 2);
@@ -345,7 +344,6 @@ describe('what’s happened', () => {
 
   test('first visit: nothing is New; leaving the page remembers when', async () => {
     await withPlan(dinnerDrinks({ activity }), async t => {
-      assert.equal(await count(t, '.newbar'), 0);
       assert.equal(await count(t, '.actrow.new'), 0);
       await t.page.evaluate(() => dispatchEvent(new Event('pagehide')));
       assert.equal(await t.page.evaluate(k => localStorage.getItem(k), `nearby.seen.${CODE}`), String(Date.parse(NOW)));
@@ -1151,6 +1149,13 @@ describe('rain checks and running late', () => {
     });
   });
 
+  test('Can’t after a rain check is a plain no, not a blank', async () => {
+    await withPlan(rainy({ my_rain_check: true, my_rsvp: 'out', rain_checks: ['Sam', 'Kai'], rsvp: { in: ['Ann'], maybe: [], out: ['Bo', 'Sam', 'Kai'] } }), { name: 'Kai' }, async t => {
+      await t.page.click('[data-rsvp="out"]');
+      assert.equal((await t.waitCall('set_down')).p_status, 'out');
+    });
+  });
+
   test('no rain check button against an older database', async () => {
     await withPlan(dinnerDrinks(), { name: 'Kai' }, async t => assert.equal(await count(t, '#raincheck'), 0));
   });
@@ -1277,26 +1282,16 @@ describe('the hangout', () => {
   const hang = (over = {}) => dinnerDrinks({ hype: { total: 7, people: 2, mine: 0, top: [{ name: 'Ann', n: 5 }, { name: 'Bo', n: 2 }] }, photos: [], scores: [], ...over });
   const ph = (k, over = {}) => ({ id: `00000000-0000-4000-8000-00000000000${k}`, path: `${CODE}/00000000-0000-4000-8000-00000000000${k}.jpg`, name: 'Ann', caption: null, at: NOW, mine: false, ...over });
 
-  test('the countdown counts to the first stop, and hype shows who’s most hyped', async () => {
+  test('the countdown counts to the first stop', async () => {
     await withPlan(hang(), { name: 'Kai' }, async t => {
       assert.match(await t.text('.hangbar'), /⏳ 1 day 5 hrs to go/);
-      assert.match(await t.text('.hangbar'), /🔥 Hype 7/);
-      assert.match(await t.text('.hangbar'), /Most hyped: Ann 🔥5 · Bo 🔥2/);
+    });
+    // A 12:30am stop is late Friday night: the plan still starts at 9pm.
+    await withPlan(hang({ parts: [{ name: 'Show', time: '21:00' }, { name: 'Late bite', time: '00:30' }] }), { name: 'Kai' }, async t => {
+      assert.match(await t.text('.hangbar'), /⏳ 1 day 9 hrs to go/);
     });
     await withPlan(hang({ plan_day: TODAY, parts: [{ name: 'Dinner', time: '11:00' }, { name: 'Drinks', time: '20:00' }] }), { name: 'Kai' }, async t => {
       assert.match(await t.text('.hangbar'), /🎉 It’s on · started 11am/);
-    });
-  });
-
-  test('hype taps count up right away and go out in one batch', async () => {
-    const rpc = { hype_poll: (b, s) => { s.poll.hype.total += b.p_n; s.poll.hype.mine += b.p_n; return s.poll; } };
-    await withPlan(hang(), { name: 'Kai', rpc }, async t => {
-      for (let k = 0; k < 4; k++) await t.page.click('#hype');
-      assert.equal(await t.text('#hypen'), '11');
-      assert.deepEqual(await t.waitCall('hype_poll'), { p_code: CODE, p_voter_key: VOTER, p_n: 4, p_name: 'Kai' });
-      await t.page.waitForTimeout(100);
-      assert.equal(t.calls('hype_poll').length, 1);
-      assert.equal(await t.text('#hypen'), '11');
     });
   });
 

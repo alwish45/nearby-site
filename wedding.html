@@ -86,12 +86,15 @@ function countdown(d) {
 const notUtah = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone !== 'America/Denver'; } catch { return false; } })();
 const mapLink = q => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`;
 // Calendar links in Utah time: Google takes the zone; the .ics carries it too.
+// The day after a compact date (20270114 → 20270115): an end after midnight, or an all-day end.
+const nextYmd = d => { const x = new Date(`${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}T12:00:00`); x.setDate(x.getDate() + 1); return `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}`; };
+const endDay = (d, start, end) => (start && end && String(end).slice(0, 5) <= String(start).slice(0, 5) ? nextYmd(d) : d);
 function gcal(e) {
   const d = (e.event_date || '').replace(/-/g, '');
   if (!d) return null;
   const s = (e.start_time || '00:00').replace(':', '') + '00';
   const endT = e.end_time || (e.start_time ? String(Math.min(23, Number(e.start_time.slice(0, 2)) + 3)).padStart(2, '0') + e.start_time.slice(2) : '23:59');
-  const dates = e.start_time ? `${d}T${s}/${d}T${endT.replace(':', '')}00` : `${d}/${d}`;
+  const dates = e.start_time ? `${d}T${s}/${endDay(d, e.start_time, e.end_time)}T${endT.replace(':', '')}00` : `${d}/${nextYmd(d)}`;
   const text = `${e.name}: ${site.name1} & ${site.name2}`;
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(text)}&dates=${dates}&ctz=America/Denver&location=${encodeURIComponent([e.place, e.address].filter(Boolean).join(', '))}&details=${encodeURIComponent(location.href.split('#')[0])}`;
 }
@@ -243,7 +246,7 @@ function downloadIcs(e) {
     'BEGIN:STANDARD', 'DTSTART:19701101T020000', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU', 'TZOFFSETFROM:-0600', 'TZOFFSETTO:-0700', 'END:STANDARD',
     'BEGIN:DAYLIGHT', 'DTSTART:19700308T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'TZOFFSETFROM:-0700', 'TZOFFSETTO:-0600', 'END:DAYLIGHT', 'END:VTIMEZONE',
     'BEGIN:VEVENT', `UID:${e.id}@nearby`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
-    ...(e.start_time ? [`DTSTART;TZID=America/Denver:${d}T${p(e.start_time)}`, `DTEND;TZID=America/Denver:${d}T${p(end)}`] : [`DTSTART;VALUE=DATE:${d}`]),
+    ...(e.start_time ? [`DTSTART;TZID=America/Denver:${d}T${p(e.start_time)}`, `DTEND;TZID=America/Denver:${endDay(d, e.start_time, e.end_time)}T${p(end)}`] : [`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${nextYmd(d)}`]),
     `SUMMARY:${(e.name + ': ' + site.name1 + ' & ' + site.name2).replace(/[,;\\]/g, ' ')}`,
     `LOCATION:${[e.place, e.address].filter(Boolean).join(' ').replace(/[,;\\]/g, ' ')}`,
     `URL:${location.href.split('#')[0]}`, 'END:VEVENT', 'END:VCALENDAR'];
