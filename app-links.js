@@ -1,5 +1,5 @@
 // App store links on every page. On Android, App Store links become Google
-// Play links once near.by is live there. Until then they say "Coming soon".
+// Play links once PowHour is live there. Until then they say "Coming soon".
 //
 // LAUNCH DAY: when Google Play shows the app as live, set PLAY_LIVE = true.
 const PLAY_LIVE = false;
@@ -14,7 +14,7 @@ const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.nearbyutah.a
       return;
     }
     const note = document.createElement('span');
-    note.className = a.className; note.style.background = '#5c564d'; note.style.cursor = 'default';
+    note.className = a.className; note.style.background = '#4a586b'; note.style.cursor = 'default';
     note.textContent = 'Coming soon to Android';
     note.setAttribute('role', 'note');
     a.replaceWith(note);

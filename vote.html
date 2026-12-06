@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>You’re invited · near.by</title>
+<title>You’re invited · PowHour</title>
 <meta property="og:url" content="https://alwish45.github.io/nearby-site/vote.html">
 <meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
 <meta property="og:image:width" content="1200">
@@ -16,7 +16,7 @@
 <meta property="og:description" content="See the plan, vote on places and times, or suggest your own. No app or account needed.">
 <meta name="description" content="See the plan, vote on places and times, or suggest your own. No app or account needed.">
 <style>
-  :root { --bg:#faf8f4; --ink:#14110d; --muted:#6b655b; --accent:#e8542a; --fill:#c2410c; --line:#ece8e0; --soft:#fff1e6; --win:#ffe2cc; }
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; --soft:#fcece8; --win:#f8dcd5; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   main { max-width:560px; margin:0 auto; padding:28px 16px 64px; }
@@ -36,31 +36,31 @@
   .m { color:var(--muted); font-size:14px; }
   .who { color:var(--muted); font-size:12px; margin-top:4px; }
   .n { font-size:22px; font-weight:800; }
-  .cta { display:block; text-align:center; text-decoration:none; background:var(--ink); color:#faf8f4; font-weight:800; border-radius:14px; padding:15px; margin-top:16px; }
+  .cta { display:block; text-align:center; text-decoration:none; background:var(--ink); color:#f5f8fc; font-weight:800; border-radius:14px; padding:15px; margin-top:16px; }
   .cta.orange { background:var(--fill); }
   .note { color:var(--muted); font-size:13px; text-align:center; margin-top:10px; }
   .err { color:#c0392b; }
-  .down { background:var(--soft); border:1.5px solid #f6dcc2; border-radius:14px; padding:14px; margin:12px 0; }
+  .down { background:var(--soft); border:1.5px solid #f4d3cc; border-radius:14px; padding:14px; margin:12px 0; }
   h2.sec { font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); margin:22px 0 4px; text-align:left; }
   .down h2 { font-size:18px; margin:0 0 2px; }
   .downbtn { display:block; width:100%; margin-top:10px; font:inherit; font-weight:800; font-size:16px; border-radius:12px; padding:13px; border:1.5px solid var(--fill); background:var(--fill); color:#fff; cursor:pointer; }
-  .downbtn.on { background:#fff; color:#c2410c; }
+  .downbtn.on { background:#fff; color:#a8321f; }
   .thumb { width:56px; height:56px; border-radius:12px; object-fit:cover; flex:none; background:var(--line); }
   .more { color:var(--muted); font-size:13px; margin:-4px 2px 12px; line-height:1.4; }
-  .more a { color:#c2410c; font-weight:700; text-decoration:none; white-space:nowrap; display:inline-block; padding:12px 0; }
+  .more a { color:#a8321f; font-weight:700; text-decoration:none; white-space:nowrap; display:inline-block; padding:12px 0; }
   .box { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:14px; margin:0 0 10px; }
   .cnote { text-align:left; border-top:1px solid var(--line); padding:9px 0; font-size:15px; line-height:1.4; overflow-wrap:anywhere; }
   .thread { text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:10px 12px; margin:8px 0 4px; }
   .thread-h { font-size:14px; font-weight:800; color:var(--muted); }
   .thread-btns { display:flex; gap:10px; align-items:center; margin-top:6px; }
-  .thread-btns .downbtn { flex:1; margin:0; background:#fff; color:#c2410c; border-color:#f6dcc2; }
+  .thread-btns .downbtn { flex:1; margin:0; background:#fff; color:#a8321f; border-color:#f4d3cc; }
   .thread-btns .linkbtn { padding:0; }
   .edittoggle { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--accent); border-radius:14px; padding:10px 14px; margin:0 0 12px; font:inherit; cursor:pointer; }
-  .edittoggle b { display:block; color:#c2410c; font-size:15px; }
+  .edittoggle b { display:block; color:#a8321f; font-size:15px; }
   .edittoggle span { display:block; color:var(--muted); font-size:13px; margin-top:2px; }
   .edittoggle.on { background:var(--accent); }
   .edittoggle.on b { color:#fff; } .edittoggle.on span { color:#fde7d9; }
-  .rmstop { background:none; border:0; font:inherit; font-size:16px; color:#9a3412; cursor:pointer; padding:0 4px; }
+  .rmstop { background:none; border:0; font:inherit; font-size:16px; color:#82261a; cursor:pointer; padding:0 4px; }
   .movebtn { display:block; margin:2px 0 6px; font-size:14px; }
   .movebox { text-align:left; background:#fff; border:1.5px dashed var(--accent); border-radius:14px; padding:10px 12px; margin:4px 0 8px; }
   .thread-open { display:block; margin:8px 0 4px; }
@@ -69,49 +69,49 @@
   .box h2 { font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); margin:0 0 8px; }
   .how { display:flex; gap:8px; }
   .how button { flex:1; font:inherit; font-weight:700; font-size:14px; background:#fff; border:1.5px solid var(--line); border-radius:12px; padding:10px 4px; cursor:pointer; color:inherit; }
-  .how button.on { background:var(--ink); color:#faf8f4; border-color:var(--ink); }
+  .how button.on { background:var(--ink); color:#f5f8fc; border-color:var(--ink); }
   .how b { display:block; font-size:18px; }
   .fab { position:fixed; right:16px; bottom:calc(16px + env(safe-area-inset-bottom)); z-index:20; font:inherit; font-size:16px; font-weight:800; color:#fff; background:var(--ink); border:0; border-radius:999px; padding:13px 18px; box-shadow:0 4px 14px rgba(0,0,0,.22); cursor:pointer; }
   body.has-fab { padding-bottom:84px; }
-  .suggest { display:block; width:100%; font:inherit; font-weight:800; color:#c2410c; background:none; border:1.5px dashed var(--accent); border-radius:14px; padding:13px; margin:0 0 10px; cursor:pointer; }
+  .suggest { display:block; width:100%; font:inherit; font-weight:800; color:#a8321f; background:none; border:1.5px dashed var(--accent); border-radius:14px; padding:13px; margin:0 0 10px; cursor:pointer; }
   .pick { display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:inherit; background:#fff; border:1px dashed var(--line); border-radius:12px; padding:10px 12px; margin:0 0 8px; }
   .pick { align-items:flex-start; border-style:solid; }
-  .pick .plus { font:inherit; color:var(--accent); font-weight:800; font-size:14px; white-space:nowrap; align-self:center; background:var(--soft); border:1.5px solid #f6dcc2; border-radius:999px; padding:8px 12px; cursor:pointer; }
-  .detbtn { font:inherit; font-size:13px; font-weight:800; color:#c2410c; background:#fff6ec; border:1px solid #f6dcc2; border-radius:999px; padding:10px 14px; margin-right:8px; cursor:pointer; }
+  .pick .plus { font:inherit; color:var(--accent); font-weight:800; font-size:14px; white-space:nowrap; align-self:center; background:var(--soft); border:1.5px solid #f4d3cc; border-radius:999px; padding:8px 12px; cursor:pointer; }
+  .detbtn { font:inherit; font-size:13px; font-weight:800; color:#a8321f; background:#fdf1ee; border:1px solid #f4d3cc; border-radius:999px; padding:10px 14px; margin-right:8px; cursor:pointer; }
   .details { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px; margin:-6px 0 14px; text-align:left; }
   .details img { width:100%; max-height:180px; object-fit:cover; border-radius:10px; margin-bottom:8px; }
   .drow { display:flex; gap:8px; font-size:14px; margin-top:6px; line-height:1.4; }
   .dlinks { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-  .dlinks a { font-weight:800; font-size:14px; color:#c2410c; text-decoration:none; background:#fff6ec; border:1px solid #f6dcc2; border-radius:999px; padding:6px 12px; }
-  .namecard { background:#fff6ec; border:1.5px solid #f6dcc2; border-radius:14px; padding:12px; margin:0 0 12px; text-align:left; }
+  .dlinks a { font-weight:800; font-size:14px; color:#a8321f; text-decoration:none; background:#fdf1ee; border:1px solid #f4d3cc; border-radius:999px; padding:6px 12px; }
+  .namecard { background:#fdf1ee; border:1.5px solid #f4d3cc; border-radius:14px; padding:12px; margin:0 0 12px; text-align:left; }
   .namecard .namerow { margin-top:8px; }
   .askname { position:fixed; inset:0; background:rgba(20,17,13,.45); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
-  .askname .sheet { background:#faf8f4; width:100%; max-width:520px; border-radius:18px 18px 0 0; padding:18px 16px 22px; text-align:left; }
+  .askname .sheet { background:#f5f8fc; width:100%; max-width:520px; border-radius:18px 18px 0 0; padding:18px 16px 22px; text-align:left; }
   .askname .t { font-size:19px; font-weight:800; }
-  .hopbetween { font-size:13px; font-weight:700; color:#6b655b; text-align:center; margin:2px 0 6px; }
+  .hopbetween { font-size:13px; font-weight:700; color:#5a687b; text-align:center; margin:2px 0 6px; }
   .dayhead { font-size:22px; font-weight:900; margin:26px 0 10px; padding:10px 14px; text-align:left; background:var(--win); border-left:6px solid var(--accent); border-radius:12px; }
   .dayhead .wx { font-size:14px; font-weight:600; margin:2px 0 0; color:var(--muted); }
   .calrow { display:flex; gap:8px; margin-top:12px; }
-  .calbtn { flex:1; text-align:center; border:1.5px solid #e2ddd3; background:#fff; border-radius:12px; padding:11px 6px; font-weight:800; color:#14110d; text-decoration:none; font-size:15px; }
+  .calbtn { flex:1; text-align:center; border:1.5px solid #d6dfe9; background:#fff; border-radius:12px; padding:11px 6px; font-weight:800; color:#0e1a2b; text-decoration:none; font-size:15px; }
   .whenrow { display:flex; align-items:center; justify-content:center; gap:18px; margin:6px 0 4px; }
-  .whenstep { width:48px; height:48px; border-radius:24px; border:1.5px solid #e2ddd3; background:#fff; font-size:26px; font-weight:800; cursor:pointer; }
-  .whentime { font-size:34px; font-weight:900; color:#e8542a; min-width:140px; text-align:center; letter-spacing:-1px; }
-  .whentime.dim { color:#a39d92; }
-  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#14110d; color:#fff; font-weight:800; padding:10px 18px; border-radius:999px; z-index:60; font-size:15px; }
+  .whenstep { width:48px; height:48px; border-radius:24px; border:1.5px solid #d6dfe9; background:#fff; font-size:26px; font-weight:800; cursor:pointer; }
+  .whentime { font-size:34px; font-weight:900; color:#c93f2a; min-width:140px; text-align:center; letter-spacing:-1px; }
+  .whentime.dim { color:#97a4b5; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#0e1a2b; color:#fff; font-weight:800; padding:10px 18px; border-radius:999px; z-index:60; font-size:15px; }
   .askname input { margin:12px 0 0; width:100%; box-sizing:border-box; }
   .people { display:flex; align-items:center; gap:8px; margin:-6px 0 12px; text-align:left; }
   .faces { display:flex; flex:none; }
   .face { width:28px; height:28px; border-radius:50%; color:#fff; font-size:12px; font-weight:800; display:inline-flex; align-items:center; justify-content:center; border:2px solid var(--bg); margin-left:-8px; }
   .face:first-child { margin-left:0; }
   .people .m { font-size:14px; }
-  .wx { color:#4a453d; font-size:14px; margin:-2px 0 6px; text-align:left; }
+  .wx { color:#39485c; font-size:14px; margin:-2px 0 6px; text-align:left; }
   .summary { overflow-wrap:anywhere; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px; margin:0 0 12px; text-align:left; }
   .summary b { font-size:16px; }
   .summary .linkbtn { display:block; }
   .final { background:#eefaf1; border:1.5px solid #9fd8b0; border-radius:14px; padding:14px; margin:0 0 12px; text-align:left; }
   .final h2 { color:#14532d; margin:0 0 4px; }
   .final .stop { margin-top:8px; }
-  .final a, .summary a { color:#c2410c; font-weight:700; text-decoration:none; }
+  .final a, .summary a { color:#a8321f; font-weight:700; text-decoration:none; }
   .opt.final-pick { border-color:#1f7a3d; border-width:2px; }
   .opt.dim { opacity:.55; }
   .rsvp { display:flex; gap:8px; margin-top:10px; }
@@ -124,21 +124,21 @@
   .namerow input { flex:1; margin:0; }
   .namerow button { flex:none; font:inherit; font-weight:800; border:0; border-radius:10px; padding:12px 16px; background:var(--fill); color:#fff; cursor:pointer; }
   .voting-as { color:var(--muted); font-size:14px; margin:0 0 10px; text-align:left; }
-  .voting-as button { background:none; border:0; font:inherit; color:#c2410c; font-weight:800; cursor:pointer; padding:0; }
+  .voting-as button { background:none; border:0; font:inherit; color:#a8321f; font-weight:800; cursor:pointer; padding:0; }
   .part-head { display:flex; align-items:center; gap:8px; margin:14px 0 8px; }
   .pnum { width:24px; height:24px; border-radius:50%; background:var(--ink); color:#fff; font-weight:800; font-size:14px; display:inline-flex; align-items:center; justify-content:center; flex:none; }
   .pname { flex:1; font-size:18px; font-weight:800; text-align:left; }
-  .pstate { font-size:14px; font-weight:700; color:#9a3412; }
-  .off { color:#b4441c; font-size:13px; font-weight:700; margin-top:3px; }
+  .pstate { font-size:14px; font-weight:700; color:#82261a; }
+  .off { color:#a8321f; font-size:13px; font-weight:700; margin-top:3px; }
   .on { color:#1f7a3d; font-size:13px; font-weight:700; margin-top:3px; }
   .night-row { display:flex; gap:10px; text-align:left; border-top:1px solid var(--line); padding:9px 0; }
-  .night-row a { color:#c2410c; font-weight:700; text-decoration:none; display:inline-block; padding:12px 0; }
+  .night-row a { color:#a8321f; font-weight:700; text-decoration:none; display:inline-block; padding:12px 0; }
   .tix { margin-top:6px; padding:8px 10px; border-radius:10px; background:#f5f1ea; text-align:left; }
   .tixrow { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:6px; }
-  .tixrow a { color:#c2410c; font-weight:800; text-decoration:none; }
+  .tixrow a { color:#a8321f; font-weight:800; text-decoration:none; }
   .dayplan { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:-2px 0 12px; padding:0 4px; }
-  .autoline { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 8px; padding:8px 12px; border-radius:12px; background:#fff1e6; font-weight:700; font-size:15px; text-align:left; }
-  .hangbar { background:linear-gradient(135deg,#fff1e6,#ffe4f1 60%,#ede9fe); border:1.5px solid #f6d7c3; border-radius:16px; padding:12px 14px; margin:4px 0 12px; }
+  .autoline { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:0 0 8px; padding:8px 12px; border-radius:12px; background:#fcece8; font-weight:700; font-size:15px; text-align:left; }
+  .hangbar { background:linear-gradient(135deg,#fcece8,#ffe4f1 60%,#ede9fe); border:1.5px solid #f3d4cc; border-radius:16px; padding:12px 14px; margin:4px 0 12px; }
   .hangbar .cd { font-weight:800; font-size:18px; margin:0 0 8px; }
   .floaty { position:fixed; z-index:60; font-size:26px; pointer-events:none; animation:floatup 1.1s ease-out forwards; }
   @keyframes floatup { from { transform:translateY(0) scale(.8); opacity:1; } to { transform:translateY(-120px) scale(1.4); opacity:0; } }
@@ -152,16 +152,16 @@
   .brow { display:flex; justify-content:space-between; padding:6px 8px; border-radius:8px; }
   .brow.me { background:var(--soft); }
   .lightbox { position:fixed; inset:0; z-index:70; background:rgba(10,8,6,.94); display:flex; align-items:center; justify-content:center; padding:16px; }
-  .lbin { max-width:560px; width:100%; color:#faf8f4; }
+  .lbin { max-width:560px; width:100%; color:#f5f8fc; }
   .lbin img { width:100%; max-height:70vh; object-fit:contain; border-radius:12px; display:block; }
   .lbcap { margin:10px 2px; }
   .lbrow { display:flex; justify-content:space-between; align-items:center; gap:8px; }
-  .lbrow button, .lbrow a { font:inherit; font-weight:700; color:#faf8f4; background:rgba(255,255,255,.12); border:0; border-radius:999px; padding:10px 14px; text-decoration:none; cursor:pointer; min-height:44px; }
-  .game { position:fixed; inset:0; z-index:80; background:radial-gradient(circle at 30% 20%,#3b1d5e,#14110d 70%); color:#faf8f4; display:flex; flex-direction:column; touch-action:none; }
+  .lbrow button, .lbrow a { font:inherit; font-weight:700; color:#f5f8fc; background:rgba(255,255,255,.12); border:0; border-radius:999px; padding:10px 14px; text-decoration:none; cursor:pointer; min-height:44px; }
+  .game { position:fixed; inset:0; z-index:80; background:radial-gradient(circle at 30% 20%,#3b1d5e,#0e1a2b 70%); color:#f5f8fc; display:flex; flex-direction:column; touch-action:none; }
   .game.shake { animation:shake .3s; }
   @keyframes shake { 25% { transform:translateX(-8px); } 75% { transform:translateX(8px); } }
   .ghead { display:flex; justify-content:space-between; align-items:center; padding:14px 16px; font-weight:800; font-size:22px; }
-  .ghead button { font:inherit; font-size:20px; color:#faf8f4; background:rgba(255,255,255,.12); border:0; border-radius:999px; width:44px; height:44px; cursor:pointer; }
+  .ghead button { font:inherit; font-size:20px; color:#f5f8fc; background:rgba(255,255,255,.12); border:0; border-radius:999px; width:44px; height:44px; cursor:pointer; }
   .game canvas { flex:1; width:100%; display:block; }
   .gstart { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; text-align:center; padding:24px; background:rgba(20,17,13,.7); }
   .gstart .t { font-size:28px; font-weight:800; }
@@ -170,30 +170,30 @@
   .lockbox { margin:0 0 14px; text-align:left; }
   .lockbtn { display:block; width:100%; font:inherit; font-size:17px; font-weight:800; color:#fff; background:var(--ink); border:0; border-radius:14px; padding:14px; cursor:pointer; }
   .actrow { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--line); font-size:15px; text-align:left; }
-  .actrow.new span:first-child { font-weight:800; } .actrow.new span:first-child::after { content:' · New'; color:#c2410c; }
+  .actrow.new span:first-child { font-weight:800; } .actrow.new span:first-child::after { content:' · New'; color:#a8321f; }
   .stand { font-size:14px; font-weight:700; margin-top:2px; }
-  .stand.ok { color:#1f7a3d; } .stand.open { color:#9a3412; }
+  .stand.ok { color:#1f7a3d; } .stand.open { color:#82261a; }
   .standfoot { margin-top:8px; padding:10px 12px; border-radius:12px; font-weight:700; font-size:15px; text-align:left; }
-  .standfoot.open { background:#fff1e6; color:#9a3412; } .standfoot.ok { background:#e9f7ee; color:#1f7a3d; }
-  .night-row .ntime { width:62px; flex:none; font-weight:800; color:#c2410c; }
+  .standfoot.open { background:#fcece8; color:#82261a; } .standfoot.ok { background:#e9f7ee; color:#1f7a3d; }
+  .night-row .ntime { width:62px; flex:none; font-weight:800; color:#a8321f; }
   .zoom-row { display:flex; align-items:center; gap:6px; }
   .zoom-row .chips { flex:1; padding-bottom:4px; }
   .zstep { flex:none; width:34px; height:34px; border-radius:50%; font:inherit; font-size:18px; font-weight:800; background:#fff; border:1.5px solid var(--line); cursor:pointer; }
   .zstep:disabled { opacity:.35; cursor:default; }
-  .linkbtn { overflow-wrap:anywhere; background:none; border:0; font:inherit; font-weight:800; color:#c2410c; padding:12px 0; min-height:44px; cursor:pointer; text-align:left; }
+  .linkbtn { overflow-wrap:anywhere; background:none; border:0; font:inherit; font-weight:800; color:#a8321f; padding:12px 0; min-height:44px; cursor:pointer; text-align:left; }
   .pick .about { color:#2b2722; font-size:13px; line-height:1.35; margin-top:3px; }
   .thumb.icon { display:flex; align-items:center; justify-content:center; font-size:26px; background:var(--soft); }
   #find { display:block; width:100%; box-sizing:border-box; font:inherit; font-size:16px; border:1.5px solid var(--line); border-radius:12px; padding:11px 12px; margin:0 0 8px; background:#fff; }
   .chips { display:flex; gap:6px; overflow-x:auto; padding:0 0 8px; margin:0 0 2px; scrollbar-width:none; }
   .chips::-webkit-scrollbar { display:none; }
   .chip { flex:none; font:inherit; font-size:13px; font-weight:700; background:#fff; color:inherit; border:1.5px solid var(--line); border-radius:999px; padding:11px 14px; font-size:14px; cursor:pointer; }
-  .chip.on { background:var(--ink); color:#faf8f4; border-color:var(--ink); }
+  .chip.on { background:var(--ink); color:#f5f8fc; border-color:var(--ink); }
   .chip .c { color:var(--muted); font-weight:600; }
   .chip.on .c { color:#d6d0c6; }
   .chip.fit { border-color:#9fd8b0; }
-  .fit-line { color:#4a453d; font-size:13px; line-height:1.4; margin-top:4px; }
-  .mismatch { background:#fff6ed; border:1px solid #f6dcc2; border-radius:10px; padding:10px; margin-top:10px; font-size:13px; color:#4a453d; line-height:1.4; }
-  .mismatch b { color:#9a3412; font-size:14px; }
+  .fit-line { color:#39485c; font-size:13px; line-height:1.4; margin-top:4px; }
+  .mismatch { background:#fff6ed; border:1px solid #f4d3cc; border-radius:10px; padding:10px; margin-top:10px; font-size:13px; color:#39485c; line-height:1.4; }
+  .mismatch b { color:#82261a; font-size:14px; }
   .steps { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:10px 12px; margin:0 0 12px; text-align:left; }
   .steps.done { background:#eefaf1; border-color:#9fd8b0; }
   .steps-h { font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); font-weight:800; margin-bottom:2px; }
@@ -201,25 +201,25 @@
   .step .dotn { width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:13px; flex:none; }
   .step.ok { color:var(--muted); }
   .step.ok .dotn { background:#1f7a3d; }
-  .step .go { margin-left:auto; color:#c2410c; font-weight:800; }
+  .step .go { margin-left:auto; color:#a8321f; font-weight:800; }
   .ptimes { margin:-2px 0 10px; text-align:left; }
   .ptimes .chips { padding:6px 0 4px; }
   .chip.dash { border-style:dashed; }
-  .ownbox { background:#fffaf4; border:1px solid #f6dcc2; border-radius:12px; padding:10px; margin:0 0 10px; text-align:left; }
+  .ownbox { background:#f4f8fc; border:1px solid #f4d3cc; border-radius:12px; padding:10px; margin:0 0 10px; text-align:left; }
   .ownbox input { margin:6px 0 0; }
-  .deal { display:inline-block; margin-top:6px; font-size:13px; font-weight:800; color:#9a3412; background:var(--soft); border-radius:999px; padding:3px 10px; }
+  .deal { display:inline-block; margin-top:6px; font-size:13px; font-weight:800; color:#82261a; background:var(--soft); border-radius:999px; padding:3px 10px; }
 </style>
 </head>
 <body>
 <main>
-  <div class="logo">near<span>.</span>by</div>
+  <div class="logo">Pow<span>Hour</span></div>
   <div id="app"><p class="sub">Loading the plan…</p></div>
-  <a class="cta orange" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Make your own plan on near.by</a>
+  <a class="cta orange" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Make your own plan on PowHour</a>
   <p class="note">Pick things happening nearby, invite your friends, settle it together and go. Free.</p>
 </main>
 <script>
 // Friends vote here without the app or an account. Talks to the public
-// get_poll / cast_vote functions (scripts/add_growth_ui.sql) with near.by's
+// get_poll / cast_vote functions (scripts/add_growth_ui.sql) with PowHour's
 // public (publishable) key; database rules protect everything else.
 const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/rpc/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
@@ -440,7 +440,7 @@ function render() {
   const rsvpShown = rsvpOn && (go >= 0 || parted || !!final || invite);
   app.innerHTML = `
     <h1>${esc(poll.title || (invite ? 'Who’s in?' : 'Where should we go?'))}</h1>
-    ${!isOrg() && !poll.closed ? '<p class="who" style="text-align:left;margin:-6px 0 6px">A friend is planning something on near.by and wants your say.</p>' : ''}
+    ${!isOrg() && !poll.closed ? '<p class="who" style="text-align:left;margin:-6px 0 6px">A friend is planning something on PowHour and wants your say.</p>' : ''}
     ${notUtahZone() ? '<p class="who" style="text-align:left;margin:0 0 8px">🕐 Times are Utah time (MT).</p>' : ''}
     ${peopleHtml()}
     ${activityHtml()}
@@ -503,7 +503,7 @@ function render() {
     }).join('')}
     ${poll.how && !invite && !parted && !final && foodVote() ? `<div class="box"><h2>How should we do it?</h2><div class="how">${[['dine_in', '🍽️ Dine in'], ['pickup', '🛍️ Pickup'], ['delivery', '🚗 Delivery']].map(([k, l]) => `<button data-how="${k}" class="${poll.my_how === k ? 'on' : ''}" ${fullyClosed ? 'disabled' : ''}>${l}<b>${poll.how[k] || 0}</b></button>`).join('')}</div><div class="who">A head count for the group. Check with the place that it offers pickup or delivery.</div></div>` : ''}
     ${parted || final ? '' : whenHtml(invite ? 0 : win)}
-    ${lead.length > 1 && !parted && !poll.closed && !final ? '<p class="sub" style="text-align:center;color:#9a3412;font-weight:700">It’s a tie. One more vote settles it.</p>' : ''}
+    ${lead.length > 1 && !parted && !poll.closed && !final ? '<p class="sub" style="text-align:center;color:#82261a;font-weight:700">It’s a tie. One more vote settles it.</p>' : ''}
     ${parted && rsvpShown ? '' : rsvpShown ? rsvpHtml(final, fullyClosed) : (go >= 0 || parted) ? `<div class="down">
       <h2>${(poll.down || []).length ? `🙌 ${poll.down.length} ${poll.down.length === 1 ? 'person is' : 'people are'} down` : 'Who’s down?'}</h2>
       <div class="m">${(poll.down || []).length ? esc(poll.down.join(', ')) : parted ? 'Tap if you’re in for the night.' : `Tap if you’re in for ${esc(poll.options[go].business || 'the winner')}.`}</div>
@@ -515,7 +515,7 @@ function render() {
     ${stopHtml()}
     ${fabOn() ? '<button class="fab" id="fab" aria-label="Suggest a place or your own event">＋ Suggest or add an event</button>' : ''}
     ${go >= 0 && !final && poll.options[go].lat ? `<a class="cta" href="https://maps.google.com/?daddr=${poll.options[go].lat},${poll.options[go].lng}">Directions to ${invite ? '' : 'the leader: '}${esc(poll.options[go].business)}</a>` : ''}
-    ${/iPhone|iPad|Android/i.test(navigator.userAgent) ? `<a class="cta" style="background:#fff;color:#14110d;border:1.5px solid #ece8e0" href="nearby://vote?p=${code}">Open in the near.by app</a>` : ''}`;
+    ${/iPhone|iPad|Android/i.test(navigator.userAgent) ? `<a class="cta" style="background:#fff;color:#0e1a2b;border:1.5px solid #e2e9f1" href="nearby://vote?p=${code}">Open in the PowHour app</a>` : ''}`;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch {} } }
   // Only the places (data-i); time rows and the plan card share the .opt look.
   app.querySelectorAll('.opt[data-i]').forEach(b => b.addEventListener('click', () => vote(Number(b.dataset.i))));
@@ -645,7 +645,7 @@ function nightHtml(winners, people, locked = false, pastDay = false) {
     // Distance only between stops on the same day.
     const prev = pi > 0 && partDay(poll.parts[pi - 1]) === pd ? stops[pi - 1] : null;
     const hop = prev && prev.lat && o && o.lat ? miles(prev, o) : null;
-    const hopLine = hop == null ? '' : `<div class="hop" ${hop > 5 ? 'style="color:#b4441c"' : ''}>↓ ${hop < 0.1 ? 'next door' : hop.toFixed(1) + ' mi'} · ~${Math.max(1, Math.round(hop <= 0.8 ? hop * 20 : hop * 2.5 + 3))} min ${hop <= 0.8 ? 'walk' : 'drive'}${hop > 5 ? ' · far apart' : ''}</div>`;
+    const hopLine = hop == null ? '' : `<div class="hop" ${hop > 5 ? 'style="color:#a8321f"' : ''}>↓ ${hop < 0.1 ? 'next door' : hop.toFixed(1) + ' mi'} · ~${Math.max(1, Math.round(hop <= 0.8 ? hop * 20 : hop * 2.5 + 3))} min ${hop <= 0.8 ? 'walk' : 'drive'}${hop > 5 ? ' · far apart' : ''}</div>`;
     const near = off ? nearestOn(t, pd, p.time) : null;
     const st = locked || pastDay ? null : stopStanding(pi);
     // Today, and the time's gone by (a 9am stop on a plan sent at noon).
@@ -664,7 +664,7 @@ function nightHtml(winners, people, locked = false, pastDay = false) {
   const route = !showDays() && located.length >= 2 ? `https://www.google.com/maps/dir/?api=1&origin=${located[0].lat},${located[0].lng}&destination=${located[located.length - 1].lat},${located[located.length - 1].lng}${located.length > 2 ? '&waypoints=' + encodeURIComponent(located.slice(1, -1).map(o => `${o.lat},${o.lng}`).join('|')) : ''}` : '';
   const dayPlan = poll.parts.some(p => p.time && !isNight(p.time) && String(p.time).slice(0, 5) < '16:00'); // 12:30am is night
   return `<div class="box"><h2>${altDays() ? '🗓️ The plan for each day · ' + [...new Set(poll.parts.map(partDay))].sort().map(wday).join(' or ') : multiDay() ? '🗓️ The plan · ' + esc(day(partDay(poll.parts[0]))) + ' – ' + esc(day(partDay(poll.parts[poll.parts.length - 1]))) : `${dayPlan ? '☀️ Your day' : '🌃 Your night'} · ${pastDay ? 'was ' + esc(day(pday)) : pday === today ? (dayPlan ? 'Today' : 'Tonight') : esc(day(pday))}`}${locked ? ' · set' : ''}</h2>${showDays() ? [...new Set(poll.parts.map(partDay))].sort().filter(d => d >= today).map(d => weatherHtml(d, false, wday(d))).join('') : pastDay ? '' : weatherHtml(pday, dayPlan)}${rows}
-    ${route ? `<div style="text-align:left;margin-top:8px"><a href="${route}" target="_blank" rel="noopener" style="color:#c2410c;font-weight:700;text-decoration:none">🗺️ The whole route in Maps ›</a></div>` : ''}
+    ${route ? `<div style="text-align:left;margin-top:8px"><a href="${route}" target="_blank" rel="noopener" style="color:#a8321f;font-weight:700;text-decoration:none">🗺️ The whole route in Maps ›</a></div>` : ''}
     ${locked || pastDay ? '' : standFooter()}</div>`;
 }
 
@@ -1219,7 +1219,7 @@ function feedBody() {
 }
 function picksHtml() {
   if (!nearby) return '<p class="sub">Loading what’s on nearby…</p>';
-  if (!feedPool().length) return '<p class="sub">Nothing else on nearby right now. In the near.by app you can search any area.</p>';
+  if (!feedPool().length) return '<p class="sub">Nothing else on nearby right now. In the PowHour app you can search any area.</p>';
   const from = nearbyAt ? (nearbyAt.own ? nearbyAt.title : nearbyAt.business || nearbyAt.title) : '';
   const dayNote = `<p class="who" style="margin:0 0 8px">${futureDay() ? `What’s on ${esc(day(futureDay()))}` : 'What’s on'}${from ? `, closer to ${esc(from)} (distances from there)` : ''}.</p>`;
   const autoLn = feed.auto && (feed.cat || feed.slot) ? `<div class="autoline"><span>Picked for ${esc(feed.auto)}</span><button class="linkbtn" id="feedclear">Show everything</button></div>` : '';
@@ -1281,7 +1281,7 @@ function activityHtml() {
   if (!list || !list.length) return '';
   const fresh = list.filter(a => seenAt && new Date(a.at).getTime() > seenAt).length;
   const shown = actAll ? list : list.slice(0, 5);
-  return `<div class="box" id="activity"><h2>🔔 What’s happened${fresh ? ` · <span style="color:#c2410c">${fresh} new</span>` : ''}</h2>
+  return `<div class="box" id="activity"><h2>🔔 What’s happened${fresh ? ` · <span style="color:#a8321f">${fresh} new</span>` : ''}</h2>
     ${shown.map(a => `<div class="actrow ${seenAt && new Date(a.at).getTime() > seenAt ? 'new' : ''}"><span>${esc(a.line)}</span><span class="who">${esc(agoText(a.at))}</span></div>`).join('')}
     ${list.length > 5 ? `<button class="linkbtn" id="actmore">${actAll ? 'Show less' : `Show all ${list.length}`}</button>` : ''}</div>`;
 }
@@ -1987,7 +1987,7 @@ function lateHtml(f) {
   const days = Array.isArray(f.parts) && (poll.parts || []).length ? poll.parts.map(partDay) : [f.day || poll.plan_day || today];
   if (!days.includes(today) && !late.length) return '';
   const at = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Denver' }).toLowerCase().replace(' ', '');
-  return `<div style="margin-top:10px">${late.map(l => `<div class="who" style="color:#9a3412">⏰ ${l.mine ? 'You’re' : esc(l.name) + '’s'} running ${lateWord(l.minutes)} late${l.at ? ' · said ' + at(l.at) : ''}</div>`).join('')}
+  return `<div style="margin-top:10px">${late.map(l => `<div class="who" style="color:#82261a">⏰ ${l.mine ? 'You’re' : esc(l.name) + '’s'} running ${lateWord(l.minutes)} late${l.at ? ' · said ' + at(l.at) : ''}</div>`).join('')}
     <div class="who">${mineL ? 'Update it, or tap On time:' : 'Running late? Let everyone know:'}</div>
     <div class="chips" style="padding-top:4px">${LATE_MINS.map(m => `<button class="chip ${mineL && mineL.minutes === m ? 'on' : ''}" data-late="${m}">⏰ ${lateWord(m)}</button>`).join('')}${mineL ? '<button class="chip" data-late="0">✓ On time</button>' : ''}</div></div>`;
 }
@@ -2010,7 +2010,7 @@ function summaryHtml(sections, partWin, win, lead, mine, people) {
 // The plan is set: where, when, directions, add to calendar.
 // Who's planning: everyone who voted, answered, ticked a time or left a note,
 // as initials ("Ann, Bo and 3 others are planning").
-const FACE_COLORS = ['#e8542a', '#1f7a3d', '#2563eb', '#9333ea', '#c2410c', '#0f766e', '#be185d'];
+const FACE_COLORS = ['#c93f2a', '#1f7a3d', '#2563eb', '#9333ea', '#a8321f', '#0f766e', '#be185d'];
 // The invite: the plan at a glance (each time and its places, "(vote)" where
 // there are a few) and what friends can do; the same as the app sends.
 function inviteText() {
@@ -2271,7 +2271,7 @@ function playDash() {
     st.style.display = '';
     st.innerHTML = `<div class="t">${score > best && best ? '🏆 New best!' : score >= 30 ? '🔥 Nice!' : '⏱ Time!'}</div><div style="font-size:42px;font-weight:800">${score}</div>
       <div id="g-saved" class="who" style="color:#d6d0c6">Saving your score…</div>
-      <button class="downbtn" id="g-again">Play again</button><button class="linkbtn" id="g-done" style="display:block;margin:10px auto 0;color:#faf8f4">Back to the plan</button>`;
+      <button class="downbtn" id="g-again">Play again</button><button class="linkbtn" id="g-done" style="display:block;margin:10px auto 0;color:#f5f8fc">Back to the plan</button>`;
     st.querySelector('#g-again').addEventListener('click', start);
     st.querySelector('#g-done').addEventListener('click', quit);
     try {
@@ -2639,10 +2639,10 @@ function downloadIcs() {
     'BEGIN:DAYLIGHT', 'TZOFFSETFROM:-0700', 'TZOFFSETTO:-0600', 'TZNAME:MDT', 'DTSTART:19700308T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'END:DAYLIGHT',
     'BEGIN:STANDARD', 'TZOFFSETFROM:-0600', 'TZOFFSETTO:-0700', 'TZNAME:MST', 'DTSTART:19701101T020000', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU', 'END:STANDARD',
     'END:VTIMEZONE'];
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//near.by//vote//EN', ...tz, ...ev, 'END:VCALENDAR'].join('\r\n');
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PowHour//vote//EN', ...tz, ...ev, 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
   a.href = 'data:text/calendar;charset=utf-8,' + encodeURIComponent(ics);
-  a.download = 'near.by-plan.ics';
+  a.download = 'powhour-plan.ics';
   document.body.appendChild(a); a.click(); a.remove();
 }
 // "Dine in / pickup / delivery" only for food places (not bars, shows or games).

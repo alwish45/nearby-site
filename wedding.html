@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Our wedding · near.by</title>
+<title>Our wedding · PowHour</title>
 <meta property="og:title" content="You’re invited to our wedding 💍">
 <meta property="og:description" content="Details, events and RSVP. No app or account needed.">
 <meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
@@ -12,12 +12,12 @@
 <link rel="icon" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <style>
-  :root { --bg:#fbeee9; --ink:#3b2420; --accent:#c25a4a; --card:#ffffff; --muted:#6b5a55; --line:#ecd9d2; }
+  :root { --bg:#fbeae6; --ink:#3b2420; --accent:#c25a4a; --card:#ffffff; --muted:#6b5a55; --line:#ecd9d2; }
   body[data-theme="sage"] { --bg:#eef2ea; --ink:#22301f; --accent:#5f7d55; --muted:#56624f; --line:#d9e2d3; }
   body[data-theme="navy"] { --bg:#e9eef6; --ink:#16233b; --accent:#2f4f86; --muted:#4f5b70; --line:#d3dbe8; }
   body[data-theme="gold"] { --bg:#f8f2e4; --ink:#2e2614; --accent:#8a6519; --muted:#625640; --line:#e9ddc2; }
   body[data-theme="desert"] { --bg:#f7ece2; --ink:#33231a; --accent:#a8552c; --muted:#6b5546; --line:#ead7c6; }
-  body[data-theme="mono"] { --bg:#f4f3f1; --ink:#151412; --accent:#151412; --muted:#5d5a55; --line:#e1ded8; }
+  body[data-theme="mono"] { --bg:#f4f3f1; --ink:#0e1a2b; --accent:#0e1a2b; --muted:#5d5a55; --line:#e1ded8; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 Georgia, "Times New Roman", serif; }
   .wrap { max-width:640px; margin:0 auto; padding:28px 16px 64px; }
@@ -39,7 +39,7 @@
   .btn { display:inline-block; font:700 16px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background:var(--accent); color:#fff; border:0; border-radius:14px; padding:14px 18px; text-decoration:none; cursor:pointer; min-height:44px; }
   .btn.ghost { background:transparent; color:var(--accent); border:2px solid var(--accent); }
   .btn[disabled] { opacity:.5; }
-  input, select, textarea { font:16px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; width:100%; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; color:#14110d; margin-top:6px; }
+  input, select, textarea { font:16px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; width:100%; padding:12px; border:1px solid var(--line); border-radius:12px; background:#fff; color:#0e1a2b; margin-top:6px; }
   label.lab { font:700 14px/1.3 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color:var(--muted); display:block; margin-top:10px; }
   .guest { border-top:1px solid var(--line); padding-top:12px; margin-top:12px; }
   .guest:first-of-type { border-top:0; margin-top:4px; padding-top:4px; }
@@ -111,7 +111,7 @@ async function load() {
   if (site.bad_invite) { invite = ''; store.set('nearby.wedding.' + W, ''); }
   else if (invite && site.household) store.set('nearby.wedding.' + W, invite);
   document.body.dataset.theme = site.theme || 'blush';
-  document.title = `${site.name1} & ${site.name2} · near.by`;
+  document.title = `${site.name1} & ${site.name2} · PowHour`;
   answers = {};
   render();
 }
@@ -166,7 +166,7 @@ function render() {
       ${s.bad_invite ? '<p class="note" role="alert">That code didn’t work. Check it and try again.</p>' : ''}
       <label class="lab" for="code">Invite code</label><input id="code" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="K7Q2ZP">
       <p><button class="btn" id="go">Find my invitation</button></p></div>`}
-    <footer>Made with <a href="index.html">near.by</a> · plan your own wedding, party or night out, free.</footer>`;
+    <footer>Made with <a href="index.html">PowHour</a> · plan your own wedding, party or night out, free.</footer>`;
   if (!h) {
     document.getElementById('go').onclick = () => { const v = document.getElementById('code').value.trim().toUpperCase(); if (v) { invite = v; load(); } };
   } else bindRsvp(s, h);
@@ -241,7 +241,7 @@ function downloadIcs(e) {
   const d = e.event_date.replace(/-/g, '');
   const p = t => t.replace(':', '') + '00';
   const end = e.end_time || (e.start_time ? String(Math.min(23, Number(e.start_time.slice(0, 2)) + 3)).padStart(2, '0') + e.start_time.slice(2) : null);
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//near.by//wedding//EN',
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PowHour//wedding//EN',
     'BEGIN:VTIMEZONE', 'TZID:America/Denver',
     'BEGIN:STANDARD', 'DTSTART:19701101T020000', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU', 'TZOFFSETFROM:-0600', 'TZOFFSETTO:-0700', 'END:STANDARD',
     'BEGIN:DAYLIGHT', 'DTSTART:19700308T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'TZOFFSETFROM:-0700', 'TZOFFSETTO:-0600', 'END:DAYLIGHT', 'END:VTIMEZONE',

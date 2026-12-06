@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>You’re invited · near.by</title>
+<title>You’re invited · PowHour</title>
 <meta property="og:url" content="https://alwish45.github.io/nearby-site/event.html">
 <meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
 <meta property="og:image:width" content="1200">
@@ -16,7 +16,7 @@
 <meta property="og:description" content="See the details and say if you can make it. No app or account needed.">
 <meta name="description" content="See the details and say if you can make it. No app or account needed.">
 <style>
-  :root { --bg:#faf8f4; --ink:#14110d; --muted:#5f5950; --accent:#e8542a; --fill:#c2410c; --line:#ece8e0; }
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
   * { box-sizing:border-box; }
   body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
   main { max-width:560px; margin:0 auto; padding:16px 16px 60px; }
@@ -32,21 +32,21 @@
   .card { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:14px; margin:14px 0; }
   h2 { font-size:18px; margin:0 0 10px; }
   label { display:block; font-weight:700; font-size:14px; color:var(--muted); margin:10px 0 6px; }
-  input[type=text] { width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1.5px solid #e2ddd3; border-radius:12px; background:#fff; color:var(--ink); }
+  input[type=text] { width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1.5px solid #d6dfe9; border-radius:12px; background:#fff; color:var(--ink); }
   .row { display:flex; gap:8px; align-items:center; }
   .row input { flex:1; min-width:0; }
   .book { display:flex; gap:14px; align-items:flex-start; }
-  .book img, .book .nocover { width:84px; height:126px; border-radius:8px; object-fit:cover; flex-shrink:0; background:#efece5; }
+  .book img, .book .nocover { width:84px; height:126px; border-radius:8px; object-fit:cover; flex-shrink:0; background:#e8eef5; }
   .book .nocover { display:flex; align-items:center; justify-content:center; font-size:30px; }
   .qs { margin:0; padding-left:20px; } .qs li { margin:6px 0; line-height:1.4; }
   .rsvp { display:flex; gap:8px; margin-top:12px; }
   button { font:inherit; cursor:pointer; }
-  .rsvp button { flex:1; padding:12px 6px; border-radius:12px; border:1.5px solid #e2ddd3; background:#fff; font-weight:800; font-size:15px; color:var(--ink); min-height:48px; }
+  .rsvp button { flex:1; padding:12px 6px; border-radius:12px; border:1.5px solid #d6dfe9; background:#fff; font-weight:800; font-size:15px; color:var(--ink); min-height:48px; }
   .rsvp button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
   .btn { background:var(--ink); color:#fff; border:0; border-radius:12px; padding:11px 16px; font-weight:800; min-height:44px; white-space:nowrap; flex-shrink:0; }
-  .ghost { background:#fff; color:var(--ink); border:1.5px solid #e2ddd3; border-radius:12px; padding:10px 14px; font-weight:800; text-decoration:none; display:inline-block; min-height:44px; }
+  .ghost { background:#fff; color:var(--ink); border:1.5px solid #d6dfe9; border-radius:12px; padding:10px 14px; font-weight:800; text-decoration:none; display:inline-block; min-height:44px; }
   .step { display:flex; align-items:center; gap:10px; }
-  .step button { width:44px; height:44px; border-radius:22px; border:0; background:#efece5; font-size:20px; font-weight:800; color:var(--ink); }
+  .step button { width:44px; height:44px; border-radius:22px; border:0; background:#e8eef5; font-size:20px; font-weight:800; color:var(--ink); }
   .guest { padding:6px 0; border-bottom:1px solid var(--line); }
   .guest:last-child { border-bottom:0; }
   .banner { background:#fee2e2; color:#7f1d1d; font-weight:800; padding:12px; border-radius:12px; }
@@ -65,12 +65,12 @@
 </head>
 <body>
 <main>
-  <a class="logo" href="index.html">near<span>.</span>by</a>
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
   <div id="app"><h1>Loading…</h1></div>
-  <a class="cta" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Host your own on near.by</a>
+  <a class="cta" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Host your own on PowHour</a>
 </main>
 <script>
-// A hosted event on near.by (scripts/add_events.sql in the app repo):
+// A hosted event on PowHour (scripts/add_events.sql in the app repo):
 // guests see the details and answer Going / Maybe / Can't go, no app or account.
 const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/rpc/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
@@ -102,8 +102,8 @@ function whenText(e) {
   return `${isNight(e.start) ? `${wk} night` : wk}, ${md} · ${t12(e.start)}${e.end ? '–' + t12(e.end) + late : ''}`;
 }
 const KINDS = { party: '🎉', birthday: '🎂', game_night: '🎲', dinner: '🍽️', shower: '🍼', graduation: '🎓', holiday: '🎄', meetup: '👋', book_club: '📚', other: '✨' };
-const COVERS = { confetti: ['#FFE2CC', '#E8542A', '#14110D'], sunset: ['#FFD6A5', '#C2410C', '#14110D'], night: ['#1F2A44', '#7C8CF8', '#FAF8F4'], garden: ['#DFF3E4', '#1E7A46', '#14110D'],
-  gold: ['#F7E7B4', '#A16207', '#14110D'], ocean: ['#D6ECFA', '#1D6FA5', '#14110D'], rose: ['#FBE0E6', '#BE185D', '#14110D'], mint: ['#DDF7F1', '#0F766E', '#14110D'] };
+const COVERS = { confetti: ['#F8DCD5', '#C93F2A', '#0E1A2B'], sunset: ['#FFD6A5', '#A8321F', '#0E1A2B'], night: ['#1F2A44', '#7C8CF8', '#F5F8FC'], garden: ['#DFF3E4', '#1E7A46', '#0E1A2B'],
+  gold: ['#F7E7B4', '#A16207', '#0E1A2B'], ocean: ['#D6ECFA', '#1D6FA5', '#0E1A2B'], rose: ['#FBE0E6', '#BE185D', '#0E1A2B'], mint: ['#DDF7F1', '#0F766E', '#0E1A2B'] };
 // Book club covers come from Open Library by cover id.
 const coverUrl = (id, size) => (/^\d{1,12}$/.test(String(id || '')) ? `https://covers.openlibrary.org/b/id/${id}-${size}.jpg` : '');
 const bookLine = b => [b.author, b.year, b.pages ? b.pages + ' pages' : ''].filter(Boolean).join(' · ');
@@ -161,9 +161,9 @@ function render() {
   const phone = /iPhone|iPad|Android/i.test(navigator.userAgent);
   const place = e.place || {};
   const list = Array.isArray(ev.guests) ? ev.guests.filter(g => g.status !== 'out' || host) : null;
-  document.title = `${ev.title || 'An event'} · near.by`;
+  document.title = `${ev.title || 'An event'} · PowHour`;
   app.innerHTML = `
-    ${!host ? '<p class="what">You’re invited to an event on near.by. See the details and say if you can make it.</p>' : ''}
+    ${!host ? '<p class="what">You’re invited to an event on PowHour. See the details and say if you can make it.</p>' : ''}
     <div class="cover" style="background:${c[0]};color:${c[2]}"><div class="band" style="background:${c[1]}"></div>
       <div class="icon">${KINDS[e.kind] || '🎉'}</div><h1>${esc(ev.title)}</h1>
       <div class="when">${esc(whenText(e))}</div>
@@ -179,7 +179,7 @@ function render() {
     <div class="actions">
       ${!ev.cancelled ? `<a class="ghost" href="${esc(calLink(e))}" target="_blank" rel="noopener">🗓️ Add to calendar</a>` : ''}
       ${(place.address || place.business) && !e.address_hidden ? `<a class="ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address || place.business)}" target="_blank" rel="noopener">🧭 Directions</a>` : ''}
-      ${phone ? `<a class="ghost" id="openapp" href="nearby://event/${esc(code)}">📱 Open in the near.by app</a>` : ''}
+      ${phone ? `<a class="ghost" id="openapp" href="nearby://event/${esc(code)}">📱 Open in the PowHour app</a>` : ''}
     </div>
     ${!ev.cancelled && !done ? `<div class="card" id="step-rsvp"><h2>Are you going?</h2>
       <label for="name">Your name</label><input type="text" id="name" maxlength="30" value="${esc(myName)}" placeholder="Your name">
@@ -205,7 +205,7 @@ function render() {
       ${(ev.comments || []).slice(-20).map(n => `<div class="guest"><b>${esc(n.name)}</b> ${esc(n.body)}</div>`).join('') || '<p class="small">No comments yet.</p>'}
       ${!ev.cancelled ? `<div class="row" style="margin-top:10px"><input type="text" id="note" maxlength="300" placeholder="Add a comment" aria-label="Add a comment"><button class="btn" onclick="addNote()">Post</button></div>` : ''}
       ${noteErr ? `<p class="err">${esc(noteErr)}</p>` : ''}</div>
-    ${host ? '<p class="small">You’re a host. Open near.by on your phone to edit the event, message guests or cancel it.</p>' : ''}`;
+    ${host ? '<p class="small">You’re a host. Open PowHour on your phone to edit the event, message guests or cancel it.</p>' : ''}`;
 }
 
 // The host's last few messages ("📣 …" activity lines), newest first: guests
