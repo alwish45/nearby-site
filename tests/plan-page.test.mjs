@@ -1,4 +1,4 @@
-// The near.by shared plan page (vote.html): what friends see and what it sends.
+// The PowHour shared plan page (vote.html): what friends see and what it sends.
 // Run from the repo root: node --test tests/
 import { test, describe, after } from 'node:test';
 import assert from 'node:assert/strict';

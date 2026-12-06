@@ -1,4 +1,4 @@
-// Shared helpers for the plan page tests: a fake near.by API (every request is
+// Shared helpers for the plan page tests: a fake PowHour API (every request is
 // answered here; nothing reaches the real Supabase host), sample plans, and a
 // page opener that loads vote.html from disk.
 import { createRequire } from 'node:module';
