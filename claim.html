@@ -54,7 +54,7 @@
     <label for="q" class="muted">Your business name</label>
     <input id="q" type="search" autocomplete="off" placeholder="e.g. Quarters SLC">
     <ul class="results" id="results"></ul>
-    <p class="muted" id="hint">Not listed? Email <a href="mailto:nearbyutah@gmail.com?subject=Add%20my%20business%20to%20PowHour">nearbyutah@gmail.com</a> with its name and address and we'll add it.</p>
+    <p class="muted" id="hint">Not listed? Email <a href="mailto:support@powhour.com?subject=Add%20my%20business%20to%20PowHour">support@powhour.com</a> with its name and address and we'll add it.</p>
   </section>
 
   <section id="one" hidden>
@@ -74,7 +74,7 @@
       <a class="cta" id="openapp" href="#">Claim it in the PowHour app</a>
       <a class="cta alt" href="https://apps.apple.com/us/app/id6812937568">Get PowHour on the App Store</a>
       <p class="muted">In the app it takes a few minutes: sign in with your email and we'll confirm you run it (business email, a code on your website, or a quick call to your listed number). Already have the app? The first button opens this business in it.</p>
-      <p class="muted">Rather do it by email? <a id="mail" href="mailto:nearbyutah@gmail.com">Email us</a> from your business email and we'll set it up.</p>
+      <p class="muted">Rather do it by email? <a id="mail" href="mailto:support@powhour.com">Email us</a> from your business email and we'll set it up.</p>
     </div>
     <p><a href="claim.html">← Find a different business</a></p>
   </section>
@@ -114,12 +114,12 @@ async function showOne() {
   card.innerHTML = `<p class="biz">${esc(b.name)}</p><p class="muted">${esc([b.category ? b.category[0].toUpperCase() + b.category.slice(1) : '', b.city].filter(Boolean).join(' · '))}</p>${stats ? `<div class="stats">${stats}</div>` : ''}`;
   if (b.claimed) {
     card.classList.add('done');
-    card.insertAdjacentHTML('beforeend', '<p>This listing is already managed by its owner. If that isn’t you, <a href="mailto:nearbyutah@gmail.com">email us</a> and we’ll sort it out.</p>');
+    card.insertAdjacentHTML('beforeend', '<p>This listing is already managed by its owner. If that isn’t you, <a href="mailto:support@powhour.com">email us</a> and we’ll sort it out.</p>');
     document.getElementById('claimbox').hidden = true;
     return;
   }
   document.getElementById('openapp').href = `nearby://claim/${id}`;
-  document.getElementById('mail').href = `mailto:nearbyutah@gmail.com?subject=${encodeURIComponent(`Claim ${b.name} on PowHour`)}&body=${encodeURIComponent(`Hi, I run ${b.name}${b.city ? ` in ${b.city}` : ''} and would like to claim the listing.\n\nListing: ${id}\nMy name and role:\nBest phone:\n`)}`;
+  document.getElementById('mail').href = `mailto:support@powhour.com?subject=${encodeURIComponent(`Claim ${b.name} on PowHour`)}&body=${encodeURIComponent(`Hi, I run ${b.name}${b.city ? ` in ${b.city}` : ''} and would like to claim the listing.\n\nListing: ${id}\nMy name and role:\nBest phone:\n`)}`;
 }
 
 let timer = null, latest = 0;
