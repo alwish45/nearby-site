@@ -750,7 +750,7 @@ function timed(o) {
 // later. Shows, concerts, food seatings and untagged listings keep the show
 // rule (the app's isOpenFromRun in lib/hours.js).
 const SHOW_TAGS = ['theater', 'music', 'food', 'drinks', 'comedy'];
-const SHOW_WORDS = /\b(concert|musical|ballet|nutcracker|recital|symphony|choir|orchestra|express|cruise|laser show|planetarium|dinner show|seating|tea)\b/i;
+const SHOW_WORDS = /\b(concerts?|musical|ballet|nutcracker|recital|symphony|choir|orchestra|carols|serenade|express|cruise|laser show|planetarium|seating|tea|breakfast|brunch|lunch|dinner|films?|movies?|screenings?|presents|demonstrations?|storytime|workshops?|class(es)?|camps?|tours?|party|countdown)\b/i;
 const RUN_CLOSE = 22 * 60;
 function openFromRun(d) {
   if (!d || !d.start_time || d.end_time || d.deal_type !== 'limited_run') return false;
@@ -785,7 +785,9 @@ function onAt(d, ds, t) {
     return inSpan(n, { open: s0, close: e0 }) && ((e0 - n + 1440) % 1440) >= 30;
   }
   // An open-from run after its first 3 hours: while the place is open (until 10pm with no hours listed).
-  if (s0 != null && run && n > s0 + 180) return status === null ? n <= RUN_CLOSE : status;
+  // An open-from run: while the place is open from its time (its hours when listed, also past
+  // midnight; else until 10pm), the app's isDealLiveNow.
+  if (s0 != null && run && !lateStart) return n < s0 ? n < 300 && status === true : status === null ? n <= Math.max(s0 + 180, RUN_CLOSE) : status;
   if (s0 != null) return lateStart || (n >= s0 && n <= s0 + 180);
   if (e0 != null && e0 >= 300 && n > e0) return false;
   return status === null ? null : status;
@@ -817,9 +819,10 @@ function offLine(d, ds, t, name, title) {
     const why = whyOff(d, ds);
     return `${what} ${/^(ended|starts) /.test(why) ? why : why.startsWith('only ') ? `is only on ${why.slice(5)}` : why.startsWith('not on ') ? `isn't on ${why.slice(7)}` : `is ${why}`}`;
   }
-  if (d.start_time && !d.end_time && openFromRun(d)) return mins(t) < mins(d.start_time) ? `${what} is on from ${t12(d.start_time)}`
-    : openAt(d.hours, dateAt(ds, t)) === false ? `${name || what} may not be open at ${at}` : `${what} is listed from ${t12(d.start_time)}; it may be closed by ${at}`;
-  if (d.start_time && !d.end_time) return mins(t) < mins(d.start_time) ? `${what} starts at ${t12(d.start_time)}` : `${what} is listed as starting at ${t12(d.start_time)}, so it may be over by ${at}`;
+  // Night order: 12:30am is after a 9pm start, not before it.
+  if (d.start_time && !d.end_time && openFromRun(d)) return nmins(t) < nmins(d.start_time) ? `${what} is on from ${t12(d.start_time)}`
+    : openAt(d.hours, dateAt(mins(t) < 300 ? nextIso(ds) : ds, t)) === false ? `${name || what} may not be open at ${at}` : `${what} is listed from ${t12(d.start_time)}; it may be closed by ${at}`;
+  if (d.start_time && !d.end_time) return nmins(t) < nmins(d.start_time) ? `${what} starts at ${t12(d.start_time)}` : `${what} is listed as starting at ${t12(d.start_time)}, so it may be over by ${at}`;
   if (d.start_time && d.end_time) return inSpan(mins(t), { open: mins(d.start_time), close: mins(d.end_time) }) ? `${what} ends at ${t12(d.end_time)}` : `${what} is ${span(d.start_time, d.end_time)}, not at ${at}`;
   if (mealWindow(d)) return `${what} is ${whyOff(d, ds)}, not at ${at}`;
   if (d.end_time) return `${what} runs until ${t12(d.end_time)}`;
@@ -2406,7 +2409,7 @@ async function loadWeather(key, ds, at) {
 // time, or one priced in tickets. Its row in the plan says who has a ticket,
 // lets you say you have yours, and links to get one (get_poll's 'tickets',
 // scripts/add_poll_tickets.sql in the app repo).
-const isTicketed = o => !!o && !o.own && !!o.deal_id && ((o.deal_type === 'limited_run' && !!o.start_time) || /ticket/i.test(o.price_info || ''));
+const isTicketed = o => !!o && !o.own && !!o.deal_id && ((o.deal_type === 'limited_run' && !!o.start_time && !openFromRun(o)) || /ticket/i.test(o.price_info || ''));
 function ticketsHtml(o) {
   if (!isTicketed(o) || !Array.isArray(poll.tickets)) return '';
   const t = poll.tickets.find(x => x.deal_id === o.deal_id) || { names: [], mine: false };
