@@ -790,6 +790,22 @@ function whyOff(d, ds) {
   if (d.end_time) return `until ${t12(d.end_time)}`;
   return 'closed then';
 }
+// The warning under a time when a place or listing isn't on then: the
+// listing's own time or dates when it has them, the place's hours otherwise
+// (the app's offLine in lib/voteTimes.js).
+function offLine(d, ds, t, name, title) {
+  if (!d || onAt(d, ds, t) !== false) return null;
+  const what = title || name || 'It', at = t12(t);
+  if (!runsOnDate(d, dateAt(ds, '12:00'))) {
+    const why = whyOff(d, ds);
+    return `${what} ${/^(ended|starts) /.test(why) ? why : why.startsWith('only ') ? `is only on ${why.slice(5)}` : why.startsWith('not on ') ? `isn't on ${why.slice(7)}` : `is ${why}`}`;
+  }
+  if (d.start_time && !d.end_time) return mins(t) < mins(d.start_time) ? `${what} starts at ${t12(d.start_time)}` : `${what} is listed as starting at ${t12(d.start_time)}, so it may be over by ${at}`;
+  if (d.start_time && d.end_time) return inSpan(mins(t), { open: mins(d.start_time), close: mins(d.end_time) }) ? `${what} ends at ${t12(d.end_time)}` : `${what} is ${span(d.start_time, d.end_time)}, not at ${at}`;
+  if (mealWindow(d)) return `${what} is ${whyOff(d, ds)}, not at ${at}`;
+  if (d.end_time) return `${what} runs until ${t12(d.end_time)}`;
+  return `${name || what} may not be open at ${at}`;
+}
 const placeOf = o => o.business || o.title;
 function placesAt(ds, t) {
   const r = { on: [], off: [], unknown: [] };
@@ -1770,7 +1786,7 @@ function askWhen(d) {
         <div class="who" style="margin-top:14px;font-weight:800">Or its own time${parts.length ? ' (a new stop)' : ' (makes it a plan)'}</div>
         <div class="chips" style="padding-top:2px">${[...new Set([...dayChoices(), ...(onDate ? [onDate] : []), ...(moreDays ? Array.from({ length: 14 }, (_, k) => isoDay(new Date(utahNow().getTime() + k * 864e5))) : [])])].sort().map(x => `<button class="chip ${!joining && onDate === x ? 'on' : ''}" data-wday="${x}">${esc(day(x))}</button>`).join('')}${moreDays ? '' : '<button class="chip" id="when-moredays">＋ Another day</button>'}</div>
         <div class="whenrow"><button class="whenstep" id="when-dn" aria-label="30 minutes earlier">‹</button><span class="whentime ${joining && part !== 'vote' ? 'dim' : ''}">${esc(t12(joining && part !== 'vote' ? shown : time))}</span><button class="whenstep" id="when-up" aria-label="30 minutes later">›</button></div>
-        ${off ? `<div class="off" style="text-align:center">${esc(name)} may not be open at ${esc(t12(shown))}</div>` : ''}
+        ${off ? `<div class="off" style="text-align:center">${esc(offLine(d, onDate || ds, shown, d.business_name, d.title) || `${name} may not be open at ${t12(shown)}`)}</div>` : ''}
         <button class="downbtn" id="when-ok">${part === 'vote' ? 'Add it to the vote' : joining ? `Add as an option at ${esc(t12(shown))}` : `Suggest it at ${esc(t12(time))}`}</button>
         <button class="linkbtn" id="when-no" style="display:block;margin:10px auto 0">Cancel</button></div>`;
       box.querySelectorAll('[data-wpart]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.wpart === 'vote' ? 'vote' : Number(b.dataset.wpart); part = part === v ? null : v; draw(); }));
