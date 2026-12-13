@@ -7,6 +7,10 @@ on:
     - cron: '23 14 * * 3'   # Wednesday ~7am Utah time
     - cron: '23 14 * * 5'   # Friday, to pick up late additions
   workflow_dispatch:
+    inputs:
+      date:
+        description: 'Build the weekend of this date (YYYY-MM-DD); blank = this week'
+        default: ''
 
 permissions:
   contents: write
@@ -20,7 +24,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 22
-      - run: node scripts/weekend.mjs
+      - run: node scripts/weekend.mjs $DATE
+        env:
+          DATE: ${{ github.event.inputs.date }}
       - name: Commit if changed
         run: |
           git diff --quiet -- weekend.html && { echo "No change"; exit 0; }
