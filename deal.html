@@ -43,6 +43,7 @@
   <a class="logo" href="index.html">Pow<span>Hour</span></a>
   <div id="app"><h1>Loading…</h1></div>
   <a class="cta open" id="openapp" href="#" hidden>Open in the PowHour app</a>
+  <a class="cta" id="planhere" href="start.html" style="background:#a8321f">🗓️ Plan a night here with friends</a>
   <a class="cta" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Find more deals near you on PowHour</a>
   <p class="small">Happy hours, specials, live music and events from Ogden to Spanish Fork, Tooele to Heber. Nothing to buy or redeem.</p>
 </main>
@@ -51,6 +52,8 @@ const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const id = (new URLSearchParams(location.search).get('d') || '').toLowerCase().replace(/[^0-9a-f-]/g, '');
+// Start a plan with this place already in it (start.html).
+if (id) document.getElementById('planhere').href = `start.html?d=${encodeURIComponent(id)}`;
 const app = document.getElementById('app');
 // A business's website or menu: http(s) only (a bare "example.com" gets https://),
 // anything else (javascript:, data:…) no link at all.
