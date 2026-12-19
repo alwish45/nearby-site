@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Groups &amp; clubs around Salt Lake · PowHour</title>
+<meta property="og:url" content="https://alwish45.github.io/nearby-site/group.html">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:title" content="Groups &amp; clubs around Salt Lake · PowHour">
+<meta property="og:description" content="Find run clubs, ski crews, book clubs and meetups around Salt Lake City, or start your own. Free for organizers. Members join from a link: no app, no account, no fees.">
+<meta name="description" content="Find run clubs, ski crews, book clubs and meetups around Salt Lake City, or start your own. Free for organizers. Members join from a link: no app, no account, no fees.">
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
+  main { max-width:560px; margin:0 auto; padding:16px 16px 60px; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--fill); }
+  .cover { border-radius:22px; padding:28px 20px 20px; margin:14px 0; position:relative; overflow:hidden; background:#fdf1ee; }
+  .cover .band { position:absolute; top:0; left:0; right:0; height:14px; background:var(--accent); }
+  .cover .icon { font-size:40px; }
+  h1 { font-size:28px; line-height:1.15; margin:6px 0 4px; letter-spacing:-0.5px; }
+  .sub { color:var(--muted); margin:6px 0; }
+  .what { color:var(--muted); font-size:15px; margin:0 0 10px; }
+  .pitch { font-weight:700; font-size:16px; background:#fff7e6; border:1px solid #f5dfb0; color:#5c430c; border-radius:12px; padding:10px 12px; margin:8px 0 12px; }
+  .card { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:14px; margin:14px 0; }
+  h2 { font-size:18px; margin:0 0 10px; }
+  label { display:block; font-weight:700; font-size:14px; color:var(--muted); margin:10px 0 6px; }
+  label.check { display:flex; gap:8px; align-items:flex-start; font-weight:600; color:var(--ink); font-size:15px; }
+  label.check input { width:20px; height:20px; margin:2px 0 0; flex-shrink:0; }
+  input[type=text], input[type=search], select, textarea { width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1.5px solid #d6dfe9; border-radius:12px; background:#fff; color:var(--ink); }
+  textarea { min-height:90px; resize:vertical; }
+  .row { display:flex; gap:8px; align-items:center; }
+  .row input { flex:1; min-width:0; }
+  button { font:inherit; cursor:pointer; }
+  .btn { background:var(--ink); color:#fff; border:0; border-radius:12px; padding:11px 16px; font-weight:800; min-height:44px; white-space:nowrap; flex-shrink:0; }
+  .btn.red { background:var(--fill); }
+  .btn.wide { width:100%; margin-top:14px; }
+  .ghost { background:#fff; color:var(--ink); border:1.5px solid #d6dfe9; border-radius:12px; padding:10px 14px; font-weight:800; text-decoration:none; display:inline-block; min-height:44px; }
+  .linkbtn { background:none; border:0; color:var(--muted); text-decoration:underline; padding:8px 0; font-size:14px; }
+  .mini { background:#e8eef5; border:0; border-radius:999px; padding:6px 10px; font-size:13px; font-weight:800; color:var(--ink); min-height:32px; }
+  .small { font-size:14px; color:var(--muted); }
+  .note { white-space:pre-wrap; }
+  .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .cta { display:block; text-align:center; background:var(--fill); color:#fff; text-decoration:none; font-weight:800; padding:14px; border-radius:14px; margin-top:24px; }
+  .err { color:#b91c1c; font-weight:700; margin-top:8px; }
+  .ok { color:#166534; font-weight:700; }
+  .item { padding:10px 0; border-bottom:1px solid var(--line); }
+  .item:last-child { border-bottom:0; }
+  .x { width:40px; height:40px; border:0; border-radius:20px; background:transparent; color:var(--muted); font-size:16px; font-weight:700; flex-shrink:0; }
+  .post { display:flex; gap:8px; align-items:flex-start; }
+  .post .body { flex:1; }
+  .ev { display:flex; gap:12px; align-items:center; text-decoration:none; color:var(--ink); padding:10px 0; border-bottom:1px solid var(--line); }
+  .ev:last-child { border-bottom:0; }
+  .evdate { width:52px; flex-shrink:0; text-align:center; background:#fdf1ee; border-radius:12px; padding:6px 0; line-height:1.1; }
+  .evdate b { display:block; font-size:12px; color:var(--fill); letter-spacing:.06em; }
+  .evdate span { font-size:22px; font-weight:900; }
+  .evt { font-weight:800; }
+  .badge { display:inline-block; font-size:12px; font-weight:800; border-radius:999px; padding:2px 8px; background:#e8eef5; color:var(--ink); vertical-align:middle; }
+  .badge.warn { background:#fff7e6; color:#7a5a12; }
+  .linkrow a { font-weight:800; font-size:14px; color:var(--fill); text-decoration:none; background:#fdf1ee; border:1px solid #f4d3cc; border-radius:999px; padding:6px 12px; display:inline-block; margin:0 6px 6px 0; }
+  .chips { display:flex; gap:6px; overflow-x:auto; padding:2px 0 6px; margin-top:10px; scrollbar-width:none; }
+  .chip { flex-shrink:0; border:1.5px solid #d6dfe9; background:#fff; border-radius:999px; padding:7px 12px; font-weight:800; font-size:14px; color:var(--ink); }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .gcard { display:flex; gap:12px; text-decoration:none; color:var(--ink); background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:12px; margin:10px 0; }
+  .gcard .em { font-size:30px; width:44px; text-align:center; flex-shrink:0; }
+  .gcard .nm { font-weight:800; font-size:17px; }
+  .fresh { background:#ecfdf3; border-color:#b7ebc9; }
+  .member { display:flex; align-items:center; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); flex-wrap:wrap; }
+  .member:last-child { border-bottom:0; }
+  .member .who { flex:1; min-width:120px; }
+  .member .acts { display:flex; gap:6px; margin-left:auto; }
+  .overlay { position:fixed; inset:0; background:rgba(14,26,43,.45); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
+  .sheet { background:var(--bg); width:100%; max-width:560px; max-height:90vh; overflow:auto; border-radius:18px 18px 0 0; padding:6px 16px 24px; overscroll-behavior:contain; }
+  .grab { padding:6px 0 10px; cursor:grab; touch-action:none; }
+  .grab div { width:42px; height:5px; border-radius:3px; background:#c3cedb; margin:0 auto; }
+  .shead { display:flex; align-items:center; gap:8px; }
+  .shead h2 { flex:1; margin:0; font-size:19px; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; font-weight:800; padding:10px 18px; border-radius:999px; z-index:60; font-size:15px; }
+  #appnudge { margin-top:12px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <div id="app"><h1>Loading…</h1></div>
+  <div id="appnudge" hidden><a class="ghost" href="https://apps.apple.com/us/app/id6812937568">📱 Get PowHour on the App Store for meetup reminders</a>
+    <p class="small" style="margin:6px 0 0">Optional. You’re in either way.</p></div>
+  <a class="cta" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Get PowHour on the App Store</a>
+</main>
+<script>
+// Groups on PowHour (scripts/add_groups.sql in the app repo): a group's page
+// (?c=CODE) where anyone with the link joins without the app or an account,
+// and organizers post updates and run the group; with no code, the directory
+// of listed groups near Salt Lake City and a form to start one.
+const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/rpc/';
+const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+const code = (new URLSearchParams(location.search).get('c') || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+const app = document.getElementById('app');
+function voterKey() {
+  try {
+    let k = localStorage.getItem('nearby.voter');
+    if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('nearby.voter', k); }
+    return k;
+  } catch { return 'web-' + Math.random().toString(36).slice(2, 14); }
+}
+const me = voterKey();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+const t12 = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
+const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+// Meetup dates and times are Utah wall-clock; a 12–5am start is that night (as event.html).
+const isNight = t => !!t && mins(t) < 5 * 60;
+const onDay = (d, o) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', ...o });
+function whenText(e) {
+  if (!e.date) return '';
+  return `${onDay(e.date, { weekday: 'short' })}${isNight(e.start) ? ' night' : ''}, ${onDay(e.date, { month: 'short', day: 'numeric' })}${e.start ? ' · ' + t12(e.start) : ''}${e.end ? '–' + t12(e.end) : ''}`;
+}
+// Post times: when they were written, in Utah time.
+const atText = at => new Date(at).toLocaleString('en-US', { timeZone: 'America/Denver', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+// The kinds in group_kinds() (scripts/add_groups.sql), in that order.
+const KINDS = { outdoors: ['🏞️', 'Outdoors'], ski: ['⛷️', 'Ski & snowboard'], hike: ['🥾', 'Hiking'], run: ['🏃', 'Running'], bike: ['🚴', 'Biking'],
+  climb: ['🧗', 'Climbing'], sports: ['⚽', 'Sports'], social: ['👋', 'Social'], food_drink: ['🍻', 'Food & drink'], games: ['🎲', 'Games'],
+  books: ['📚', 'Books'], music: ['🎵', 'Music'], arts: ['🎨', 'Arts'], tech: ['💻', 'Tech'], career: ['💼', 'Career'], family: ['👨‍👩‍👧', 'Family'],
+  volunteer: ['🤝', 'Volunteer'], wellness: ['🧘', 'Wellness'], community: ['🏘️', 'Community'], other: ['✨', 'Other'] };
+const kindOf = k => KINDS[k] || KINDS.other;
+const kindOptions = sel => Object.entries(KINDS).map(([k, [e, l]]) => `<option value="${k}"${k === sel ? ' selected' : ''}>${e} ${esc(l)}</option>`).join('');
+// Links an admin set (listed groups only): http(s) only, else no link.
+const safeLink = u => { const v = String(u || '').trim(); if (!v || /\s/.test(v)) return ''; return /^https?:\/\//i.test(v) ? v : /^[a-z][a-z0-9+.-]*:/i.test(v) ? '' : `https://${v}`; };
+const igLink = u => { const v = String(u || '').trim(); if (/^https?:\/\//i.test(v)) return /^https?:\/\/(www\.)?instagram\.com\/[^\s]*$/i.test(v) ? v : ''; const h = v.replace(/^@/, ''); return /^[A-Za-z0-9._]{1,30}$/.test(h) ? `https://www.instagram.com/${h}/` : ''; };
+const LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|io|co|ly|me|app|link|xyz)\b)/i;
+let myName = (() => { try { return localStorage.getItem('nearby.name') || ''; } catch { return ''; } })();
+const saveName = n => { myName = n; try { localStorage.setItem('nearby.name', n); } catch {} };
+const groupUrl = c => `${location.origin}${location.pathname}?c=${encodeURIComponent(c)}`;
+
+async function rpc(fn, body) {
+  const r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error((j && j.message) || 'Something went wrong'); e.user = !!j && j.code === 'P0001'; throw e; }
+  return j;
+}
+// The database's own words when it turned something down on purpose ("leave links out"), else ours.
+const say = (e, fallback) => (e && e.user ? cap(e.message) + (/[.!?]$/.test(e.message) ? '' : '.') : fallback);
+
+// What people typed, kept across re-renders and when a pop-up is closed and opened again.
+const drafts = {};
+document.addEventListener('input', e => { const t = e.target; if (t && t.id) drafts[t.id] = t.type === 'checkbox' ? t.checked : t.value; });
+const val = (id, dflt = '') => esc(drafts[id] ?? dflt ?? '');
+const checked = (id, dflt) => ((drafts[id] ?? dflt) ? ' checked' : '');
+const clearDrafts = (...ids) => ids.forEach(id => delete drafts[id]);
+const field = id => { const el = document.getElementById(id); return el ? (el.type === 'checkbox' ? el.checked : el.value.trim()) : ''; };
+
+function toast(msg) {
+  const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; t.setAttribute('role', 'status');
+  document.body.appendChild(t); setTimeout(() => t.remove(), 2200);
+}
+function setRobots(noindex) {
+  let m = document.querySelector('meta[name="robots"]');
+  if (noindex) { if (!m) { m = document.createElement('meta'); m.name = 'robots'; document.head.appendChild(m); } m.content = 'noindex'; }
+  else if (m) m.remove();
+}
+
+// ---------------------------------------------------------------- pop-ups
+// A sheet from the bottom. It closes with a swipe down (from the top bar, or
+// anywhere while it's scrolled to the top), the ✕, a tap outside, or Escape.
+let sheetOpen = null;
+function openSheet(title, bodyHtml, onReady) {
+  closeSheet();
+  const box = document.createElement('div');
+  box.className = 'overlay';
+  box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-t">
+    <div class="grab" aria-hidden="true"><div></div></div>
+    <div class="shead"><h2 id="sheet-t">${title}</h2><button class="x" data-close aria-label="Close">✕</button></div>
+    <div class="sbody">${bodyHtml}</div></div>`;
+  document.body.appendChild(box);
+  document.body.style.overflow = 'hidden';
+  const sheet = box.querySelector('.sheet');
+  const s = { box, sheet, dragged: false, close: () => { if (sheetOpen === s) closeSheet(); } };
+  sheetOpen = s;
+  box.addEventListener('click', e => { if (e.target.closest('[data-close]') || (e.target === box && !s.dragged)) s.close(); s.dragged = false; });
+  box.addEventListener('keydown', e => { if (e.key === 'Escape') s.close(); });
+  swipeDown(s);
+  if (onReady) onReady(s);
+  const first = sheet.querySelector('input[type=text], textarea, select');
+  setTimeout(() => (first || sheet.querySelector('[data-close]')).focus({ preventScroll: true }), 50);
+  return s;
+}
+function closeSheet() {
+  if (!sheetOpen) return;
+  sheetOpen.box.remove(); sheetOpen = null; document.body.style.overflow = '';
+}
+function swipeDown(s) {
+  const sheet = s.sheet;
+  let y0 = null, dy = 0, t0 = 0;
+  const start = (y, target) => {
+    if (target.closest('input, textarea, select')) return false;
+    if (sheet.scrollTop > 0 && !target.closest('.grab')) return false;
+    y0 = y; dy = 0; t0 = Date.now(); sheet.style.transition = 'none';
+    return true;
+  };
+  const move = (y, ev) => {
+    if (y0 == null) return;
+    if (sheet.scrollTop > 0) { y0 = y; return; }
+    dy = Math.max(0, y - y0);
+    if (dy > 0) { sheet.style.transform = `translateY(${dy}px)`; if (dy > 6) s.dragged = true; if (ev.cancelable) ev.preventDefault(); }
+  };
+  const end = () => {
+    if (y0 == null) return;
+    const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+    y0 = null; sheet.style.transition = 'transform .18s ease-out';
+    if (dy > 90 || fast) { sheet.style.transform = 'translateY(110%)'; setTimeout(s.close, 170); }
+    else sheet.style.transform = '';
+  };
+  sheet.addEventListener('touchstart', e => { if (e.touches.length === 1) start(e.touches[0].clientY, e.target); }, { passive: true });
+  sheet.addEventListener('touchmove', e => move(e.touches[0].clientY, e), { passive: false });
+  sheet.addEventListener('touchend', end);
+  sheet.addEventListener('touchcancel', end);
+  sheet.addEventListener('mousedown', e => {
+    if (e.button !== 0 || !start(e.clientY, e.target)) return;
+    const mm = ev => move(ev.clientY, ev);
+    const mu = () => { removeEventListener('mousemove', mm); removeEventListener('mouseup', mu); end(); };
+    addEventListener('mousemove', mm); addEventListener('mouseup', mu);
+  });
+}
+// "Are you sure?" as a sheet (so it swipes away like every other pop-up).
+function confirmSheet(title, msg, okLabel) {
+  return new Promise(resolve => {
+    let answered = false;
+    const s = openSheet(esc(title), `<p class="sub">${esc(msg)}</p>
+      <button class="btn red wide" id="confirm-ok">${esc(okLabel)}</button>
+      <button class="ghost" data-close style="width:100%;margin-top:8px">Cancel</button>`);
+    s.sheet.querySelector('#confirm-ok').addEventListener('click', () => { answered = true; s.close(); resolve(true); });
+    new MutationObserver((_, obs) => { if (!s.box.isConnected) { obs.disconnect(); if (!answered) resolve(false); } }).observe(document.body, { childList: true });
+  });
+}
+async function share(name, url) {
+  const text = `Join ${name} on PowHour: ${url}`;
+  try { if (navigator.share) { await navigator.share({ title: name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+  catch { prompt('Copy this link', url); }
+}
+async function copyLink(url) {
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { prompt('Copy this link', url); }
+}
+
+// ---------------------------------------------------------------- a group's page
+let g = null, loadFailed = false, busy = false, error = '', showAllMembers = false;
+const freshKey = 'nearby.group.new';
+const isFresh = () => { try { return sessionStorage.getItem(freshKey) === code; } catch { return false; } };
+const typing = () => !!document.activeElement && ['jname', 'post'].includes(document.activeElement.id);
+
+function renderGroup() {
+  // The App Store links stay in the page's HTML (app-links.js swaps them on Android); the nudge moves into "You're in".
+  const nudge = document.getElementById('appnudge'), cta = document.querySelector('main > .cta');
+  document.querySelector('main').insertBefore(nudge, cta);
+  nudge.hidden = true;
+  if (cta) cta.style.display = g && g.me ? 'none' : '';
+  if (!g) {
+    setRobots(true);
+    app.innerHTML = loadFailed
+      ? '<h1>Couldn’t load the group</h1><p class="sub">Check your connection and try again.</p><button class="ghost" onclick="loadGroup(true)">Try again</button>'
+      : '<h1>Group not found</h1><p class="sub">The link may be incomplete. Ask the organizer to send it again.</p><a class="ghost" href="group.html">Browse groups</a>';
+    return;
+  }
+  setRobots(g.listing !== 'listed');
+  document.title = `${g.name} · PowHour`;
+  const org = !!g.organizer, mine = g.me, [kEmoji, kLabel] = kindOf(g.kind), url = groupUrl(g.code || code);
+  const orgs = Array.isArray(g.organizers) ? g.organizers : [];
+  const links = g.listing === 'listed' && g.links && typeof g.links === 'object' ? g.links : {};
+  const site = safeLink(links.website), ig = igLink(links.instagram);
+  const events = Array.isArray(g.events) ? g.events : [], posts = Array.isArray(g.posts) ? g.posts : [], roster = Array.isArray(g.roster) ? g.roster : null;
+  const listingText = { listed: 'Listed in the PowHour directory.', pending: 'Waiting for review before it shows in the directory.', private: 'Private: only people with the link can find it.',
+    rejected: 'Not approved for the directory. It still works for anyone with the link.', suggested: 'Suggested: not listed yet.' }[g.listing] || '';
+  app.innerHTML = `
+    ${!mine ? '<p class="what">A group on PowHour. Join to hear about meetups: no app or account needed.</p>' : ''}
+    <div class="cover"><div class="band"></div>
+      <div class="icon">${esc(g.emoji || kEmoji)}</div><h1>${esc(g.name)}</h1>
+      <div class="small" style="font-weight:700">${esc(kLabel)}${g.area ? ' · ' + esc(g.area) : ''}</div>
+      ${g.schedule ? `<p style="margin:8px 0 0"><b>🗓️ ${esc(g.schedule)}</b></p>` : ''}
+      <p class="small" style="margin:6px 0 0">👥 ${Number(g.members) || 0} member${Number(g.members) === 1 ? '' : 's'}${orgs.length ? ` · Run by ${orgs.map(esc).join(', ')}` : ''}
+        ${g.unclaimed ? ' <span class="badge warn">Unclaimed</span>' : ''}</p></div>
+    ${isFresh() && org ? `<div class="card fresh" id="step-fresh"><h2>🎉 Your group is ready</h2>
+      <p style="margin:0">Send this link to your members — they can join without the app.</p>
+      <div class="row" style="margin-top:10px"><input type="text" readonly value="${esc(url)}" aria-label="Group link" onfocus="this.select()"><button class="btn" onclick="copyLink(${esc(JSON.stringify(url))})">Copy</button></div>
+      <div class="actions"><button class="ghost" onclick="shareGroup()">📤 Share the link</button></div></div>` : ''}
+    ${g.about ? `<p class="note">${esc(g.about)}</p>` : ''}
+    ${site || ig ? `<div class="linkrow">${site ? `<a href="${esc(site)}" target="_blank" rel="nofollow noopener">🌐 Website</a>` : ''}${ig ? `<a href="${esc(ig)}" target="_blank" rel="nofollow noopener">📸 Instagram</a>` : ''}</div>` : ''}
+    <div class="card" id="step-join">
+      ${mine ? `<h2>✅ You’re in</h2>
+        <p class="small" style="margin:0">${mine.name ? `Members see you as ${esc(mine.name)}. ` : ''}${org ? 'You’re an organizer.' : 'Come back to this page any time to see meetups and updates.'}</p>
+        <div id="nudge-slot"></div>
+        <div class="actions"><button class="ghost" onclick="shareGroup()">📤 Invite friends</button>${org ? '' : `<a class="ghost" href="nearby://group/${encodeURIComponent(g.code || code)}">📱 Open in the app</a>`}<button class="linkbtn" onclick="leave()">Leave group</button></div>`
+      : `<h2>Join ${esc(g.name)}</h2>
+        <p class="small" style="margin:0">See meetups and updates. No app, account or fee.</p>
+        <label for="jname">Your first name (optional)</label>
+        <div class="row"><input type="text" id="jname" maxlength="40" autocomplete="given-name" value="${val('jname', myName)}" placeholder="First name"><button class="btn red" onclick="join()">Join</button></div>`}
+      ${error ? `<p class="err">${esc(error)}</p>` : ''}
+    </div>
+    <div class="card" id="step-meetups"><h2>📅 Upcoming meetups</h2>
+      ${events.map(ev => `<a class="ev" href="event.html?e=${encodeURIComponent(String(ev.code || '').replace(/[^a-z0-9]/gi, ''))}">
+          <div class="evdate"><b>${esc(ev.date ? onDay(ev.date, { month: 'short' }).toUpperCase() : '')}</b><span>${esc(ev.date ? onDay(ev.date, { day: 'numeric' }) : '?')}</span></div>
+          <div><div class="evt">${ev.emoji ? esc(ev.emoji) + ' ' : ''}${esc(ev.title || 'Meetup')}</div>
+            <div class="small">${esc(whenText(ev))}${ev.place ? ' · ' + esc(ev.place) : ''}</div>
+            <div class="small">🙌 ${Number(ev.going) || 0} going${ev.mine ? ' · <b>you’re going</b>' : ''}</div></div></a>`).join('')
+        || '<p class="small" style="margin:0">No meetups planned yet.</p>'}
+      ${Number(g.past_events) ? `<p class="small">${Number(g.past_events)} past meetup${Number(g.past_events) === 1 ? '' : 's'}</p>` : ''}
+      ${org ? `<p class="small">Add meetups from the PowHour app. Each meetup gets its own RSVP page members can answer without the app.</p>
+        <div class="actions"><a class="ghost" href="nearby://group/${encodeURIComponent(g.code || code)}">📱 Open in the app</a><button class="ghost" onclick="orgLinkSheet()">🔑 Run it from another phone</button></div>` : ''}
+    </div>
+    ${posts.length || org ? `<div class="card" id="step-posts"><h2>📣 From the organizers</h2>
+      ${org ? `<textarea id="post" maxlength="1000" placeholder="Post an update for members" aria-label="Post an update">${val('post')}</textarea>
+        <div class="row" style="justify-content:space-between;margin-top:6px"><span class="small">Members with the app get a notification.</span><button class="btn" onclick="post()">Post</button></div>` : ''}
+      ${posts.map(p => `<div class="item post"><div class="body"><div class="note">${esc(p.body)}</div><div class="small">${esc(p.by)} · ${esc(atText(p.at))}</div></div>
+          ${org ? `<button class="x" aria-label="Delete this post" onclick="delPost(${Number(p.id)})">✕</button>` : ''}</div>`).join('')
+        || '<p class="small">No updates yet.</p>'}</div>` : ''}
+    ${org ? `<div class="card" id="step-org"><h2>🛠️ Organizer</h2>
+      <p class="small" style="margin:0">${esc(listingText)}</p>
+      <div class="actions"><button class="ghost" onclick="editSheet()">✏️ Edit group</button><button class="ghost" onclick="copyLink(${esc(JSON.stringify(url))})">🔗 Copy link</button></div></div>` : ''}
+    ${roster ? `<div class="card" id="step-members"><h2>👥 Members (${roster.length})</h2>
+      ${(showAllMembers ? roster : roster.slice(0, 30)).map(m => `<div class="member"><span class="who">${m.role === 'organizer' ? '⭐ ' : ''}${esc(m.name)}${m.mine ? ' (you)' : ''}${m.role === 'organizer' ? ' <span class="small">organizer</span>' : ''}</span>
+          ${org && m.id != null && !m.mine ? `<span class="acts">${m.role === 'organizer'
+            ? `<button class="mini" onclick="setRole(${Number(m.id)}, 'member')">Make member</button>`
+            : `<button class="mini" onclick="setRole(${Number(m.id)}, 'organizer')">Make co-organizer</button>`}
+            <button class="mini" onclick="setRole(${Number(m.id)}, 'remove')">Remove</button></span>` : ''}</div>`).join('')}
+      ${!showAllMembers && roster.length > 30 ? `<button class="linkbtn" onclick="showAllMembers = true; renderGroup()">Show all ${roster.length}</button>` : ''}</div>` : ''}
+    ${g.claim_pending ? '<div class="card" id="step-claim"><h2>⏳ Claim sent</h2><p class="small" style="margin:0">We’ll check it’s you and get back to you. Once approved, you can run the group from this page or the app.</p></div>'
+      : g.can_claim ? `<div class="card" id="step-claim"><h2>Run this group?</h2><p class="small" style="margin:0">It was added to PowHour before its organizers joined. Claim it to post updates and add meetups. Free.</p>
+        <div class="actions"><button class="btn" onclick="claimSheet()">Claim it</button></div></div>` : ''}
+    ${!mine ? `<div class="actions"><button class="ghost" onclick="shareGroup()">📤 Share this group</button></div>` : ''}
+    <p class="small" style="margin-top:22px"><a href="group.html" style="color:inherit">Browse groups</a> · <a href="group.html#start" style="color:inherit">Start a group</a> · <button class="linkbtn" onclick="reportSheet()">Report</button></p>`;
+  if (mine) { const slot = document.getElementById('nudge-slot'); if (slot) { slot.appendChild(nudge); nudge.hidden = false; } }
+}
+
+async function loadGroup(force = false) {
+  try { g = await rpc('get_group', { p_code: code, p_key: me }); loadFailed = false; }
+  catch { loadFailed = !g; }
+  if (force || (!typing() && !sheetOpen)) renderGroup();
+}
+// Writes that return the group (get_group) as the database sees it now.
+async function act(fn, body, fallback, after) {
+  if (busy) return false;
+  busy = true; error = '';
+  try { g = await rpc(fn, { p_code: code, p_key: me, ...body }) || g; if (after) after(); return true; }
+  catch (e) { error = say(e, fallback); return false; }
+  finally { busy = false; renderGroup(); }
+}
+function shareGroup() { share(g.name, groupUrl(g.code || code)); }
+// An organizer's one-time link that makes another phone or computer an
+// organizer too (the app and this page each have their own device key).
+async function orgLinkSheet() {
+  let token;
+  try { token = await rpc('create_group_invite', { p_code: code, p_key: me }); }
+  catch (e) { toast(say(e, 'Couldn’t make a link. Try again.')); return; }
+  const web = `${groupUrl(g.code || code)}&org=${encodeURIComponent(token)}`;
+  const app = `nearby://group/${encodeURIComponent(g.code || code)}?org=${encodeURIComponent(token)}`;
+  openSheet('Run it from another phone', `<p class="small" style="margin-top:0">Open this link on your other phone or computer and it becomes an organizer too. It works once, for 2 days. Keep it to yourself: whoever opens it can run the group.</p>
+    <div class="row"><input type="text" readonly value="${esc(web)}" aria-label="Organizer link" onfocus="this.select()"><button class="btn" onclick="copyLink(${esc(JSON.stringify(web))})">Copy</button></div>
+    <div class="actions"><a class="ghost" href="${esc(app)}">📱 Open in the app on this phone</a></div>`);
+}
+// Arrived with ?org=TOKEN: become an organizer, then drop the token from the address bar.
+async function acceptOrgLink(token) {
+  try {
+    g = await rpc('accept_group_invite', { p_code: code, p_key: me, p_token: token, p_name: myName || null, p_push: null }) || g;
+    toast('You’re an organizer of this group now');
+  } catch (e) { error = say(e, 'That organizer link didn’t work. Ask for a new one.'); }
+  history.replaceState(null, '', `group.html?c=${encodeURIComponent(code)}`);
+  renderGroup();
+}
+async function join() {
+  const n = field('jname');
+  if (LINK.test(n)) { error = 'Leave links out of your name.'; renderGroup(); return; }
+  if (n) saveName(n);
+  await act('join_group', { p_name: n || null, p_push: null }, 'Couldn’t join. Try again.', () => clearDrafts('jname'));
+}
+async function leave() {
+  if (!(await confirmSheet(`Leave ${g.name}?`, 'You can join again any time from this link.', 'Leave group'))) return;
+  await act('leave_group', {}, 'Couldn’t leave. Try again.');
+}
+async function post() {
+  const b = field('post');
+  if (!b) return;
+  if (LINK.test(b)) { error = ''; toast('Leave links out of posts'); return; }
+  const ok = await act('post_group', { p_body: b }, 'Couldn’t post that. Try again.', () => clearDrafts('post'));
+  if (ok) toast('Posted');
+  else if (error) { toast(error); error = ''; renderGroup(); }
+}
+async function delPost(id) {
+  if (!(await confirmSheet('Delete this post?', 'Members won’t see it anymore.', 'Delete'))) return;
+  await act('delete_group_post', { p_post_id: id }, 'Couldn’t delete that. Try again.');
+}
+async function setRole(id, role) {
+  const m = (g.roster || []).find(x => Number(x.id) === id) || {};
+  if (role === 'remove' && !(await confirmSheet(`Remove ${m.name || 'this member'}?`, 'They can join again if they still have the link.', 'Remove'))) return;
+  const ok = await act('set_group_role', { p_member_id: id, p_role: role }, 'Couldn’t change that. Try again.');
+  if (!ok && error) { toast(error); }
+}
+
+function editSheet() {
+  const listedNow = ['listed', 'pending'].includes(g.listing);
+  const s = openSheet('✏️ Edit group', `
+    <label for="e-name">Name</label><input type="text" id="e-name" maxlength="80" value="${val('e-name', g.name)}">
+    <label for="e-kind">What kind of group</label><select id="e-kind">${kindOptions(drafts['e-kind'] ?? g.kind)}</select>
+    <label for="e-emoji">Emoji</label><input type="text" id="e-emoji" maxlength="8" value="${val('e-emoji', g.emoji)}" placeholder="${esc(kindOf(g.kind)[0])}">
+    <label for="e-area">Area</label><input type="text" id="e-area" maxlength="80" value="${val('e-area', g.area)}" placeholder="Sugar House">
+    <label for="e-schedule">When you meet</label><input type="text" id="e-schedule" maxlength="160" value="${val('e-schedule', g.schedule)}" placeholder="Tuesdays 6pm, Liberty Park">
+    <label for="e-about">About</label><textarea id="e-about" maxlength="1000">${val('e-about', g.about)}</textarea>
+    <label class="check"><input type="checkbox" id="e-list"${checked('e-list', listedNow)}> List it in the directory (we review listings)</label>
+    <p class="small">A new name or description goes back for a quick review before the directory shows it.</p>
+    <p class="err" id="e-err" hidden></p>
+    <button class="btn wide" id="e-save">Save</button>`);
+  s.sheet.querySelector('#e-save').addEventListener('click', async () => {
+    const d = { name: field('e-name'), kind: field('e-kind'), emoji: field('e-emoji'), area: field('e-area'), schedule: field('e-schedule'), about: field('e-about') };
+    const list = field('e-list');
+    if (list !== listedNow) d.list = list;
+    const errEl = s.sheet.querySelector('#e-err');
+    if (busy) return;
+    busy = true;
+    try {
+      g = await rpc('update_group', { p_code: code, p_key: me, p_details: d }) || g;
+      clearDrafts('e-name', 'e-kind', 'e-emoji', 'e-area', 'e-schedule', 'e-about', 'e-list');
+      s.close(); toast('Saved');
+    } catch (e) { errEl.textContent = say(e, 'Couldn’t save. Try again.'); errEl.hidden = false; }
+    finally { busy = false; if (!sheetOpen) renderGroup(); }
+  });
+}
+
+function claimSheet() {
+  const s = openSheet('Claim this group', `
+    <p class="small" style="margin:0">Tell us who you are. We’ll check you run ${esc(g.name)} (usually within a couple of days) and get back to you.</p>
+    <label for="c-name">Your name</label><input type="text" id="c-name" maxlength="80" autocomplete="name" value="${val('c-name', myName)}">
+    <label for="c-contact">Email or phone</label><input type="text" id="c-contact" maxlength="160" autocomplete="email" value="${val('c-contact')}">
+    <label for="c-note">How you’re involved (optional)</label><textarea id="c-note" maxlength="600" placeholder="I’ve organized the Tuesday runs since 2022">${val('c-note')}</textarea>
+    <p class="err" id="c-err" hidden></p>
+    <button class="btn wide" id="c-send">Send claim</button>`);
+  s.sheet.querySelector('#c-send').addEventListener('click', async () => {
+    const errEl = s.sheet.querySelector('#c-err'), n = field('c-name'), c = field('c-contact');
+    const bad = !n ? 'Add your name.' : c.length < 3 ? 'Add an email or phone so we can check.' : '';
+    if (bad) { errEl.textContent = bad; errEl.hidden = false; return; }
+    if (busy) return;
+    busy = true;
+    try {
+      g = await rpc('request_group_claim', { p_code: code, p_key: me, p_name: n, p_contact: c, p_note: field('c-note') || null }) || g;
+      clearDrafts('c-name', 'c-contact', 'c-note'); s.close();
+    } catch (e) { errEl.textContent = say(e, 'Couldn’t send that. Try again.'); errEl.hidden = false; }
+    finally { busy = false; if (!sheetOpen) renderGroup(); }
+  });
+}
+
+function reportSheet() {
+  const reasons = ['Spam or a scam', 'Hateful or harassing', 'Not a real group', 'Something else'];
+  const s = openSheet('Report this group', `
+    <p class="small" style="margin:0">Tell us what’s wrong. We review every report.</p>
+    ${reasons.map((r, i) => `<label class="check"><input type="radio" name="r-why" value="${esc(r)}"${i === 0 ? ' checked' : ''}> ${esc(r)}</label>`).join('')}
+    <button class="btn red wide" id="r-send">Send report</button>`);
+  s.sheet.querySelector('#r-send').addEventListener('click', async () => {
+    const why = (s.sheet.querySelector('input[name="r-why"]:checked') || {}).value || null;
+    try { await rpc('report_group', { p_code: code, p_device: me, p_reason: why }); } catch {}
+    s.sheet.querySelector('.sbody').innerHTML = '<p class="ok">Thanks. We’ll take a look.</p><button class="ghost" data-close style="width:100%">Close</button>';
+  });
+}
+
+// ---------------------------------------------------------------- the directory
+const SLC = { lat: 40.7608, lng: -111.8910 };
+let center = SLC, nearMe = false, kind = '', q = '', dirSeq = 0, groups = null, dirFailed = false, mineList = [];
+const miles = m => (m < 1609 * 0.95 ? '<1 mi' : `${Math.round(m / 1609)} mi`);
+
+function renderDirectory() {
+  setRobots(false);
+  app.innerHTML = `
+    <h1 style="margin-top:18px">Groups &amp; clubs around Salt Lake</h1>
+    <p class="sub">Run clubs, ski crews, book clubs, game nights and more. Join any of them from your browser.</p>
+    <p class="pitch">Free for organizers. Members join from a link — no app, no account, no fees.</p>
+    <div class="actions"><button class="btn red" onclick="startSheet()">＋ Start a group</button><button class="ghost" onclick="suggestSheet()">Know a group that’s not here?</button></div>
+    <div id="mine"></div>
+    <div class="card" id="find">
+      <input type="search" id="q" placeholder="Search groups" aria-label="Search groups" value="${esc(q)}" autocomplete="off">
+      <div class="chips" role="group" aria-label="Kind of group">
+        <button class="chip${kind ? '' : ' on'}" data-kind="" aria-pressed="${!kind}">All</button>
+        ${Object.entries(KINDS).map(([k, [e, l]]) => `<button class="chip${kind === k ? ' on' : ''}" data-kind="${k}" aria-pressed="${kind === k}">${e} ${esc(l)}</button>`).join('')}
+      </div>
+      <div class="row" style="justify-content:space-between"><span class="small" id="near">${nearMe ? '📍 Near you' : 'Near Salt Lake City'}</span>
+        ${nearMe ? '' : '<button class="linkbtn" id="locate">📍 Use my location</button>'}</div>
+    </div>
+    <div id="results"><p class="small">Loading groups…</p></div>`;
+  const qi = document.getElementById('q');
+  let tm = null;
+  qi.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { q = qi.value.trim(); loadDirectory(); }, 300); });
+  document.getElementById('find').addEventListener('click', e => {
+    const c = e.target.closest('.chip');
+    if (!c) return;
+    kind = c.dataset.kind;
+    document.querySelectorAll('.chip').forEach(x => { const on = x.dataset.kind === kind; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); });
+    loadDirectory();
+  });
+  const loc = document.getElementById('locate');
+  if (loc) loc.addEventListener('click', locate);
+  renderMine();
+  renderResults();
+}
+function cardHtml(c) {
+  const [e, l] = kindOf(c.kind), n = c.next_event;
+  return `<a class="gcard" href="group.html?c=${encodeURIComponent(String(c.code || '').replace(/[^a-z0-9]/gi, ''))}">
+    <div class="em">${esc(c.emoji || e)}</div>
+    <div style="flex:1;min-width:0"><div class="nm">${esc(c.name)}</div>
+      <div class="small">${esc(l)}${c.area ? ' · ' + esc(c.area) : ''}${c.distance_m != null ? ' · ' + esc(miles(Number(c.distance_m))) : ''}</div>
+      ${c.schedule ? `<div class="small">🗓️ ${esc(c.schedule)}</div>` : ''}
+      ${n && n.date ? `<div class="small" style="color:var(--ink)"><b>Next:</b> ${esc(whenText(n))} · ${esc(n.title || 'Meetup')}</div>` : ''}
+      <div class="small">👥 ${Number(c.members) || 0}${c.role === 'organizer' ? ' · you organize' : ''}${c.unclaimed ? ' <span class="badge warn">Unclaimed</span>' : ''}</div></div></a>`;
+}
+function renderMine() {
+  const el = document.getElementById('mine');
+  if (el) el.innerHTML = mineList.length ? `<h2 style="margin:18px 0 0">Your groups</h2>${mineList.map(cardHtml).join('')}` : '';
+}
+function renderResults() {
+  const el = document.getElementById('results');
+  if (!el) return;
+  if (dirFailed) { el.innerHTML = '<p class="sub">Couldn’t load groups. <button class="linkbtn" onclick="loadDirectory()">Try again</button></p>'; return; }
+  if (!groups) { el.innerHTML = '<p class="small">Loading groups…</p>'; return; }
+  el.innerHTML = groups.length ? groups.map(cardHtml).join('')
+    : `<div class="card"><p style="margin:0">${q || kind ? 'No listed groups match that yet.' : 'No groups listed near here yet.'}</p>
+       <p class="small">Start one in a minute, or tell us about one we should add.</p></div>`;
+}
+async function loadDirectory() {
+  const seq = ++dirSeq;
+  try {
+    const res = await rpc('groups_near', { in_lat: center.lat, in_lng: center.lng, in_radius_m: 80000, in_kind: kind || null, in_q: q || null });
+    if (seq !== dirSeq) return;
+    groups = Array.isArray(res) ? res : []; dirFailed = false;
+  } catch { if (seq !== dirSeq) return; dirFailed = true; }
+  renderResults();
+}
+async function loadMine() {
+  try { mineList = (await rpc('my_groups', { p_key: me })) || []; } catch { mineList = []; }
+  renderMine();
+}
+function locate() {
+  const btn = document.getElementById('locate');
+  if (!navigator.geolocation) { toast('Your browser can’t share a location'); return; }
+  if (btn) btn.textContent = 'Finding you…';
+  navigator.geolocation.getCurrentPosition(p => {
+    center = { lat: p.coords.latitude, lng: p.coords.longitude }; nearMe = true;
+    document.getElementById('near').textContent = '📍 Near you';
+    if (btn) btn.remove();
+    loadDirectory();
+  }, () => { if (btn) btn.textContent = '📍 Use my location'; toast('Couldn’t get your location. Showing Salt Lake City.'); }, { timeout: 10000, maximumAge: 600000 });
+}
+
+// A listed group needs a spot to show in the directory: where the search is
+// centered (Salt Lake City, or you after "Use my location"). We check listings,
+// and can move the pin then.
+function startSheet() {
+  const s = openSheet('＋ Start a group', `
+    <p class="small" style="margin:0">Free. You get a link to send your members; they join without the app.</p>
+    <label for="s-name">Group name</label><input type="text" id="s-name" maxlength="80" value="${val('s-name')}" placeholder="Sugar House Run Club">
+    <label for="s-kind">What kind of group</label><select id="s-kind">${kindOptions(drafts['s-kind'] ?? 'social')}</select>
+    <label for="s-area">Area</label><input type="text" id="s-area" maxlength="80" value="${val('s-area')}" placeholder="Sugar House">
+    <label for="s-schedule">When you meet</label><input type="text" id="s-schedule" maxlength="160" value="${val('s-schedule')}" placeholder="Tuesdays 6pm, Liberty Park">
+    <label for="s-about">About (optional)</label><textarea id="s-about" maxlength="1000" placeholder="All paces welcome. 3 or 5 miles, then tacos.">${val('s-about')}</textarea>
+    <label for="s-me">Your first name</label><input type="text" id="s-me" maxlength="40" autocomplete="given-name" value="${val('s-me', myName)}" placeholder="Shown as the organizer">
+    <label class="check"><input type="checkbox" id="s-list"${checked('s-list', false)}> List it in the directory (we review listings)</label>
+    <p class="err" id="s-err" hidden></p>
+    <button class="btn red wide" id="s-go">Start the group</button>`);
+  s.sheet.querySelector('#s-go').addEventListener('click', async () => {
+    const errEl = s.sheet.querySelector('#s-err'), name = field('s-name'), who = field('s-me');
+    const fail = m => { errEl.textContent = m; errEl.hidden = false; };
+    if (name.length < 2) return fail('Give the group a name.');
+    if ([name, field('s-area'), field('s-schedule'), field('s-about'), who].some(v => LINK.test(v))) return fail('Leave links out.');
+    if (busy) return;
+    busy = true;
+    try {
+      const d = { name, kind: field('s-kind') || 'social', area: field('s-area'), schedule: field('s-schedule'), about: field('s-about'), organizer_name: who, list: !!field('s-list') };
+      if (d.list) { d.lat = center.lat; d.lng = center.lng; }
+      const c = await rpc('create_group', { p_key: me, p_push: null, p_details: d });
+      const newCode = String(c || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!newCode) throw new Error('no code');
+      if (who) saveName(who);
+      try { sessionStorage.setItem(freshKey, newCode); } catch {}
+      location.href = `group.html?c=${newCode}`;
+    } catch (e) { fail(say(e, 'Couldn’t start the group. Try again.')); }
+    finally { busy = false; }
+  });
+}
+function suggestSheet() {
+  const s = openSheet('Know a group that’s not here?', `
+    <p class="small" style="margin:0">Tell us about a club or meetup group around Salt Lake. We check it before it shows, and its organizers can claim it.</p>
+    <label for="g-name">Group name</label><input type="text" id="g-name" maxlength="80" value="${val('g-name')}">
+    <label for="g-kind">What kind of group</label><select id="g-kind">${kindOptions(drafts['g-kind'] ?? 'social')}</select>
+    <label for="g-area">Area</label><input type="text" id="g-area" maxlength="80" value="${val('g-area')}" placeholder="Downtown, Park City…">
+    <label for="g-site">Website or social link (optional)</label><input type="text" id="g-site" maxlength="200" inputmode="url" value="${val('g-site')}" placeholder="https://">
+    <label for="g-about">What they do (optional)</label><textarea id="g-about" maxlength="1000">${val('g-about')}</textarea>
+    <p class="err" id="g-err" hidden></p>
+    <button class="btn wide" id="g-send">Send</button>`);
+  s.sheet.querySelector('#g-send').addEventListener('click', async () => {
+    const errEl = s.sheet.querySelector('#g-err'), name = field('g-name');
+    const fail = m => { errEl.textContent = m; errEl.hidden = false; };
+    if (name.length < 2) return fail('Add the group’s name.');
+    if ([name, field('g-area'), field('g-about')].some(v => LINK.test(v))) return fail('Put links in the website box only.');
+    if (busy) return;
+    busy = true;
+    try {
+      await rpc('suggest_group', { p_key: me, p_details: { name, kind: field('g-kind') || 'social', area: field('g-area'), website: field('g-site'), about: field('g-about'), lat: center.lat, lng: center.lng } });
+      clearDrafts('g-name', 'g-kind', 'g-area', 'g-site', 'g-about');
+      s.sheet.querySelector('.sbody').innerHTML = '<p class="ok">Thanks! We’ll take a look before it’s listed.</p><button class="ghost" data-close style="width:100%">Close</button>';
+    } catch (e) { fail(say(e, 'Couldn’t send that. Try again.')); }
+    finally { busy = false; }
+  });
+}
+
+// ---------------------------------------------------------------- start
+const orgToken = (new URLSearchParams(location.search).get('org') || '').replace(/[^A-Za-z0-9]/g, '');
+if (code) {
+  if (orgToken) acceptOrgLink(orgToken).then(() => loadGroup(true)); else loadGroup(true);
+  setInterval(() => { if (document.visibilityState !== 'hidden') loadGroup(); }, 60000);
+} else {
+  renderDirectory();
+  loadDirectory();
+  loadMine();
+  if (location.hash === '#start') startSheet();
+}
+</script>
+<script src="app-links.js"></script>
+</body>
+</html>

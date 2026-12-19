@@ -1,0 +1,1049 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src https://vieoqoczhqbcxpflyjcp.supabase.co wss://vieoqoczhqbcxpflyjcp.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>PowHour HQ</title>
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; --soft:#fcece8; --blue:#1d6fa5;
+          --ok:#1e7a46; --late:#a16207; --bad:#b91c1c; --off:#97a4b5; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
+  body.noscroll { overflow:hidden; }
+  [hidden] { display:none !important; }
+  a { color:var(--fill); }
+  main { max-width:1120px; margin:0 auto; padding:0 16px 80px; }
+  .top { display:flex; align-items:center; gap:10px; padding:16px 0 8px; }
+  .logo { font-weight:800; font-size:22px; letter-spacing:-0.5px; color:var(--ink); text-decoration:none; }
+  .logo span { color:var(--accent); }
+  .logo small { font-size:13px; font-weight:800; color:#fff; background:var(--ink); border-radius:6px; padding:2px 6px; margin-left:6px; vertical-align:3px; letter-spacing:.04em; }
+  .top .who { margin-left:auto; font-size:13px; color:var(--muted); text-align:right; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  h1 { font-size:24px; letter-spacing:-0.4px; margin:12px 0 4px; }
+  h2 { font-size:18px; margin:0 0 10px; letter-spacing:-0.2px; }
+  h3 { font-size:15px; margin:0 0 6px; }
+  .muted, .small { color:var(--muted); }
+  .small { font-size:14px; }
+  .tiny { font-size:12px; color:var(--muted); }
+  button { font:inherit; cursor:pointer; color:inherit; }
+  button:disabled { opacity:.55; cursor:default; }
+  .btn { background:var(--ink); color:#fff; border:0; border-radius:12px; padding:10px 16px; font-weight:800; min-height:44px; white-space:nowrap; }
+  .btn.red { background:var(--fill); }
+  .ghost { background:#fff; color:var(--ink); border:1.5px solid #d6dfe9; border-radius:12px; padding:8px 14px; font-weight:800; text-decoration:none; display:inline-flex; align-items:center; gap:6px; min-height:40px; white-space:nowrap; }
+  .ghost.sm, .btn.sm { min-height:34px; padding:5px 11px; font-size:14px; border-radius:10px; }
+  .ghost.danger { color:var(--bad); border-color:#f3c9c9; }
+  .linkbtn { background:none; border:0; padding:0; color:var(--fill); font-weight:800; text-decoration:underline; }
+  .x { width:40px; height:40px; border:0; border-radius:20px; background:#e8eef5; color:var(--ink); font-size:16px; font-weight:800; flex-shrink:0; }
+  input, select, textarea { font:inherit; font-size:16px; width:100%; padding:10px 12px; border:1.5px solid #d6dfe9; border-radius:12px; background:#fff; color:var(--ink); }
+  textarea { min-height:84px; resize:vertical; }
+  input[type=checkbox] { width:auto; margin:0; }
+  label.f { display:block; font-weight:700; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+  .card { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:14px; margin:12px 0; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .spread { display:flex; gap:8px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+  .grow { flex:1; min-width:0; }
+  .badge { display:inline-block; font-size:12px; font-weight:800; padding:2px 8px; border-radius:999px; background:#e8eef5; color:var(--ink); white-space:nowrap; vertical-align:1px; }
+  .badge.red { background:#fee2e2; color:#7f1d1d; } .badge.amber { background:#fef3c7; color:#78350f; } .badge.green { background:#dcfce7; color:#14532d; }
+  .badge.blue { background:#dbeafe; color:#1e3a8a; } .badge.dark { background:var(--ink); color:#fff; } .badge.soft { background:var(--soft); color:var(--fill); }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
+  .chip { border:1.5px solid #d6dfe9; background:#fff; border-radius:999px; padding:5px 12px; font-size:14px; font-weight:800; min-height:34px; }
+  .chip.on { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .empty { text-align:center; color:var(--muted); padding:28px 12px; }
+  .empty b { color:var(--ink); display:block; font-size:17px; margin-bottom:4px; }
+  .loading { color:var(--muted); padding:24px 0; }
+  .pre { white-space:pre-wrap; }
+  details > summary { cursor:pointer; font-weight:800; }
+  /* sign-in */
+  .gate { max-width:420px; margin:8vh auto 0; }
+  .gate .card { padding:20px; }
+  .gate input { margin-top:6px; }
+  .gate .btn { width:100%; margin-top:12px; }
+  .codein { letter-spacing:.35em; font-size:22px; text-align:center; font-weight:800; }
+  /* nav */
+  nav.tabs { position:sticky; top:0; z-index:20; background:var(--bg); display:flex; gap:6px; overflow-x:auto; padding:8px 0; margin:0 -16px; padding-left:16px; padding-right:16px; border-bottom:1px solid var(--line); scrollbar-width:none; }
+  nav.tabs::-webkit-scrollbar { display:none; }
+  nav.tabs button { border:1.5px solid #d6dfe9; background:#fff; border-radius:999px; padding:7px 14px; font-weight:800; font-size:15px; white-space:nowrap; min-height:40px; }
+  nav.tabs button[aria-current=page] { background:var(--ink); border-color:var(--ink); color:#fff; }
+  nav.tabs .n { display:inline-block; min-width:20px; padding:0 6px; margin-left:6px; border-radius:999px; background:var(--accent); color:#fff; font-size:12px; line-height:20px; text-align:center; }
+  .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:14px 0 4px; }
+  .bar h1 { margin:0; flex:1; min-width:140px; }
+  /* overview */
+  .kpis { display:grid; grid-template-columns:repeat(auto-fill, minmax(165px, 1fr)); gap:10px; margin:12px 0; }
+  .kpi { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:10px 12px; text-align:left; display:block; width:100%; }
+  button.kpi:hover { border-color:#c3cfdc; }
+  .kpi .l { font-size:13px; font-weight:700; color:var(--muted); }
+  .kpi .v { font-size:26px; font-weight:900; letter-spacing:-0.5px; line-height:1.2; font-variant-numeric:tabular-nums; }
+  .kpi .s { font-size:12px; color:var(--muted); }
+  .kpi.hot { border-color:#f4b7ab; background:#fffaf9; } .kpi.hot .v { color:var(--fill); }
+  .cols { display:grid; grid-template-columns:1fr; gap:0 14px; }
+  @media (min-width:900px) { .cols { grid-template-columns:1fr 1fr; } }
+  .li { padding:9px 0; border-bottom:1px solid var(--line); }
+  .li:last-child { border-bottom:0; }
+  .kv { display:grid; grid-template-columns:minmax(110px, max-content) 1fr; gap:2px 12px; margin:0; font-size:14px; }
+  .kv dt { color:var(--muted); font-weight:700; } .kv dd { margin:0; font-variant-numeric:tabular-nums; }
+  .tbl { width:100%; border-collapse:collapse; font-size:13px; } .tbl th, .tbl td { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  .tblwrap { overflow-x:auto; }
+  .chart svg { max-width:100%; height:auto; display:block; touch-action:pan-y; }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; font-size:13px; color:var(--muted); align-items:center; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:0; }
+  .cap { font-size:13px; font-weight:700; min-height:20px; margin-top:4px; }
+  /* tasks */
+  .task { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line); }
+  .task:last-child { border-bottom:0; }
+  .task .t { font-weight:700; }
+  .task.done .t { text-decoration:line-through; color:var(--muted); }
+  .task .meta { font-size:13px; color:var(--muted); display:flex; gap:6px 10px; flex-wrap:wrap; margin-top:2px; }
+  .st { border:1.5px solid #d6dfe9; background:#fff; border-radius:10px; min-width:66px; padding:4px 6px; font-size:12px; font-weight:800; min-height:34px; flex-shrink:0; }
+  .st.doing { background:#dbeafe; border-color:#bfdbfe; color:#1e3a8a; } .st.done { background:#dcfce7; border-color:#bbf7d0; color:#14532d; } .st.waiting { background:#fef3c7; border-color:#fde68a; color:#78350f; }
+  .autoic { min-width:66px; text-align:center; flex-shrink:0; font-size:11px; font-weight:800; color:var(--muted); padding-top:6px; }
+  .p1 { color:var(--bad); font-weight:800; } .overdue { color:var(--bad); font-weight:800; }
+  /* pipeline */
+  .board { display:block; }
+  .stage { margin:14px 0; }
+  .stage > h3 { display:flex; align-items:center; gap:6px; font-size:14px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); }
+  .pcard { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:10px 12px; margin:0 0 8px; }
+  .pcard.due { border-color:#f4b7ab; background:#fffaf9; }
+  .pcard .o { font-weight:800; }
+  .pcard .m { font-size:13px; color:var(--muted); }
+  @media (min-width:900px) {
+    .board { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(145px, 1fr); gap:10px; overflow-x:auto; padding-bottom:8px; }
+    .stage { margin:6px 0; background:#eef3f8; border-radius:14px; padding:8px; min-height:120px; }
+  }
+  .tl { border-left:2px solid var(--line); margin:8px 0 0 6px; padding-left:12px; }
+  .tl .ev { margin:0 0 10px; font-size:14px; }
+  .tl .ev .tiny { display:block; }
+  .tpl { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:10px 12px; margin:0 0 8px; }
+  /* inbox */
+  .needs { background:#fff4e5; border:1.5px solid #f5c98a; border-radius:12px; padding:8px 10px; margin:8px 0; font-size:14px; }
+  .needs b { color:#8a4b06; }
+  .reply { background:#f5f8fc; border:1px solid var(--line); border-radius:10px; padding:10px; font-size:14px; white-space:pre-wrap; margin-top:6px; max-height:320px; overflow:auto; }
+  .acts { display:flex; gap:6px; flex-wrap:wrap; margin-top:10px; }
+  /* automations */
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:6px; vertical-align:0; background:var(--off); flex-shrink:0; }
+  .dot.ok { background:var(--ok); } .dot.late { background:#d97706; } .dot.failed, .dot.missing { background:var(--bad); } .dot.off, .dot.unknown { background:var(--off); }
+  .auto { padding:10px 0; border-bottom:1px solid var(--line); }
+  .auto:last-child { border-bottom:0; }
+  .edges { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:10px; }
+  .edges .card { margin:0; }
+  code { font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:13px; background:#eef3f8; padding:1px 5px; border-radius:6px; }
+  /* sheets */
+  .sheetwrap { position:fixed; inset:0; background:rgba(14,26,43,.45); display:flex; align-items:flex-end; justify-content:center; }
+  .sheet { background:var(--bg); width:100%; max-width:640px; max-height:92vh; overflow-y:auto; overscroll-behavior:contain; border-radius:18px 18px 0 0; padding:6px 16px calc(22px + env(safe-area-inset-bottom)); transition:transform .2s ease; }
+  .sheet .grab { width:44px; height:5px; border-radius:3px; background:#c8d2de; margin:4px auto 8px; }
+  .shead { display:flex; align-items:center; gap:10px; position:sticky; top:-6px; background:var(--bg); padding:4px 0 8px; z-index:1; }
+  .shead h2 { flex:1; margin:0; }
+  .sfoot { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .sfoot .btn { flex:1; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; font-weight:800; padding:10px 18px; border-radius:16px; z-index:200; font-size:15px; max-width:calc(100vw - 32px); text-align:center; }
+  .toast.err { background:var(--bad); }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <a class="logo" href="index.html">Pow<span>Hour</span><small>HQ</small></a>
+    <div class="who" id="who"></div>
+  </div>
+
+  <!-- Sign in with an email one-time code (Supabase Auth). -->
+  <section class="gate" id="signin" hidden>
+    <div class="card">
+      <h1>Sign in</h1>
+      <form data-form="email" id="f-email">
+        <p class="small">We’ll email you a sign-in code. Only PowHour admin accounts can use HQ.</p>
+        <label class="f" for="in-email">Email</label>
+        <input id="in-email" name="email" type="email" autocomplete="email" required placeholder="you@example.com">
+        <button class="btn" type="submit">Send code</button>
+      </form>
+      <form data-form="code" id="f-code" hidden>
+        <p class="small" id="code-hint">Enter the 6-digit code we emailed you.</p>
+        <label class="f" for="in-code">Code</label>
+        <input id="in-code" class="codein" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="10" required>
+        <button class="btn" type="submit">Sign in</button>
+        <div class="row" style="justify-content:space-between;margin-top:12px">
+          <button type="button" class="linkbtn" data-act="otherEmail">Use a different email</button>
+          <button type="button" class="linkbtn" data-act="resend">Send a new code</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="gate" id="notadmin" hidden>
+    <div class="card">
+      <h1>This account isn’t an admin</h1>
+      <p class="small">You’re signed in, but HQ is only for PowHour admins (users.role = 'admin').</p>
+      <button class="btn" data-act="signOut">Sign out</button>
+    </div>
+  </section>
+
+  <section id="shell" hidden>
+    <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+    <div id="view-overview" class="view"></div>
+    <div id="view-tasks" class="view" hidden></div>
+    <div id="view-pipeline" class="view" hidden></div>
+    <div id="view-inbox" class="view" hidden></div>
+    <div id="view-groups" class="view" hidden></div>
+    <div id="view-automations" class="view" hidden></div>
+  </section>
+  <p id="boot" class="loading">Loading…</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<script>
+// PowHour HQ: the owner's control room. Every number and action here goes
+// through the admin-only hq_* database functions (deal-finder-v2 scripts/add_hq.sql
+// and scripts/add_groups.sql); each starts with hq_guard(), which turns away
+// anyone whose users.role isn't 'admin'. The page only ever holds the public
+// publishable key plus the signed-in admin's own session.
+'use strict';
+
+// ------------------------------------------------------------------ setup
+const SB_URL = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
+const SB_KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+const TZ = 'America/Denver';
+const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups'], ['automations', 'Automations']];
+const AREAS = ['general', 'bizdev', 'support', 'ops', 'product', 'groups', 'content'];
+const STAGES = [['idea', 'Idea'], ['contacted', 'Contacted'], ['talking', 'Talking'], ['pilot', 'Pilot'], ['live', 'Live'], ['paused', 'Paused'], ['no', 'No']];
+const PKINDS = { hotel: '🏨', college: '🎓', school: '🏫', government: '🏛️', tourism: '🗺️', employer: '💼', venue: '🎤', shop: '🛍️', realtor: '🏡', group: '👥', media: '📰', other: '✨' };
+const ACT_KINDS = { note: '📝', email: '✉️', call: '📞', meeting: '🤝', visit: '🚶', stage: '➡️' };
+const PRIO = { 1: 'High', 2: 'Normal', 3: 'Low' };
+const NEXT_STATUS = { todo: 'doing', doing: 'done', waiting: 'doing', done: 'todo' };
+const AUTO_KINDS = { claim: 'Business claim', ticket: 'Email', report: 'Reported deal', group_listing: 'Group listing', group_claim: 'Group claim',
+  group_reported: 'Group reported', feedback: 'Feedback', partner: 'Partner', automation: 'Automation', cron: 'DB job' };
+const GROUP_KINDS_FALLBACK = ['outdoors', 'ski', 'hike', 'run', 'bike', 'climb', 'sports', 'social', 'food_drink', 'games', 'books',
+  'music', 'arts', 'tech', 'career', 'family', 'volunteer', 'wellness', 'community', 'other'];
+// Partner playbook: quick-add templates that prefill the offer and next step. Everything is free at launch.
+const PLAYBOOK = [
+  { kind: 'hotel', name: 'Hotel front desk QR card', org: 'Hotel name',
+    offer: 'Free front-desk QR card + table tent: guests scan for tonight’s happy hours, food specials and events nearby.',
+    next_step: 'Drop off a sample QR card and ask for the front desk manager.' },
+  { kind: 'college', name: 'College orientation / RA groups', org: 'College / housing office',
+    offer: 'Free group pages for RA floors and clubs, plus an orientation-week “plan your night” flyer with a QR code.',
+    next_step: 'Email student life / residence life about orientation week and RA programming.' },
+  { kind: 'school', name: 'PTA / school', org: 'School PTA',
+    offer: 'Free PTA group page with event RSVPs, potluck sign-ups and reminders by text — no app needed for parents.',
+    next_step: 'Email the PTA president a sample group page and offer a 10-minute walkthrough.' },
+  { kind: 'tourism', name: 'Tourism board', org: 'Visitor bureau',
+    offer: 'Free, always-current feed of local deals and events for visitors, and a co-branded QR card for the visitor center.',
+    next_step: 'Ask for an intro meeting with the partnerships / visitor services lead.' },
+  { kind: 'employer', name: 'Employer social committee', org: 'Company',
+    offer: 'Free team group page for happy hours and outings; let the team vote on the night, place and time.',
+    next_step: 'Send a one-pager to HR / the social committee lead.' },
+  { kind: 'venue', name: 'Music venue show calendar', org: 'Venue',
+    offer: 'Free venue page: every show listed with doors/set times and ticket link; fans plan the night with friends.',
+    next_step: 'Ask the talent buyer / marketing contact for the show calendar feed.' },
+];
+const EDGE_FUNCTIONS = [
+  ['credit-checkout', 'Starts Stripe Checkout for a business credit pack (event / catering requests, promotion).', true],
+  ['deal-assist', '“Fill it in for me” in the business deal form: turns a sentence or pasted menu into draft deals.'],
+  ['ics', '“Add to calendar” as a real .ics file for a deal or event (Apple Calendar without a native module).'],
+  ['pin-checkout', 'Starts Stripe Checkout for a pinned-deal campaign; redirects to the after-checkout pages.', true],
+  ['plan-night', '“Plan my night”: Claude builds a short plan only from deals and events listed nearby today.'],
+  ['pro-billing', 'PowHour Pro monthly subscription: Stripe Checkout and the billing portal.', true],
+  ['stripe-webhook', 'Stripe webhook: activates paid campaigns and keeps Pro subscriptions in step.', true],
+  ['verify-claim', 'Verifies a business claim by finding its code on the business website or a DNS TXT record.'],
+  ['vote-texts', 'Texts (Twilio) about notes and changes on a plan vote; called by the database via pg_net.'],
+];
+
+const S = { email: '', tab: 'overview', ov: null, tasks: null, auto: [], showDone: false, area: 'all', partners: null, pkind: 'all', pq: '',
+  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null };
+const $ = id => document.getElementById(id);
+let db = null;
+
+// ------------------------------------------------------------------ helpers
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const num = v => (v == null || v === '' ? '—' : typeof v === 'number' ? v.toLocaleString('en-US') : esc(v));
+const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// Links typed by people or stored in the database: http(s) only, else nothing.
+const safeUrl = u => { const v = String(u || '').trim(); return /^https?:\/\/[^\s]+$/i.test(v) ? v : ''; };
+const extLink = (u, text) => { const v = safeUrl(u); return v ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${esc(text || v)}</a>` : ''; };
+const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+function addDays(iso, n) { const [y, m, d] = iso.split('-').map(Number); const x = new Date(Date.UTC(y, m - 1, d + n)); return x.toISOString().slice(0, 10); }
+// A date-only value ('2026-12-19'): shown as that calendar day, no time-zone shift.
+function fmtDay(d) {
+  if (!d) return '';
+  const s = String(d).slice(0, 10); const [y, m, dd] = s.split('-').map(Number);
+  if (!y) return esc(d);
+  const x = new Date(Date.UTC(y, m - 1, dd, 12));
+  const opts = { timeZone: 'UTC', weekday: 'short', month: 'short', day: 'numeric' };
+  if (y !== Number(today().slice(0, 4))) opts.year = 'numeric';
+  return x.toLocaleDateString('en-US', opts);
+}
+// A timestamp, in Salt Lake City time.
+function fmtTs(ts) {
+  if (!ts) return '';
+  const x = new Date(ts); if (isNaN(x)) return String(ts);
+  const sameYear = new Intl.DateTimeFormat('en-US', { timeZone: TZ, year: 'numeric' }).format(x) === today().slice(0, 4);
+  return x.toLocaleString('en-US', { timeZone: TZ, month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }), hour: 'numeric', minute: '2-digit' });
+}
+function ago(ts) {
+  if (!ts) return 'never';
+  const s = (Date.now() - new Date(ts).getTime()) / 1000; if (isNaN(s)) return '';
+  if (s < 0) return 'just now';
+  if (s < 60) return 'just now'; if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`; if (s < 86400 * 60) return `${Math.floor(s / 86400)}d ago`;
+  return fmtTs(ts);
+}
+const isOverdue = d => !!d && String(d).slice(0, 10) < today();
+const dueText = d => { if (!d) return ''; const s = String(d).slice(0, 10), t = today(); return s === t ? 'today' : s === addDays(t, 1) ? 'tomorrow' : s === addDays(t, -1) ? 'yesterday' : fmtDay(s); };
+const label = k => String(k).replace(/_/g, ' ').replace(/^./, c => c.toUpperCase());
+
+function toast(text, isErr) {
+  document.querySelector('.toast')?.remove();
+  const t = document.createElement('div'); t.className = 'toast' + (isErr ? ' err' : ''); t.setAttribute('role', isErr ? 'alert' : 'status'); t.textContent = text;
+  document.body.appendChild(t); setTimeout(() => t.remove(), isErr ? 6000 : 2800);
+}
+function friendly(e) {
+  const m = e?.message || e?.error_description || String(e || 'Something went wrong');
+  if (/signups not allowed|user not found/i.test(m)) return 'No PowHour account uses that email.';
+  if (/token has expired|invalid.*otp|otp.*(expired|invalid)/i.test(m)) return 'That code didn’t work or has expired. Send a new one.';
+  if (/failed to fetch|network/i.test(m)) return 'Can’t reach the server. Check your connection and try again.';
+  return m;
+}
+function fail(e) {
+  if (/admins only/i.test(e?.message || '')) { showGate('notadmin'); return; }
+  console.error(e); toast(friendly(e), true);
+}
+async function rpc(fn, args) {
+  const { data, error } = await db.rpc(fn, args || {});
+  if (error) throw error;
+  return data;
+}
+// Run an action from a button: disable it while busy, report errors in a toast.
+async function run(btn, fn) {
+  if (btn?.disabled) return;
+  if (btn) btn.disabled = true;
+  try { await fn(); } catch (e) { fail(e); } finally { if (btn && btn.isConnected) btn.disabled = false; }
+}
+const formData = f => Object.fromEntries(Array.from(new FormData(f).entries()).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]));
+const options = (list, cur) => list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(cur ?? '') ? ' selected' : ''}>${esc(t)}</option>`).join('');
+
+// ------------------------------------------------------------------ sheets (swipe down to close)
+const sheets = [];
+function openSheet(title, html, opts = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'sheetwrap'; wrap.style.zIndex = String(50 + sheets.length * 2);
+  wrap.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab" aria-hidden="true"></div>
+    <div class="shead"><h2>${esc(title)}</h2><button class="x" type="button" data-act="closeSheet" aria-label="Close">✕</button></div>
+    <div class="sbody">${html}</div></div>`;
+  const sheet = wrap.firstElementChild;
+  const s = { wrap, sheet, body: sheet.querySelector('.sbody'), dirty: false, onClose: opts.onClose, kind: opts.kind, id: opts.id };
+  sheet.addEventListener('input', () => { s.dirty = true; });
+  wrap.addEventListener('click', e => { if (e.target === wrap) closeSheet(); });
+  swipeDown(s);
+  document.body.appendChild(wrap); document.body.classList.add('noscroll');
+  sheets.push(s);
+  setTimeout(() => sheet.querySelector('[autofocus]')?.focus(), 50);
+  return s;
+}
+function setSheetBody(s, html) { s.body.innerHTML = html; s.dirty = false; }
+function closeSheet(force) {
+  const s = sheets[sheets.length - 1]; if (!s) return true;
+  if (!force && s.dirty && !confirm('Discard your changes?')) { s.sheet.style.transform = ''; return false; }
+  sheets.pop();
+  s.sheet.style.transform = 'translateY(100%)';
+  setTimeout(() => s.wrap.remove(), 180);
+  if (!sheets.length) document.body.classList.remove('noscroll');
+  s.onClose?.();
+  return true;
+}
+const topSheet = kind => { const s = sheets[sheets.length - 1]; return s && (!kind || s.kind === kind) ? s : null; };
+// Drag the sheet down from its top (or from its handle at any scroll) to close it.
+function swipeDown(s) {
+  const el = s.sheet; let y0 = null, dy = 0, t0 = 0, dragging = false;
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) { y0 = null; return; }
+    const onHead = !!e.target.closest('.grab, .shead');
+    if (!onHead && (el.scrollTop > 0 || e.target.closest('input, textarea, select'))) { y0 = null; return; }
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); dragging = false;
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (y0 == null) return;
+    dy = e.touches[0].clientY - y0;
+    if (!dragging && dy < 0) { y0 = null; return; }   // scrolling up: let the sheet scroll
+    if (!dragging && dy > 8) dragging = true;
+    if (dragging) { e.preventDefault(); el.style.transition = 'none'; el.style.transform = `translateY(${Math.max(0, dy)}px)`; }
+  }, { passive: false });
+  const end = () => {
+    if (y0 == null) return; y0 = null; el.style.transition = '';
+    if (!dragging) return; dragging = false;
+    const fast = dy > 40 && dy / Math.max(1, Date.now() - t0) > 0.6;
+    if (dy > 110 || fast) { if (!closeSheet()) el.style.transform = ''; } else el.style.transform = '';
+  };
+  el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheets.length) closeSheet(); });
+
+// ------------------------------------------------------------------ auth
+function showGate(which) {
+  $('boot').hidden = true;
+  $('signin').hidden = which !== 'signin'; $('notadmin').hidden = which !== 'notadmin'; $('shell').hidden = which !== 'shell';
+  $('who').innerHTML = which === 'signin' ? '' : `${esc(S.email)} · <button class="linkbtn" data-act="signOut">Sign out</button>`;
+  if (which !== 'shell') while (sheets.length) closeSheet(true);
+}
+function resetState() { Object.assign(S, { ov: null, tasks: null, auto: [], partners: null, tickets: null, groups: null }); }
+async function enter(session) {
+  S.email = session?.user?.email || '';
+  showGate('shell');
+  $('view-overview').innerHTML = '<p class="loading">Loading…</p>';
+  try { await loadOverview(); } catch (e) { if (/admins only/i.test(e?.message || '')) { showGate('notadmin'); return; } fail(e); }
+  renderNav();
+  const want = location.hash.slice(1);
+  go(TABS.some(t => t[0] === want) ? want : 'overview');
+  loadTasks().then(renderNav).catch(() => {});
+}
+function showSignin() {
+  resetState(); showGate('signin');
+  $('f-email').hidden = false; $('f-code').hidden = true;
+}
+async function sendCode(email) {
+  const { error } = await db.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
+  if (error) throw error;
+  S.pendingEmail = email;
+  $('f-email').hidden = true; $('f-code').hidden = false;
+  $('code-hint').textContent = `Enter the 6-digit code we emailed to ${email}.`;
+  $('in-code').value = ''; $('in-code').focus();
+}
+async function verifyCode(token) {
+  const { data, error } = await db.auth.verifyOtp({ email: S.pendingEmail, token: token.replace(/\s/g, ''), type: 'email' });
+  if (error) throw error;
+  await enter(data.session);
+}
+async function signOut() { try { await db.auth.signOut(); } catch (e) { console.warn(e); } showSignin(); }
+
+// ------------------------------------------------------------------ navigation and loading
+function renderNav() {
+  const ov = S.ov || {};
+  const groupItems = S.auto.filter(t => String(t.kind).startsWith('group_')).length;
+  const counts = { tasks: S.auto.length, pipeline: ov.partners_due, inbox: ov.inbox?.needs_you, groups: groupItems, automations: failingCount() };
+  $('tabs').innerHTML = TABS.map(([k, t]) => `<button type="button" data-act="go" data-tab="${k}"${S.tab === k ? ' aria-current="page"' : ''}>${t}${counts[k] ? `<span class="n">${num(counts[k])}</span>` : ''}</button>`).join('');
+}
+async function go(tab) {
+  S.tab = tab;
+  history.replaceState(null, '', '#' + tab);
+  TABS.forEach(([k]) => { $('view-' + k).hidden = k !== tab; });
+  renderNav();
+  const el = $('view-' + tab);
+  try {
+    if (tab === 'tasks' && !S.tasks) { el.innerHTML = '<p class="loading">Loading tasks…</p>'; await loadTasks(); }
+    if (tab === 'pipeline' && !S.partners) { el.innerHTML = '<p class="loading">Loading partners…</p>'; await loadPartners(); }
+    if (tab === 'inbox' && !S.tickets) { el.innerHTML = '<p class="loading">Loading inbox…</p>'; await loadTickets(); }
+    if (tab === 'groups' && !S.groups) { el.innerHTML = '<p class="loading">Loading groups…</p>'; await loadGroups(); }
+  } catch (e) { fail(e); }
+  render(tab);
+  document.querySelector('nav.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+}
+function render(tab = S.tab) {
+  ({ overview: renderOverview, tasks: renderTasks, pipeline: renderPipeline, inbox: renderInbox, groups: renderGroups, automations: renderAutomations })[tab]?.();
+  renderNav();
+}
+const loadOverview = async () => { S.ov = await rpc('hq_overview'); };
+async function loadTasks() { const r = await rpc('hq_tasks_list', { p_show_done: S.showDone }); S.tasks = r?.tasks || []; S.auto = r?.auto || []; }
+const loadPartners = async () => { S.partners = (await rpc('hq_partners_list')) || []; };
+const loadTickets = async () => { S.tickets = (await rpc('hq_tickets', { p_filter: S.tfilter })) || []; };
+async function loadGroups() {
+  const [g, k] = await Promise.all([rpc('hq_groups', { p_filter: S.gfilter }), S.kinds ? null : rpc('group_kinds').catch(() => null)]);
+  S.groups = g || { groups: [], claims: [], totals: {} };
+  if (!S.kinds) S.kinds = Array.isArray(k) && k.length ? k : GROUP_KINDS_FALLBACK;
+}
+// After a change: quietly refresh the counts and the task list behind it.
+let bgTimer = null;
+function refreshSoon() {
+  clearTimeout(bgTimer);
+  bgTimer = setTimeout(async () => {
+    try { await Promise.all([loadOverview(), loadTasks()]); if (S.tab === 'overview' || S.tab === 'tasks' || S.tab === 'automations') render(); else renderNav(); }
+    catch (e) { console.warn(e); }
+  }, 400);
+}
+async function refreshAll() {
+  const keep = S.tab;
+  S.tasks = null; S.partners = null; S.tickets = null; S.groups = null;
+  await loadOverview();
+  await go(keep);
+  if (!S.tasks) loadTasks().then(renderNav).catch(() => {});
+  toast('Up to date');
+}
+const viewHead = (title, extra = '') => `<div class="bar"><h1>${esc(title)}</h1>${extra}<button class="ghost sm" data-act="refresh" aria-label="Refresh">↻ Refresh</button></div>`;
+
+// ------------------------------------------------------------------ 1. overview
+const SNAP_KNOWN = ['generated_at', 'today', 'deals', 'ai_flagged', 'reported_deals', 'reports', 'claims', 'users', 'activity'];
+const GROWTH_KNOWN = ['plans_7d', 'plans_30d', 'events_7d', 'events_upcoming_public', 'votes_7d', 'joiners_7d', 'text_signups', 'text_signups_7d', 'texts_today',
+  'push_devices', 'claimed_businesses', 'feedback_open', 'groups', 'groups_listed', 'group_members', 'plans_by_day'];
+function renderOverview() {
+  const ov = S.ov || {}, sn = ov.snapshot || {}, g = ov.growth || {}, d = sn.deals || {}, act = sn.activity || {}, inbox = ov.inbox || {};
+  const tile = (l, v, s, tab, hot) => `<${tab ? `button type="button" data-act="go" data-tab="${tab}"` : 'div'} class="kpi${hot ? ' hot' : ''}"><div class="l">${esc(l)}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</${tab ? 'button' : 'div'}>`;
+  const tiles = [
+    tile('Live deals', num(d.live), d.review_queue ? `${num(d.review_queue)} in review` : ''),
+    tile('Sessions 24h / 7d', `${num(act.sessions_24h)} <span class="small">/ ${num(act.sessions_7d)}</span>`),
+    tile('Plans 7d / 30d', `${num(g.plans_7d)} <span class="small">/ ${num(g.plans_30d)}</span>`, g.votes_7d != null ? `${num(g.votes_7d)} voters this week` : ''),
+    tile('Events 7d', num(g.events_7d), g.events_upcoming_public != null ? `${num(g.events_upcoming_public)} public upcoming` : ''),
+    tile('Joiners 7d', num(g.joiners_7d)),
+    tile('Text sign-ups', num(g.text_signups), [g.text_signups_7d != null ? `+${num(g.text_signups_7d)} this week` : '', g.texts_today != null ? `${num(g.texts_today)} texts today` : ''].filter(Boolean).join(' · ')),
+    tile('Push devices', num(g.push_devices)),
+    tile('Claimed businesses', num(g.claimed_businesses), sn.claims?.pending ? `${num(sn.claims.pending)} claims waiting (oldest ${num(sn.claims.oldest_days)}d)` : '', null, sn.claims?.pending > 0),
+    tile('Groups / listed / members', `${num(g.groups)} <span class="small">/ ${num(g.groups_listed)} / ${num(g.group_members)}</span>`, '', 'groups'),
+    tile('Inbox needs you', num(inbox.needs_you), inbox.open != null ? `${num(inbox.open)} open${inbox.last_at ? ` · last ${esc(ago(inbox.last_at))}` : ''}` : '', 'inbox', inbox.needs_you > 0),
+    tile('Open tasks', num(ov.tasks_open), S.auto.length ? `+ ${plural(S.auto.length, 'auto task')}` : '', 'tasks'),
+    tile('Partners due', num(ov.partners_due), '', 'pipeline', ov.partners_due > 0),
+    tile('Users', num(sn.users?.total), sn.users ? `+${num(sn.users.new_24h)} today · +${num(sn.users.new_7d)} this week` : ''),
+    tile('Reported deals', num(sn.reports?.unresolved), sn.reports?.new_24h ? `${num(sn.reports.new_24h)} new today` : '', null, sn.reports?.unresolved > 0),
+    tile('Automations failing', num(failingCount()), '', 'automations', failingCount() > 0),
+  ].join('');
+
+  const flagged = Array.isArray(sn.ai_flagged) ? sn.ai_flagged : [];
+  const reported = Array.isArray(sn.reported_deals) ? sn.reported_deals : [];
+  const dealLink = (id, title) => id ? `<a href="deal.html?d=${encodeURIComponent(id)}" target="_blank" rel="noopener">${esc(title || 'Deal')}</a>` : esc(title || 'Deal');
+  const flaggedHtml = flagged.length ? flagged.slice(0, 12).map(x => `<div class="li"><b>${dealLink(x.id, x.title)}</b>
+      <span class="badge ${x.result === 'ended' ? 'red' : 'amber'}">${esc(x.result || '?')}</span>${x.hidden ? ' <span class="badge">hidden</span>' : ''}
+      <div class="small">${esc([x.business, x.city].filter(Boolean).join(' · '))}</div>
+      ${x.note ? `<div class="small pre">${esc(x.note)}</div>` : ''}${safeUrl(x.evidence) ? `<div class="tiny">${extLink(x.evidence, 'Evidence ↗')}</div>` : ''}</div>`).join('')
+    : '<p class="small">Nothing flagged by the AI checker. 🎉</p>';
+  const reportedHtml = reported.length ? reported.slice(0, 12).map(x => `<div class="li"><b>${dealLink(x.id, x.title)}</b> <span class="badge red">${plural(Number(x.reports) || 0, 'report')}</span>${x.is_active === false ? ' <span class="badge">inactive</span>' : ''}
+      <div class="small">${esc([x.business, x.city].filter(Boolean).join(' · '))}</div>
+      ${x.reasons ? `<div class="small">Reasons: ${esc(x.reasons)}</div>` : ''}${x.ai_result ? `<div class="tiny">AI check: ${esc(x.ai_result)}</div>` : ''}</div>`).join('')
+    : '<p class="small">No open reports.</p>';
+
+  const dealsKv = { 'In review': d.review_queue, 'Expiring in 7 days': d.expiring_7d, 'Never checked': d.never_checked, 'Added 24h': d.added_24h, 'Posted by businesses 7d': d.business_posted_7d };
+  const ev7 = act.events_7d && typeof act.events_7d === 'object' ? act.events_7d : null;
+  const top = Array.isArray(act.top_deals_7d) ? act.top_deals_7d : [];
+  const actExtra = Object.keys(act).filter(k => !['sessions_24h', 'sessions_7d', 'events_7d', 'top_deals_7d'].includes(k));
+  const extraSnap = Object.keys(sn).filter(k => !SNAP_KNOWN.includes(k));
+  const extraGrowth = Object.keys(g).filter(k => !GROWTH_KNOWN.includes(k));
+
+  $('view-overview').innerHTML = `${viewHead('Overview')}
+    <p class="tiny">Snapshot ${esc(fmtTs(sn.generated_at) || '')}${sn.today ? ` · today is ${esc(fmtDay(sn.today))}` : ''} · Salt Lake City time</p>
+    <div class="kpis">${tiles}</div>
+    <div class="card chart"><div class="spread"><h2>Plans and events, last 30 days</h2></div>${plansChart(Array.isArray(g.plans_by_day) ? g.plans_by_day : [])}</div>
+    <div class="cols">
+      <div class="card"><h2>AI checker flagged <span class="badge">${flagged.length}</span></h2>${flaggedHtml}</div>
+      <div class="card"><h2>Reported deals <span class="badge">${reported.length}</span></h2>${reportedHtml}</div>
+      <div class="card"><h2>Deals</h2><dl class="kv">${Object.entries(dealsKv).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${num(v)}</dd>`).join('')}</dl>
+        ${extraKeys(d, ['live', 'review_queue', 'expiring_7d', 'never_checked', 'added_24h', 'business_posted_7d'])}</div>
+      <div class="card"><h2>Deal activity, 7 days</h2>
+        ${ev7 && Object.keys(ev7).length ? `<div class="chips">${Object.entries(ev7).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<span class="badge">${esc(label(k))} ${num(v)}</span>`).join('')}</div>` : '<p class="small">No deal activity yet.</p>'}
+        ${top.length ? `<h3 style="margin-top:8px">Top deals</h3>${top.map(t => `<div class="li small"><b>${esc(t.title)}</b> · ${esc(t.business || '')}<br><span class="tiny">${num(t.views)} views · ${num(t.actions)} actions</span></div>`).join('')}` : ''}
+        ${actExtra.length ? generic(Object.fromEntries(actExtra.map(k => [k, act[k]]))) : ''}</div>
+    </div>
+    ${extraSnap.length || extraGrowth.length ? `<div class="card"><details><summary>More from the snapshot (${extraSnap.length + extraGrowth.length})</summary>
+      ${extraSnap.map(k => `<h3 style="margin-top:14px">${esc(label(k))}</h3>${generic(sn[k])}`).join('')}
+      ${extraGrowth.map(k => `<h3 style="margin-top:14px">${esc(label(k))}</h3>${generic(g[k])}`).join('')}</details></div>` : ''}`;
+}
+function extraKeys(obj, known) {
+  const rest = Object.keys(obj || {}).filter(k => !known.includes(k));
+  return rest.length ? `<div style="margin-top:8px">${generic(Object.fromEntries(rest.map(k => [k, obj[k]])))}</div>` : '';
+}
+// Renders any JSON value readably (for snapshot keys this page doesn't know yet).
+function generic(v, depth = 0) {
+  if (v == null) return '<span class="muted">—</span>';
+  if (typeof v !== 'object') return fmtVal(v);
+  if (Array.isArray(v)) {
+    if (!v.length) return '<span class="muted">none</span>';
+    if (v.every(x => x && typeof x === 'object' && !Array.isArray(x))) {
+      const cols = [...new Set(v.slice(0, 20).flatMap(Object.keys))].slice(0, 8);
+      return `<div class="tblwrap"><table class="tbl"><thead><tr>${cols.map(c => `<th>${esc(label(c))}</th>`).join('')}</tr></thead><tbody>
+        ${v.slice(0, 20).map(r => `<tr>${cols.map(c => `<td>${r[c] != null && typeof r[c] === 'object' ? esc(JSON.stringify(r[c]).slice(0, 120)) : fmtVal(r[c], c)}</td>`).join('')}</tr>`).join('')}
+        </tbody></table></div>${v.length > 20 ? `<p class="tiny">+ ${v.length - 20} more</p>` : ''}`;
+    }
+    return esc(v.slice(0, 30).map(x => (typeof x === 'object' ? JSON.stringify(x) : String(x))).join(', '));
+  }
+  const keys = Object.keys(v);
+  if (!keys.length) return '<span class="muted">none</span>';
+  if (depth > 2) return esc(JSON.stringify(v).slice(0, 200));
+  return `<dl class="kv">${keys.map(k => `<dt>${esc(label(k))}</dt><dd>${generic(v[k], depth + 1)}</dd>`).join('')}</dl>`;
+}
+function fmtVal(v, key = '') {
+  if (v == null) return '<span class="muted">—</span>';
+  if (typeof v === 'number') return /_cents$/.test(key) ? esc('$' + (v / 100).toLocaleString('en-US', { minimumFractionDigits: 2 })) : esc(v.toLocaleString('en-US'));
+  if (typeof v === 'boolean') return v ? 'yes' : 'no';
+  const s = String(v);
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return esc(fmtTs(s));
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return esc(fmtDay(s));
+  return esc(s);
+}
+// 30 stacked bars (plans below, events on top), drawn as inline SVG. Tap or hover a day for its numbers.
+function plansChart(rows) {
+  if (!rows.length) return '<p class="small">No data yet.</p>';
+  const avail = ($('view-overview').clientWidth || 640) - 34;
+  const W = Math.round(Math.max(300, Math.min(1100, avail))), H = W < 500 ? 160 : 190, padL = 4, padR = 4, padT = 18, padB = 22, n = rows.length;
+  const tot = r => (Number(r.plans) || 0) + (Number(r.events) || 0);
+  const max = Math.max(1, ...rows.map(tot));
+  const slot = (W - padL - padR) / n, bw = Math.max(3, slot - (slot > 14 ? 4 : 2)), plotH = H - padT - padB;
+  const y = v => (v / max) * plotH;
+  const topRound = (x, yTop, w, h, r) => { r = Math.min(r, h, w / 2); return `M${x},${yTop + h}V${yTop + r}Q${x},${yTop} ${x + r},${yTop}H${x + w - r}Q${x + w},${yTop} ${x + w},${yTop + r}V${yTop + h}Z`; };
+  let bars = '';
+  rows.forEach((r, i) => {
+    const p = Number(r.plans) || 0, e = Number(r.events) || 0, x = padL + i * slot + (slot - bw) / 2, base = padT + plotH;
+    const hp = y(p), he = y(e), gap = p && e ? 2 : 0;
+    if (p) bars += e ? `<rect x="${x}" y="${base - hp}" width="${bw}" height="${hp}" fill="var(--accent)"/>` : `<path d="${topRound(x, base - hp, bw, hp, 4)}" fill="var(--accent)"/>`;
+    if (e) bars += `<path d="${topRound(x, base - hp - gap - he, bw, Math.max(1, he), 4)}" fill="var(--blue)"/>`;
+    bars += `<rect x="${padL + i * slot}" y="${padT}" width="${slot}" height="${plotH + padB}" fill="transparent" data-i="${i}"><title>${esc(fmtDay(r.day))}: ${p} plans, ${e} events</title></rect>`;
+  });
+  const lab = i => `<text x="${padL + i * slot + slot / 2}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(fmtDay(rows[i].day).replace(/^\w+, /, ''))}</text>`;
+  const sumP = rows.reduce((a, r) => a + (Number(r.plans) || 0), 0), sumE = rows.reduce((a, r) => a + (Number(r.events) || 0), 0);
+  return `<div class="legend"><span><span class="sw" style="background:var(--accent)"></span>Plans · ${num(sumP)}</span><span><span class="sw" style="background:var(--blue)"></span>Events · ${num(sumE)}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Plans and events per day for the last 30 days" id="pchart">
+      <line x1="${padL}" x2="${W - padR}" y1="${padT}" y2="${padT}" stroke="var(--line)" stroke-dasharray="3 3"/>
+      <text x="${padL}" y="${padT - 5}" font-size="11" fill="var(--muted)">${max} a day</text>
+      ${bars}
+      <line x1="${padL}" x2="${W - padR}" y1="${padT + plotH}" y2="${padT + plotH}" stroke="#c8d2de"/>
+      ${lab(0)}${lab(Math.floor((n - 1) / 2))}${lab(n - 1)}
+    </svg>
+    <div class="cap" id="pcap" aria-live="polite">Tap a day for its numbers.</div>
+    <details class="small"><summary>Show as a table</summary><div class="tblwrap"><table class="tbl"><thead><tr><th>Day</th><th>Plans</th><th>Events</th></tr></thead><tbody>
+      ${rows.slice().reverse().map(r => `<tr><td>${esc(fmtDay(r.day))}</td><td>${num(Number(r.plans) || 0)}</td><td>${num(Number(r.events) || 0)}</td></tr>`).join('')}</tbody></table></div></details>`;
+}
+function chartPoint(e) {
+  const t = e.target.closest?.('#pchart [data-i]'); if (!t) return;
+  const r = (S.ov?.growth?.plans_by_day || [])[Number(t.dataset.i)]; if (!r) return;
+  $('pcap').textContent = `${fmtDay(r.day)} · ${plural(Number(r.plans) || 0, 'plan')} · ${plural(Number(r.events) || 0, 'event')}`;
+}
+document.addEventListener('pointerover', chartPoint);
+document.addEventListener('pointerdown', chartPoint);
+let resizeTimer = null, lastW = innerWidth;
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (innerWidth !== lastW && S.tab === 'overview' && S.ov) { lastW = innerWidth; renderOverview(); } }, 200); });
+
+// ------------------------------------------------------------------ 2. tasks
+function renderTasks() {
+  const manual = (S.tasks || []).map(t => ({ ...t, _manual: true }));
+  const rows = [...manual, ...S.auto.map(t => ({ ...t, _auto: true }))]
+    .filter(t => S.area === 'all' || t.area === S.area)
+    .sort((a, b) => ((a.status === 'done') - (b.status === 'done')) || ((Number(a.priority) || 2) - (Number(b.priority) || 2))
+      || String(a.due || a.at || '9999').localeCompare(String(b.due || b.at || '9999')));
+  const counts = AREAS.map(a => [a, manual.filter(t => t.area === a && t.status !== 'done').length + S.auto.filter(t => t.area === a).length]);
+  $('view-tasks').innerHTML = `${viewHead('Tasks', '<button class="btn sm" data-act="newTask">+ Task</button>')}
+    <div class="chips"><button class="chip${S.area === 'all' ? ' on' : ''}" data-act="area" data-area="all">All</button>
+      ${counts.map(([a, n]) => `<button class="chip${S.area === a ? ' on' : ''}" data-act="area" data-area="${a}">${esc(label(a))}${n ? ` · ${n}` : ''}</button>`).join('')}</div>
+    <label class="row small" style="margin:4px 0 0"><input type="checkbox" data-act="showDone"${S.showDone ? ' checked' : ''}> Show done</label>
+    <div class="card">${rows.length ? rows.map(t => (t._auto ? autoRow(t) : taskRow(t))).join('') : `<div class="empty"><b>All clear</b>Nothing to do${S.area === 'all' ? '' : ' in ' + esc(label(S.area))}. Add a task with “+ Task”.</div>`}</div>
+    <p class="tiny">Rows marked “auto” come from the system (claims, emails, reports, groups, feedback, partner follow-ups, automations) and clear when the work is done.</p>`;
+}
+function taskRow(t, inPartner) {
+  const over = t.status !== 'done' && isOverdue(t.due);
+  return `<div class="task${t.status === 'done' ? ' done' : ''}">
+    <button class="st ${esc(t.status)}" data-act="tstat" data-id="${esc(t.id)}" title="Change status">${esc(t.status)}</button>
+    <div class="grow"><div class="t">${esc(t.title)}</div>
+      <div class="meta"><span>${esc(label(t.area || 'general'))}</span>${Number(t.priority) === 1 ? '<span class="p1">High</span>' : Number(t.priority) === 3 ? '<span>Low</span>' : ''}
+        ${t.due ? `<span class="${over ? 'overdue' : ''}">${over ? 'Overdue · ' : 'Due '}${esc(dueText(t.due))}</span>` : ''}
+        ${t.partner && !inPartner ? `<button class="linkbtn" data-act="openPartner" data-id="${esc(t.partner_id)}">${esc(t.partner)}</button>` : ''}</div>
+      ${t.notes ? `<div class="small pre">${esc(t.notes)}</div>` : ''}</div>
+    <button class="ghost sm" data-act="editTask" data-id="${esc(t.id)}">Edit</button></div>`;
+}
+function autoRow(t) {
+  const k = String(t.kind || '');
+  const goTab = k === 'ticket' ? 'inbox' : k.startsWith('group_') ? 'groups' : k === 'partner' ? 'pipeline' : (k === 'automation' || k === 'cron') ? 'automations' : '';
+  const action = goTab ? `<button class="ghost sm" data-act="goAuto" data-tab="${goTab}" data-kind="${esc(k)}" data-ref="${esc(t.ref)}">Go to →</button>`
+    : k === 'report' && t.ref ? `<a class="ghost sm" href="deal.html?d=${encodeURIComponent(t.ref)}" target="_blank" rel="noopener">Deal ↗</a>` : '';
+  return `<div class="task"><div class="autoic">AUTO</div>
+    <div class="grow"><div class="t">${esc(t.title)}</div>
+      <div class="meta"><span class="badge ${Number(t.priority) === 1 ? 'red' : 'blue'}">${esc(AUTO_KINDS[k] || label(k))}</span><span>${esc(label(t.area || ''))}</span>
+        ${t.at ? `<span>${/^\d{4}-\d{2}-\d{2}$/.test(String(t.at)) ? esc(dueText(t.at)) : esc(ago(t.at))}</span>` : ''}
+        ${t.ref && !goTab ? `<span class="tiny">ref ${esc(String(t.ref).slice(0, 40))}</span>` : ''}</div>
+      ${t.detail ? `<div class="small pre">${esc(t.detail)}</div>` : ''}</div>${action}</div>`;
+}
+async function taskSheet(task, preset = {}) {
+  if (!S.partners) { try { await loadPartners(); } catch (e) { S.partners = []; } }
+  const t = task || { area: 'general', priority: 2, status: 'todo', ...preset };
+  const s = openSheet(task ? 'Edit task' : 'New task', `<form data-form="task">
+    <input type="hidden" name="id" value="${esc(t.id || '')}">
+    <label class="f" for="t-title">Title</label><input id="t-title" name="title" required maxlength="200" value="${esc(t.title || '')}" ${task ? '' : 'autofocus'}>
+    <div class="grid2">
+      <div><label class="f">Area</label><select name="area">${options(AREAS.map(a => [a, label(a)]), t.area)}</select></div>
+      <div><label class="f">Priority</label><select name="priority">${options([[1, 'High'], [2, 'Normal'], [3, 'Low']], t.priority)}</select></div>
+      <div><label class="f">Status</label><select name="status">${options([['todo', 'To do'], ['doing', 'Doing'], ['waiting', 'Waiting'], ['done', 'Done']], t.status)}</select></div>
+      <div><label class="f">Due</label><input type="date" name="due" value="${esc(t.due ? String(t.due).slice(0, 10) : '')}"></div>
+    </div>
+    <label class="f">Partner (optional)</label><select name="partner_id"><option value="">—</option>${options((S.partners || []).map(p => [p.id, p.org]), t.partner_id)}</select>
+    <label class="f">Notes</label><textarea name="notes" maxlength="4000">${esc(t.notes || '')}</textarea>
+    <div class="sfoot"><button class="btn" type="submit">${task ? 'Save' : 'Add task'}</button>
+      ${task ? `<button class="ghost danger" type="button" data-act="delTask" data-id="${esc(t.id)}">Delete</button>` : ''}</div></form>`, { kind: 'task' });
+  return s;
+}
+async function saveTask(f) {
+  const v = formData(f);
+  if (!v.title) throw new Error('Give the task a title');
+  await rpc('hq_task_save', { p: v });
+  closeSheet(true); toast(v.id ? 'Saved' : 'Task added');
+  await afterTaskChange();
+}
+async function afterTaskChange() {
+  await loadTasks();
+  if (S.tab === 'tasks') renderTasks();
+  const ps = topSheet('partner'); if (ps?.id) await refreshPartnerSheet(ps);
+  if (S.partners) { loadPartners().then(() => { if (S.tab === 'pipeline') renderPipeline(); }).catch(() => {}); }
+  refreshSoon();
+}
+const findTask = id => (S.tasks || []).find(t => String(t.id) === String(id)) || (S.partnerOpen?.tasks || []).find(t => String(t.id) === String(id));
+
+// ------------------------------------------------------------------ 3. pipeline
+function renderPipeline() {
+  const q = S.pq.toLowerCase();
+  const list = (S.partners || []).filter(p => (S.pkind === 'all' || p.kind === S.pkind)
+    && (!q || [p.org, p.contact_name, p.city, p.next_step].some(x => String(x || '').toLowerCase().includes(q))));
+  const kinds = Object.keys(PKINDS);
+  const col = ([st, name]) => {
+    const ps = list.filter(p => p.stage === st);
+    return `<div class="stage"><h3>${esc(name)} <span class="badge">${ps.length}</span></h3>${ps.map(pcard).join('') || '<p class="tiny">—</p>'}</div>`;
+  };
+  $('view-pipeline').innerHTML = `${viewHead('Pipeline', '<button class="ghost sm" data-act="playbook">📘 Playbook</button><button class="btn sm" data-act="newPartner">+ Partner</button>')}
+    <div class="row" style="margin:6px 0">
+      <select data-act="pkind" aria-label="Kind" style="width:auto;flex:0 0 auto"><option value="all">All kinds</option>${options(kinds.map(k => [k, `${PKINDS[k]} ${label(k)}`]), S.pkind)}</select>
+      <input class="grow" type="search" data-act="pq" placeholder="Search partners" value="${esc(S.pq)}" aria-label="Search partners" style="flex:1 1 160px">
+    </div>
+    ${(S.partners || []).length ? `<div class="board">${STAGES.map(col).join('')}</div>`
+      : '<div class="card empty"><b>No partners yet</b>Start with the 📘 Playbook: hotels, colleges, PTAs, tourism boards, employers.</div>'}`;
+}
+function pcard(p) {
+  const due = p.next_date && p.next_date <= today() && !['no', 'paused'].includes(p.stage);
+  return `<button class="pcard${due ? ' due' : ''}" data-act="openPartner" data-id="${esc(p.id)}">
+    <div class="o">${PKINDS[p.kind] || '✨'} ${esc(p.org)}${p.value ? ` <span class="tiny">${'●'.repeat(Math.min(3, Number(p.value)))}</span>` : ''}</div>
+    ${p.contact_name || p.city ? `<div class="m">${esc([p.contact_name, p.city].filter(Boolean).join(' · '))}</div>` : ''}
+    ${p.next_step || p.next_date ? `<div class="m">→ ${esc(p.next_step || 'Next step')}${p.next_date ? ` · <span class="${due ? 'overdue' : ''}">${esc(dueText(p.next_date))}</span>` : ''}</div>` : ''}
+    <div class="tiny">${p.open_tasks ? `${plural(Number(p.open_tasks), 'open task')} · ` : ''}${p.last_activity ? `last touch ${esc(ago(p.last_activity))}` : 'no activity yet'}</div></button>`;
+}
+function partnerForm(p) {
+  return `<form data-form="partner"><input type="hidden" name="id" value="${esc(p.id || '')}">
+    <label class="f">Organization</label><input name="org" required maxlength="120" value="${esc(p.org || '')}" ${p.id ? '' : 'autofocus'} placeholder="${esc(p._placeholder || '')}">
+    <div class="grid2">
+      <div><label class="f">Kind</label><select name="kind">${options(Object.keys(PKINDS).map(k => [k, `${PKINDS[k]} ${label(k)}`]), p.kind || 'other')}</select></div>
+      <div><label class="f">Stage</label><select name="stage">${options(STAGES, p.stage || 'idea')}</select></div>
+      <div><label class="f">Contact name</label><input name="contact_name" maxlength="120" value="${esc(p.contact_name || '')}"></div>
+      <div><label class="f">Email or phone</label><input name="contact" maxlength="200" value="${esc(p.contact || '')}"></div>
+      <div><label class="f">City</label><input name="city" maxlength="80" value="${esc(p.city || '')}"></div>
+      <div><label class="f">Reach</label><select name="value">${options([['', '—'], [1, '● Small'], [2, '●● Medium'], [3, '●●● Big']], p.value ?? '')}</select></div>
+    </div>
+    <label class="f">What we offer</label><textarea name="offer" maxlength="300" style="min-height:60px">${esc(p.offer || '')}</textarea>
+    <div class="grid2"><div><label class="f">Next step</label><input name="next_step" maxlength="300" value="${esc(p.next_step || '')}"></div>
+      <div><label class="f">Next date</label><input type="date" name="next_date" value="${esc(p.next_date || '')}"></div></div>
+    <label class="f">Notes</label><textarea name="notes" maxlength="4000">${esc(p.notes || '')}</textarea>
+    <div class="sfoot"><button class="btn" type="submit">${p.id ? 'Save' : 'Add partner'}</button>
+      ${p.id ? `<button class="ghost danger" type="button" data-act="delPartner" data-id="${esc(p.id)}">Delete</button>` : ''}</div></form>`;
+}
+function partnerDetail(p) {
+  const acts = Array.isArray(p.activity) ? p.activity : [], tasks = Array.isArray(p.tasks) ? p.tasks : [];
+  const due = p.next_date && p.next_date <= today() && !['no', 'paused'].includes(p.stage);
+  return `${due ? `<div class="needs"><b>Follow-up due ${esc(dueText(p.next_date))}:</b> ${esc(p.next_step || 'follow up')}</div>` : ''}
+    <div class="card"><div class="row"><label class="f" style="margin:0">Stage</label>
+        <select data-act="pstage" data-id="${esc(p.id)}" style="width:auto" aria-label="Stage">${options(STAGES, p.stage)}</select>
+        <span class="badge">${esc(label(p.kind || 'other'))}</span>${p.value ? `<span class="tiny">${'●'.repeat(Math.min(3, Number(p.value)))} reach</span>` : ''}</div>
+      <dl class="kv" style="margin-top:10px">
+        ${p.contact_name || p.contact ? `<dt>Contact</dt><dd>${esc([p.contact_name, p.contact].filter(Boolean).join(' · '))}</dd>` : ''}
+        ${p.city ? `<dt>City</dt><dd>${esc(p.city)}</dd>` : ''}
+        ${p.offer ? `<dt>Offer</dt><dd>${esc(p.offer)}</dd>` : ''}
+        <dt>Next</dt><dd class="${due ? 'overdue' : ''}">${esc(p.next_step || '—')}${p.next_date ? ` · ${esc(dueText(p.next_date))}` : ''}</dd>
+        ${p.notes ? `<dt>Notes</dt><dd class="pre">${esc(p.notes)}</dd>` : ''}</dl></div>
+    <div class="card"><h2>Log activity</h2><form data-form="plog" data-id="${esc(p.id)}">
+      <div class="row"><select name="kind" style="width:auto">${options(['note', 'email', 'call', 'meeting', 'visit'].map(k => [k, `${ACT_KINDS[k]} ${label(k)}`]), 'note')}</select></div>
+      <textarea name="body" maxlength="2000" required placeholder="What happened? What did they say?" style="margin-top:8px;min-height:64px"></textarea>
+      <button class="btn sm" type="submit" style="margin-top:8px">Log it</button></form>
+      <div class="tl">${acts.length ? acts.map(a => `<div class="ev">${ACT_KINDS[a.kind] || '•'} <span class="pre">${esc(a.body)}</span><span class="tiny">${esc(label(a.kind))} · ${esc(fmtTs(a.created_at))}</span></div>`).join('') : '<p class="tiny">No activity yet.</p>'}</div></div>
+    <div class="card"><div class="spread"><h2 style="margin:0">Tasks</h2><button class="ghost sm" data-act="partnerTask" data-id="${esc(p.id)}">+ Add task for this partner</button></div>
+      ${tasks.length ? tasks.map(t => taskRow(t, true)).join('') : '<p class="tiny">No tasks for this partner.</p>'}</div>
+    <div class="card"><details id="pedit"><summary>Edit details</summary>${partnerForm(p)}</details></div>
+    <p class="tiny">Added ${esc(fmtTs(p.created_at))} · updated ${esc(ago(p.updated_at))}</p>`;
+}
+async function openPartner(id) {
+  const s = openSheet('Partner', '<p class="loading">Loading…</p>', { kind: 'partner', id, onClose: () => { S.partnerOpen = null; } });
+  try { await refreshPartnerSheet(s); } catch (e) { closeSheet(true); fail(e); }
+}
+async function refreshPartnerSheet(s, data) {
+  const p = data || await rpc('hq_partner_get', { p_id: Number(s.id) });
+  if (!p) { closeSheet(true); toast('That partner is gone', true); return; }
+  S.partnerOpen = p;
+  s.sheet.querySelector('.shead h2').textContent = `${PKINDS[p.kind] || ''} ${p.org}`;
+  const scroll = s.sheet.scrollTop, editOpen = !!s.body.querySelector('#pedit[open]');
+  setSheetBody(s, partnerDetail(p)); if (editOpen) s.body.querySelector('#pedit').open = true; s.sheet.scrollTop = scroll;
+}
+function newPartner(preset = {}) { openSheet(preset._title || 'New partner', partnerForm(preset), { kind: 'partner-new' }); }
+async function savePartner(f) {
+  const v = formData(f);
+  if (!v.org) throw new Error('Give the organization a name');
+  const p = await rpc('hq_partner_save', { p: v });
+  toast(v.id ? 'Saved' : 'Partner added');
+  await loadPartners(); if (S.tab === 'pipeline') renderPipeline();
+  if (v.id) { const s = topSheet('partner'); if (s) await refreshPartnerSheet(s, p); }
+  else { closeSheet(true); if (p?.id) openPartner(p.id); }
+  refreshSoon();
+}
+function playbookSheet() {
+  openSheet('Playbook', `<p class="small">Pick a template to start a partner with the offer and next step filled in. Everything PowHour offers is free.</p>
+    ${PLAYBOOK.map((t, i) => `<button class="tpl" data-act="useTpl" data-i="${i}"><b>${PKINDS[t.kind]} ${esc(t.name)}</b><div class="small">${esc(t.offer)}</div><div class="tiny">Next: ${esc(t.next_step)}</div></button>`).join('')}`, { kind: 'playbook' });
+}
+
+// ------------------------------------------------------------------ 4. inbox
+const TSTATUS = { needs_you: 'red', drafted: 'blue', open: 'blue', waiting: 'amber', replied: 'green', sent: 'green', closed: '', done: '', spam: '' };
+function renderInbox() {
+  const list = S.tickets || [], ov = S.ov?.inbox || {};
+  const neverAny = !ov.last_at && !list.length;
+  const filters = [['needs_you', 'Needs you'], ['open', 'Open'], ['closed', 'Closed'], ['all', 'All']];
+  $('view-inbox').innerHTML = `${viewHead('Inbox')}
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.tfilter === k ? ' on' : ''}" data-act="tfilter" data-f="${k}">${t}${k === 'needs_you' && ov.needs_you ? ` · ${num(ov.needs_you)}` : k === 'open' && ov.open ? ` · ${num(ov.open)}` : ''}</button>`).join('')}</div>
+    ${neverAny ? `<div class="card empty"><b>No support emails yet</b>The support inbox automation needs the GitHub secret <code>GMAIL_APP_PASSWORD</code> set on the deal-finder-v2 repo before emails flow in. Once it runs, the AI reads each email, drafts a reply in Gmail, and the ticket shows up here.</div>`
+      : list.length ? list.map(ticketCard).join('') : `<div class="card empty"><b>${S.tfilter === 'needs_you' ? 'Nothing needs you' : 'Nothing here'}</b>${S.tfilter === 'needs_you' ? 'The AI handled everything it could. Check “Open” for drafts waiting to be sent.' : 'Try another filter.'}</div>`}`;
+}
+function ticketCard(t) {
+  // hq_status: open | replied | waiting | closed (support_inbox.js writes drafted/needs_you/sent/done/spam).
+  const st = t.hq_status || ({ sent: 'replied', done: 'closed', spam: 'closed', waiting: 'waiting' }[t.status] || 'open');
+  const closed = st === 'closed' || st === 'replied';
+  const snoozed = t.snoozed_until && String(t.snoozed_until) > today();
+  const mid = String(t.message_id || '').trim().replace(/^<|>$/g, '');
+  const gmail = mid ? `https://mail.google.com/mail/u/0/#search/rfc822msgid%3A${encodeURIComponent(mid)}` : '';
+  return `<div class="card"><b>${esc(t.subject || '(no subject)')}</b>
+      <div class="small">${esc(t.from_email || 'unknown sender')} · ${esc(fmtTs(t.created_at))}</div>
+      <div class="row" style="margin-top:4px">${t.category ? `<span class="badge soft">${esc(label(t.category))}</span>` : ''}<span class="badge ${TSTATUS[st] ?? TSTATUS[t.status] ?? ''}">${esc(label(t.status === 'needs_you' ? 'needs_you' : st))}</span></div>
+    ${snoozed ? `<div class="tiny">💤 Snoozed until ${esc(fmtDay(t.snoozed_until))}</div>` : ''}
+    ${t.needs ? `<div class="needs"><b>NEEDS YOU:</b> ${esc(t.needs)}</div>` : ''}
+    ${t.reply ? `<details${t.needs ? '' : ' open'}><summary class="small">AI’s drafted reply</summary><div class="reply">${esc(t.reply)}</div></details>` : ''}
+    <form data-form="tnote" data-id="${esc(t.id)}" style="margin-top:8px"><div class="row">
+      <input name="note" class="grow" maxlength="1000" placeholder="HQ note (only you see this)" value="${esc(t.hq_note || '')}" style="flex:1 1 180px"><button class="ghost sm" type="submit">Save note</button></div></form>
+    <div class="acts">
+      ${closed ? `<button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="open">Reopen</button>`
+        : `<button class="btn sm" data-act="tset" data-id="${esc(t.id)}" data-status="replied">✓ Replied</button>
+           <button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="waiting">Waiting</button>
+           <button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="closed">Close</button>
+           ${[1, 3, 7].map(d => `<button class="ghost sm" data-act="tsnooze" data-id="${esc(t.id)}" data-days="${d}">💤 ${d}d</button>`).join('')}`}
+      ${gmail ? `<a class="ghost sm" href="${esc(gmail)}" target="_blank" rel="noopener noreferrer">Open in Gmail ↗</a>` : ''}
+    </div>${t.closed_at ? `<div class="tiny" style="margin-top:6px">Closed ${esc(fmtTs(t.closed_at))}</div>` : ''}</div>`;
+}
+async function ticketSet(id, args, msg) {
+  await rpc('hq_ticket_set', { p_id: Number(id), p_status: null, p_note: null, p_snooze: null, ...args });
+  toast(msg);
+  await loadTickets(); renderInbox(); refreshSoon();
+}
+
+// ------------------------------------------------------------------ 5. groups
+const LISTING = { listed: 'green', pending: 'amber', suggested: 'amber', private: '', rejected: 'red' };
+function renderGroups() {
+  const G = S.groups || {}, list = Array.isArray(G.groups) ? G.groups : [], claims = Array.isArray(G.claims) ? G.claims : [], tot = G.totals || {};
+  const filters = [['queue', 'Queue'], ['listed', 'Listed'], ['hidden', 'Hidden'], ['all', 'All']];
+  $('view-groups').innerHTML = `${viewHead('Groups', '<button class="btn sm" data-act="newGroup" title="Add an existing group">+ Add group</button>')}
+    <p class="small">${num(tot.groups)} groups · ${num(tot.listed)} listed · ${num(tot.unclaimed)} unclaimed · ${num(tot.members)} members</p>
+    ${claims.length ? `<div class="card"><h2>Claims waiting <span class="badge red">${claims.length}</span></h2>${claims.map(c => `<div class="li">
+        <b>${esc(c.name)}</b> wants to run <a href="group.html?c=${encodeURIComponent(c.code)}" target="_blank" rel="noopener">${esc(c.group)}</a>
+        <div class="small">Contact: ${esc(c.contact)} · ${esc(ago(c.created_at))}</div>${c.note ? `<div class="small pre">“${esc(c.note)}”</div>` : ''}
+        <div class="row" style="margin-top:6px"><input id="cnote-${esc(c.id)}" placeholder="Note (optional)" maxlength="300" style="flex:1 1 160px">
+          <button class="btn sm" data-act="gclaim" data-id="${esc(c.id)}" data-ok="1">Approve</button><button class="ghost sm danger" data-act="gclaim" data-id="${esc(c.id)}" data-ok="0">Reject</button></div></div>`).join('')}</div>` : ''}
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.gfilter === k ? ' on' : ''}" data-act="gfilter" data-f="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(groupCard).join('') : `<div class="card empty"><b>${S.gfilter === 'queue' ? 'The queue is empty' : 'No groups here'}</b>${S.gfilter === 'queue' ? 'New listing requests, suggestions and reported groups show up here.' : 'Seed the directory with “Add an existing group”.'}</div>`}`;
+}
+function groupCard(g) {
+  const L = g.links && typeof g.links === 'object' ? g.links : {};
+  const ig = String(L.instagram || '').trim();
+  const igUrl = /^https?:\/\//i.test(ig) ? ig : ig ? `https://instagram.com/${encodeURIComponent(ig.replace(/^@/, ''))}` : '';
+  const code = esc(g.code);
+  const btn = (action, text, cls = 'ghost sm') => `<button class="${cls}" data-act="greview" data-code="${code}" data-action="${action}">${text}</button>`;
+  return `<div class="card"><b>${esc(g.emoji || '')} ${esc(g.name)}</b>
+      <div class="small">${esc([label(g.kind || ''), g.area, g.schedule].filter(Boolean).join(' · '))}</div>
+      <div class="row" style="margin-top:4px"><span class="badge ${LISTING[g.listing] ?? ''}">${esc(label(g.listing || '?'))}</span>${g.source && g.source !== 'organizer' && g.source !== g.listing ? `<span class="badge">${esc(g.source)}</span>` : ''}
+        ${g.unclaimed ? '<span class="badge blue">unclaimed</span>' : ''}${g.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${g.reported_hidden_at ? '<span class="badge red">hidden by reports</span>' : ''}</div>
+    ${g.about ? `<p class="small pre" style="margin:6px 0">${esc(String(g.about).slice(0, 400))}${String(g.about).length > 400 ? '…' : ''}</p>` : ''}
+    <div class="tiny">${num(g.members)} members · ${num(g.posts)} posts · ${num(g.events)} events${g.reports ? ` · <span class="overdue">${num(g.reports)} reports</span>` : ''} · added ${esc(ago(g.created_at))}
+      ${g.lat != null && g.lng != null ? ` · ${esc(Number(g.lat).toFixed(4))}, ${esc(Number(g.lng).toFixed(4))}` : ' · no location'}</div>
+    ${g.next_event ? `<div class="tiny">Next: ${esc(g.next_event.title || '')} · ${esc(fmtDay(g.next_event.date))}</div>` : ''}
+    <div class="row small" style="margin-top:6px">
+      <a href="group.html?c=${encodeURIComponent(g.code)}" target="_blank" rel="noopener">Public page ↗</a>
+      ${extLink(L.website, 'Website ↗')}${igUrl ? extLink(igUrl, 'Instagram ↗') : ''}
+      ${safeUrl(L.suggested_site) ? `<span>Suggested site: ${extLink(L.suggested_site)}</span>` : L.suggested_site ? `<span>Suggested site: ${esc(L.suggested_site)}</span>` : ''}</div>
+    <div class="row" style="margin-top:8px"><input id="gnote-${code}" placeholder="Review note (optional)" maxlength="300" style="flex:1 1 160px"></div>
+    <div class="acts">
+      ${g.listing !== 'listed' ? btn('list', 'List', 'btn sm') : ''}
+      ${['pending', 'suggested'].includes(g.listing) ? btn('reject', 'Reject', 'ghost sm danger') : ''}
+      ${g.hidden_at || g.reported_hidden_at ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}
+      ${g.listing !== 'private' ? btn('private', 'Make private') : ''}
+      <button class="ghost sm" data-act="editGroup" data-code="${code}">Edit</button></div></div>`;
+}
+function groupSheet(g) {
+  const L = (g && g.links) || {};
+  openSheet(g ? 'Edit group' : 'Add an existing group', `<form data-form="group"><input type="hidden" name="code" value="${esc(g?.code || '')}">
+    ${g ? '' : '<p class="small">Seed the SLC directory with a club that already exists. It’s listed right away and shows as unclaimed until its organizer claims it.</p>'}
+    <div class="grid2"><div><label class="f">Name</label><input name="name" required minlength="2" maxlength="80" value="${esc(g?.name || '')}" ${g ? '' : 'autofocus'}></div>
+      <div><label class="f">Kind</label><select name="kind">${options((S.kinds || GROUP_KINDS_FALLBACK).map(k => [k, label(k)]), g?.kind || 'social')}</select></div>
+      <div><label class="f">Area</label><input name="area" maxlength="80" placeholder="Sugar House" value="${esc(g?.area || '')}"></div>
+      <div><label class="f">Emoji</label><input name="emoji" maxlength="8" placeholder="🏃" value="${esc(g?.emoji || '')}"></div></div>
+    <label class="f">Schedule</label><input name="schedule" maxlength="160" placeholder="Tuesdays 6pm, Liberty Park" value="${esc(g?.schedule || '')}">
+    <label class="f">About (no links here)</label><textarea name="about" maxlength="1000">${esc(g?.about || '')}</textarea>
+    <div class="grid2"><div><label class="f">Latitude</label><input name="lat" inputmode="decimal" placeholder="40.7608" value="${esc(g?.lat ?? '')}"></div>
+      <div><label class="f">Longitude</label><input name="lng" inputmode="decimal" placeholder="-111.8910" value="${esc(g?.lng ?? '')}"></div>
+      <div><label class="f">Website</label><input name="website" type="url" maxlength="200" placeholder="https://…" value="${esc(L.website || '')}"></div>
+      <div><label class="f">Instagram</label><input name="instagram" maxlength="200" placeholder="@handle or link" value="${esc(L.instagram || '')}"></div></div>
+    ${L.suggested_site ? `<p class="tiny">Suggested site (kept): ${safeUrl(L.suggested_site) ? extLink(L.suggested_site) : esc(L.suggested_site)}</p>` : ''}
+    <div class="sfoot"><button class="btn" type="submit">${g ? 'Save' : 'Add and list'}</button></div></form>`, { kind: 'group' });
+}
+async function saveGroup(f) {
+  const v = formData(f);
+  if ((v.lat === '') !== (v.lng === '')) throw new Error('Give both latitude and longitude, or neither');
+  if (v.website && !safeUrl(v.website)) throw new Error('The website should start with https://');
+  const old = v.code ? (S.groups?.groups || []).find(g => g.code === v.code) : null;
+  const links = { ...((old && old.links) || {}) };
+  ['website', 'instagram'].forEach(k => { if (v[k]) links[k] = v[k]; else delete links[k]; });
+  const p = { name: v.name, kind: v.kind, area: v.area, emoji: v.emoji, schedule: v.schedule, about: v.about, lat: v.lat, lng: v.lng, links: Object.keys(links).length ? links : null };
+  if (v.code) p.code = v.code;
+  await rpc('hq_group_save', { p });
+  closeSheet(true); toast(v.code ? 'Saved' : 'Group added and listed');
+  await loadGroups(); renderGroups(); refreshSoon();
+}
+
+// ------------------------------------------------------------------ 6. automations
+function autoState(a) {
+  if (a.kind === 'secret') return a.state === 'missing' ? ['missing', 'Missing secret'] : ['ok', 'Set'];
+  const st = String(a.state || 'active').toLowerCase();
+  if (st !== 'active') return ['off', label(st)];
+  if (a.last_status === 'failure') return ['failed', 'Failed'];
+  if (a.expect_days != null && (!a.last_success_at || Date.now() - new Date(a.last_success_at).getTime() > Number(a.expect_days) * 864e5)) return ['late', 'Late'];
+  if (a.last_status === 'success') return ['ok', 'OK'];
+  return ['unknown', a.last_status ? label(a.last_status) : 'Never run'];
+}
+function cronState(c) {
+  if (c.active === false) return ['off', 'Off'];
+  if (c.last_status === 'failed') return ['failed', 'Failed'];
+  if (c.last_status === 'succeeded') return ['ok', 'OK'];
+  if (c.last_status === 'running' || c.last_status === 'starting') return ['ok', 'Running'];
+  return ['unknown', c.last_status ? label(c.last_status) : 'Never run'];
+}
+function failingCount() {
+  const a = Array.isArray(S.ov?.automations) ? S.ov.automations : [], c = Array.isArray(S.ov?.cron) ? S.ov.cron : [];
+  return a.filter(x => ['failed', 'late', 'missing'].includes(autoState(x)[0])).length + c.filter(x => cronState(x)[0] === 'failed').length;
+}
+function renderAutomations() {
+  const autos = Array.isArray(S.ov?.automations) ? S.ov.automations : [], cron = Array.isArray(S.ov?.cron) ? S.ov.cron : [];
+  const newest = autos.reduce((m, a) => (a.updated_at && (!m || a.updated_at > m) ? a.updated_at : m), null);
+  const groups = [['github', 'GitHub workflows'], ['secret', 'Secrets'], ['edge', 'Edge functions'], ['cron', 'Scheduled (reported)']];
+  const known = groups.map(g => g[0]);
+  const other = autos.filter(a => !known.includes(a.kind));
+  const tally = {}; [...autos.map(a => autoState(a)[0]), ...cron.map(c => cronState(c)[0])].forEach(k => { tally[k] = (tally[k] || 0) + 1; });
+  const row = (a) => { const [k, t] = autoState(a); return `<div class="auto"><div class="spread"><div class="row grow"><span class="dot ${k}" aria-hidden="true"></span><b>${esc(a.name || a.key)}</b><span class="badge ${k === 'ok' ? 'green' : k === 'late' ? 'amber' : k === 'failed' || k === 'missing' ? 'red' : ''}">${esc(t)}</span></div>
+      ${extLink(a.last_url, 'Last run ↗')}</div>
+      <div class="tiny">${a.schedule ? `${esc(a.schedule)} · ` : ''}${a.kind !== 'secret' ? `last run ${esc(ago(a.last_run_at))} · last success ${esc(ago(a.last_success_at))}${a.expect_days != null ? ` · expected every ${esc(a.expect_days)}d` : ''} · ` : ''}updated ${esc(ago(a.updated_at))}</div>
+      ${a.detail ? `<div class="small pre">${esc(a.detail)}</div>` : ''}</div>`; };
+  const section = (title, rows) => rows.length ? `<div class="card"><h2>${esc(title)} <span class="badge">${rows.length}</span></h2>${rows.map(row).join('')}</div>` : '';
+  $('view-automations').innerHTML = `${viewHead('Automations')}
+    <div class="chips">${[['ok', 'OK'], ['late', 'Late'], ['failed', 'Failed'], ['missing', 'Missing secret'], ['off', 'Off'], ['unknown', 'No runs']].filter(([k]) => tally[k]).map(([k, t]) => `<span class="badge"><span class="dot ${k}"></span>${tally[k]} ${t}</span>`).join('') || ''}</div>
+    ${autos.length ? `<p class="tiny">GitHub status updated ${esc(ago(newest))} (the “Ops status” workflow reports every few hours).</p>`
+      : '<div class="card empty"><b>No GitHub workflow status yet</b>GitHub workflow status appears after the “Ops status” workflow first runs.</div>'}
+    ${groups.map(([k, t]) => section(t, autos.filter(a => a.kind === k))).join('')}${section('Other', other)}
+    <div class="card"><h2>Database jobs (pg_cron, live) <span class="badge">${cron.length}</span></h2>
+      ${cron.length ? cron.map(c => { const [k, t] = cronState(c); return `<div class="auto"><div class="row"><span class="dot ${k}" aria-hidden="true"></span><b>${esc(c.name)}</b>
+          <span class="badge ${k === 'ok' ? 'green' : k === 'failed' ? 'red' : ''}">${esc(t)}</span>${Number(c.fails_7d) ? `<span class="badge red">${plural(Number(c.fails_7d), 'fail')} in 7d</span>` : ''}</div>
+          <div class="tiny"><code>${esc(c.schedule || '')}</code> · last run ${esc(ago(c.last_run_at))}</div>${c.detail ? `<div class="small pre">${esc(c.detail)}</div>` : ''}</div>`; }).join('')
+        : '<p class="small">No pg_cron jobs found.</p>'}</div>
+    <h2 style="margin-top:22px">Edge functions</h2>
+    <div class="edges">${EDGE_FUNCTIONS.map(([n, d, paid]) => `<div class="card"><b><code>${esc(n)}</code></b>${paid ? ' <span class="badge">paid · off at launch</span>' : ''}<div class="small" style="margin-top:4px">${esc(d)}</div></div>`).join('')}</div>`;
+}
+
+// ------------------------------------------------------------------ events
+const ACTIONS = {
+  go: d => go(d.tab),
+  refresh: (d, b) => run(b, refreshAll),
+  signOut: () => signOut(),
+  otherEmail: () => { $('f-code').hidden = true; $('f-email').hidden = false; $('in-email').focus(); },
+  resend: (d, b) => run(b, async () => { await sendCode(S.pendingEmail); toast('New code sent'); }),
+  closeSheet: () => closeSheet(),
+  // tasks
+  area: d => { S.area = d.area; renderTasks(); },
+  newTask: () => taskSheet(null),
+  editTask: d => { const t = findTask(d.id); if (t) taskSheet(t); },
+  tstat: (d, b) => run(b, async () => {
+    const t = findTask(d.id); if (!t) return;
+    await rpc('hq_task_save', { p: { id: t.id, status: NEXT_STATUS[t.status] || 'todo' } });
+    await afterTaskChange();
+  }),
+  delTask: (d, b) => { if (!confirm('Delete this task?')) return; run(b, async () => { await rpc('hq_task_delete', { p_id: Number(d.id) }); closeSheet(true); toast('Deleted'); await afterTaskChange(); }); },
+  goAuto: d => {
+    if (d.kind === 'ticket') { S.tfilter = 'needs_you'; S.tickets = null; }
+    if (d.kind.startsWith('group_')) { S.gfilter = 'queue'; S.groups = null; }
+    go(d.tab).then(() => { if (d.kind === 'partner' && d.ref) openPartner(d.ref); });
+  },
+  // pipeline
+  newPartner: () => newPartner(),
+  openPartner: d => { if (d.id) openPartner(d.id); },
+  playbook: () => playbookSheet(),
+  useTpl: d => { const t = PLAYBOOK[Number(d.i)]; closeSheet(true); newPartner({ kind: t.kind, offer: t.offer, next_step: t.next_step, next_date: addDays(today(), 3), stage: 'idea', _placeholder: t.org, _title: t.name }); },
+  partnerTask: d => taskSheet(null, { partner_id: Number(d.id), area: 'bizdev' }),
+  delPartner: (d, b) => { if (!confirm('Delete this partner and its activity? Its tasks stay, without the partner.')) return;
+    run(b, async () => { await rpc('hq_partner_delete', { p_id: Number(d.id) }); closeSheet(true); toast('Deleted'); await loadPartners(); renderPipeline(); refreshSoon(); }); },
+  // inbox
+  tfilter: (d, b) => run(b, async () => { S.tfilter = d.f; await loadTickets(); renderInbox(); }),
+  tset: (d, b) => run(b, () => ticketSet(d.id, { p_status: d.status }, { replied: 'Marked replied', waiting: 'Waiting on them', closed: 'Closed', open: 'Reopened' }[d.status] || 'Saved')),
+  tsnooze: (d, b) => run(b, () => ticketSet(d.id, { p_snooze: addDays(today(), Number(d.days)) }, `Snoozed ${plural(Number(d.days), 'day')}`)),
+  // groups
+  gfilter: (d, b) => run(b, async () => { S.gfilter = d.f; await loadGroups(); renderGroups(); }),
+  greview: (d, b) => {
+    if (d.action === 'hide' && !confirm('Hide this group everywhere? Members lose access to its page.')) return;
+    run(b, async () => {
+      const note = $('gnote-' + d.code)?.value.trim() || null;
+      await rpc('hq_group_review', { p_code: d.code, p_action: d.action, p_note: note });
+      toast({ list: 'Listed', reject: 'Rejected', hide: 'Hidden', unhide: 'Unhidden', private: 'Made private' }[d.action] || 'Done');
+      await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
+  gclaim: (d, b) => {
+    const ok = d.ok === '1';
+    if (!confirm(ok ? 'Approve this claim? They become the group’s organizer.' : 'Reject this claim?')) return;
+    run(b, async () => {
+      await rpc('hq_group_claim_decide', { p_id: Number(d.id), p_approve: ok, p_note: $('cnote-' + d.id)?.value.trim() || null });
+      toast(ok ? 'Approved' : 'Rejected'); await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
+  newGroup: async (d, b) => run(b, async () => { if (!S.kinds) S.kinds = await rpc('group_kinds').catch(() => GROUP_KINDS_FALLBACK); groupSheet(null); }),
+  editGroup: d => { const g = (S.groups?.groups || []).find(x => x.code === d.code); if (g) groupSheet(g); },
+};
+const SUBMITS = {
+  email: async f => { const email = f.email.value.trim().toLowerCase(); if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter your email'); await sendCode(email); },
+  code: async f => { const code = f.code.value.trim(); if (!/^\d{6,10}$/.test(code)) throw new Error('Enter the code from the email'); await verifyCode(code); },
+  task: saveTask,
+  partner: savePartner,
+  plog: async f => {
+    const body = f.body.value.trim(); if (!body) throw new Error('Write what happened');
+    const p = await rpc('hq_partner_log', { p_id: Number(f.dataset.id), p_kind: f.kind.value, p_body: body });
+    toast('Logged'); const s = topSheet('partner'); if (s) await refreshPartnerSheet(s, p);
+    if (S.partners) loadPartners().then(() => { if (S.tab === 'pipeline') renderPipeline(); }).catch(() => {});
+  },
+  tnote: async f => { const note = f.note.value.trim(); if (!note) throw new Error('Write a note first'); await ticketSet(f.dataset.id, { p_note: note }, 'Note saved'); },
+  group: saveGroup,
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b || b.tagName === 'SELECT' || b.tagName === 'INPUT') return;
+  const fn = ACTIONS[b.dataset.act]; if (!fn) return;
+  e.preventDefault(); fn(b.dataset, b, e);
+});
+document.addEventListener('submit', e => {
+  const f = e.target; const fn = SUBMITS[f.dataset.form]; if (!fn) return;
+  e.preventDefault(); run(f.querySelector('[type=submit]'), () => fn(f));
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.act === 'showDone') { S.showDone = t.checked; run(null, async () => { await loadTasks(); renderTasks(); }); }
+  if (t.dataset.act === 'pkind') { S.pkind = t.value; renderPipeline(); }
+  if (t.dataset.act === 'pstage') run(null, async () => {
+    const p = await rpc('hq_partner_save', { p: { id: t.dataset.id, stage: t.value } });
+    toast(`Moved to ${label(t.value)}`);
+    const s = topSheet('partner'); if (s) await refreshPartnerSheet(s, p);
+    await loadPartners(); if (S.tab === 'pipeline') renderPipeline(); refreshSoon();
+  });
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset.act === 'pq') {
+    S.pq = e.target.value; const pos = e.target.selectionStart; renderPipeline();
+    const el = document.querySelector('[data-act=pq]'); el.focus(); try { el.setSelectionRange(pos, pos); } catch {}
+  }
+});
+
+// ------------------------------------------------------------------ boot
+(async function boot() {
+  if (!window.supabase?.createClient) { $('boot').textContent = 'Couldn’t load the sign-in library. Check your connection (or a content blocker) and reload.'; return; }
+  db = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'powhour.hq.auth' } });
+  db.auth.onAuthStateChange((event) => { if (event === 'SIGNED_OUT' && $('signin').hidden) showSignin(); });
+  try {
+    const { data } = await db.auth.getSession();
+    if (data?.session) await enter(data.session); else showSignin();
+  } catch (e) { showSignin(); fail(e); }
+})();
+</script>
+</body>
+</html>
