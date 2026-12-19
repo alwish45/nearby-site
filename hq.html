@@ -842,6 +842,7 @@ function groupCard(g) {
       <div class="row" style="margin-top:4px"><span class="badge ${LISTING[g.listing] ?? ''}">${esc(label(g.listing || '?'))}</span>${g.source && g.source !== 'organizer' && g.source !== g.listing ? `<span class="badge">${esc(g.source)}</span>` : ''}
         ${g.unclaimed ? '<span class="badge blue">unclaimed</span>' : ''}${g.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${g.reported_hidden_at ? '<span class="badge red">hidden by reports</span>' : ''}</div>
     ${g.about ? `<p class="small pre" style="margin:6px 0">${esc(String(g.about).slice(0, 400))}${String(g.about).length > 400 ? '…' : ''}</p>` : ''}
+    ${g.review_note ? `<p class="tiny pre" style="margin:4px 0">📝 ${esc(String(g.review_note).slice(0, 600))} ${extLink((String(g.review_note).match(/https:\/\/[^\s)]+/) || [])[0], 'Source ↗')}</p>` : ''}
     <div class="tiny">${num(g.members)} members · ${num(g.posts)} posts · ${num(g.events)} events${g.reports ? ` · <span class="overdue">${num(g.reports)} reports</span>` : ''} · added ${esc(ago(g.created_at))}
       ${g.lat != null && g.lng != null ? ` · ${esc(Number(g.lat).toFixed(4))}, ${esc(Number(g.lng).toFixed(4))}` : ' · no location'}</div>
     ${g.next_event ? `<div class="tiny">Next: ${esc(g.next_event.title || '')} · ${esc(fmtDay(g.next_event.date))}</div>` : ''}
