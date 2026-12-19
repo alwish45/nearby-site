@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PowHour</title>
+<link rel="icon" type="image/png" href="/nearby-site/img/favicon.png">
+<script>
+// Short links. GitHub Pages serves this page for any address it doesn't have,
+// so /p/CODE, /e/CODE, /g/CODE, /d/ID and /start go on to the real pages
+// (with any #section kept). Works on powhour.com and on
+// alwish45.github.io/nearby-site alike. Only these pages, only plain codes.
+(function () {
+  var path = location.pathname, base = '/';
+  if (/^\/nearby-site(\/|$)/.test(path)) { base = '/nearby-site/'; path = path.slice('/nearby-site'.length) || '/'; }
+  var routes = [
+    [/^\/p\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'vote.html?p=' + c.toLowerCase(); }],
+    [/^\/e\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'event.html?e=' + c.toLowerCase(); }],
+    [/^\/g\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'group.html?c=' + c.toLowerCase(); }],
+    [/^\/d\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i, function (c) { return 'deal.html?d=' + c.toLowerCase(); }],
+    [/^\/(start|plan|new)\/?$/i, function () { return 'start.html' + location.search; }],
+    [/^\/groups\/?$/i, function () { return 'group.html'; }],
+  ];
+  for (var i = 0; i < routes.length; i++) {
+    var m = routes[i][0].exec(path);
+    if (m) { location.replace(base + routes[i][1](m[1]) + location.hash); window.__routed = true; return; }
+  }
+})();
+</script>
+<style>
+  body { margin:0; background:#f5f8fc; color:#0e1a2b; font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:520px; margin:0 auto; padding:40px 16px; }
+  .logo { font-weight:800; font-size:24px; letter-spacing:-0.5px; }
+  .logo span { color:#c93f2a; }
+  h1 { font-size:24px; margin:24px 0 6px; }
+  p { color:#5a687b; }
+  a.cta { display:block; text-align:center; text-decoration:none; background:#a8321f; color:#fff; font-weight:800; border-radius:14px; padding:15px; margin-top:12px; }
+  a.cta.dark { background:#0e1a2b; }
+</style>
+</head>
+<body>
+<main>
+  <div class="logo">Pow<span>Hour</span></div>
+  <h1>That page isn’t here</h1>
+  <p>The link may be cut off or mistyped. If someone sent it to you, ask them to send it again.</p>
+  <a class="cta" id="start" href="/nearby-site/start.html">Start a plan</a>
+  <a class="cta dark" id="home" href="/nearby-site/">Go to PowHour</a>
+</main>
+<script>
+// On powhour.com the pages are at the root; on GitHub Pages they're under /nearby-site/.
+if (!/^\/nearby-site(\/|$)/.test(location.pathname)) {
+  document.getElementById('start').href = '/start.html';
+  document.getElementById('home').href = '/';
+}
+</script>
+</body>
+</html>
