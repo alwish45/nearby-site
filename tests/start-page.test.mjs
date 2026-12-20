@@ -161,3 +161,16 @@ test('a refusal says why in plain words and keeps the picks', async () => {
   assert.equal(await t.page.$$eval('.pill', p => p.length), 1);
   await t.close();
 });
+
+test('?lat=&lng=&near= (from a hotel guest page) lists places near that spot; anywhere outside Utah starts downtown', async () => {
+  const t = await openStart('?lat=40.6461&lng=-111.498&near=Sample%20%3Cb%3EHotel%3C%2Fb%3E');
+  assert.deepEqual(t.calls('deals_near_v3')[0].body, { in_lat: 40.6461, in_lng: -111.498, in_radius_m: 8000 });
+  assert.equal(await t.page.textContent('.near span'), 'Near Sample <b>Hotel</b>');
+  await t.close();
+  for (const q of ['?lat=48.85&lng=2.35&near=Paris', '?lat=40.7&near=Half', '?lat=abc&lng=def']) {
+    const o = await openStart(q);
+    assert.deepEqual(o.calls('deals_near_v3')[0].body, { in_lat: 40.7608, in_lng: -111.891, in_radius_m: 8000 }, q);
+    assert.equal(await o.page.textContent('.near span'), 'Near downtown Salt Lake');
+    await o.close();
+  }
+});

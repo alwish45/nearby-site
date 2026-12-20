@@ -14,6 +14,10 @@
 // script runs, so the pages work unchanged. Anything else, or any failure or
 // slow answer, serves the site as it is.
 //
+// A hotel's guest page (/v/KEY, or visit.html?h=KEY) previews as
+//   "Sample Hotel guests: tonight in Salt Lake 🌙"
+// from the site's own hotels.json (no Supabase call).
+//
 // Everything here only reads, and only what the page itself shows anyone with
 // the link: no guest names, and an event's private address never (get_event
 // leaves it out without a guest key).
@@ -22,6 +26,7 @@ const SUPABASE = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
 const CODE = /^[a-z0-9]{5,16}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const HOTEL = /^[a-z0-9][a-z0-9-]{0,39}$/; // a hotels.json key
 
 // kind: [short letter, page, query param]
 const KINDS = {
@@ -30,7 +35,9 @@ const KINDS = {
   group: ['g', 'group', 'c'],
   deal: ['d', 'deal', 'd'],
   newsletter: ['n', 'newsletter', 'n'],
+  hotel: ['v', 'visit', 'h'],
 };
+const VALID = { deal: UUID, hotel: HOTEL };
 
 // Which shared thing a request is for, or null.
 //   { kind, code, page: 'vote', short: true }
@@ -38,7 +45,7 @@ export function routeOf(url) {
   const u = new URL(url);
   const path = u.pathname.replace(/\/+$/, '');
   for (const [kind, [letter, page, param]] of Object.entries(KINDS)) {
-    const valid = v => (kind === 'deal' ? UUID : CODE).test(v);
+    const valid = v => (VALID[kind] || CODE).test(v);
     const m = new RegExp(`^/${letter}/([^/]+)$`, 'i').exec(path);
     if (m && valid(m[1].toLowerCase())) return { kind, code: m[1].toLowerCase(), page, short: true };
     if (path === `/${page}.html` || path === `/${page}`) {
@@ -128,7 +135,16 @@ function newsletterPreview(n) {
     image: 'img/share-newsletter.png',
   };
 }
-export const PREVIEW = { plan: planPreview, event: eventPreview, group: groupPreview, deal: dealPreview, newsletter: newsletterPreview };
+// A hotel's guest page (visit.html?h=KEY), from its hotels.json entry.
+const AREA = { downtown: 'Salt Lake', cottonwood: 'Salt Lake', parkcity: 'Park City', ogden: 'Ogden', provo: 'Provo' };
+function hotelPreview(h) {
+  return {
+    title: `${clip(h.name || 'Hotel', 60)} guests: tonight in ${AREA[h.area] || 'Salt Lake'} 🌙`,
+    description: 'What’s on tonight near the hotel, happy hours you can walk to, events this week, ski tips and local know-how. Free, no app needed.',
+    image: 'img/share-visit.png',
+  };
+}
+export const PREVIEW = { plan: planPreview, event: eventPreview, group: groupPreview, deal: dealPreview, newsletter: newsletterPreview, hotel: hotelPreview };
 
 // ------------------------------------------------------------ the page
 const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -154,13 +170,18 @@ export function swapAddress(html, fullPath) {
 }
 
 // The public summary, as the page itself would read it. null when there's none.
-async function load(kind, code) {
+async function load(kind, code, env, url) {
   const opts = { headers: { apikey: KEY }, signal: AbortSignal.timeout(1500), cf: { cacheTtl: 60, cacheEverything: true } };
   const rpc = async (fn, params) => {
     const r = await fetch(`${SUPABASE}/rest/v1/rpc/${fn}?${new URLSearchParams(params)}`, opts);
     return r.ok ? r.json() : null;
   };
   switch (kind) {
+    case 'hotel': {
+      const r = await asset(env, new URL('/hotels.json', url));
+      const list = r.ok ? (await r.json()).hotels : null;
+      return (Array.isArray(list) ? list : []).find(h => h && String(h.key).toLowerCase() === code) || null;
+    }
     case 'plan': return rpc('get_poll', { p_code: code });
     case 'event': return rpc('get_event', { p_code: code });
     case 'group': return rpc('get_group', { p_code: code });
@@ -193,7 +214,7 @@ export async function onRequest({ request, env, next }) {
   if (!pageRes.ok) return next();
   let html = await pageRes.text();
   try {
-    const data = await load(route.kind, route.code);
+    const data = await load(route.kind, route.code, env, url);
     if (data) {
       const p = PREVIEW[route.kind](data);
       const image = /^https:\/\//.test(p.image) ? p.image : `${url.origin}/${p.image}`;

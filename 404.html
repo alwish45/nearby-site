@@ -14,7 +14,7 @@
 <link rel="icon" type="image/png" href="/nearby-site/img/favicon.png">
 <script>
 // Short links. GitHub Pages serves this page for any address it doesn't have,
-// so /p/CODE, /e/CODE, /g/CODE, /n/CODE, /d/ID and /start go on to the real pages
+// so /p/CODE, /e/CODE, /g/CODE, /n/CODE, /d/ID, /v/HOTEL, /start and /visit go on to the real pages
 // (with any #section kept). Works on powhour.com and on
 // alwish45.github.io/nearby-site alike. Only these pages, only plain codes.
 (function () {
@@ -30,6 +30,9 @@
     [/^\/groups\/?$/i, function () { return 'group.html'; }],
     [/^\/newsletters\/?$/i, function () { return 'newsletter.html'; }],
     [/^\/guide\/?$/i, function () { return 'guide.html'; }],
+    [/^\/v\/([a-z0-9][a-z0-9-]{0,39})\/?$/i, function (c) { return 'visit.html?h=' + c.toLowerCase(); }],
+    [/^\/visit\/?$/i, function () { return 'visit.html' + location.search; }],
+    [/^\/hotels\/?$/i, function () { return 'hotels.html'; }],
   ];
   for (var i = 0; i < routes.length; i++) {
     var m = routes[i][0].exec(path);

@@ -7,7 +7,9 @@ on the plan"). With this turned on, a plan link previews as, for example:
 > Sat, Dec 26 · 7pm · Red Iguana or Pago, then Kilby Court · 4 going. Tap to
 > vote and say if you're in, no app needed.
 
-Events, groups, deals and newsletters get the same treatment. Short links
+Events, groups, deals and newsletters get the same treatment, and a hotel's
+guest page (`powhour.com/v/KEY`, HOTELS.md) previews as "NAME guests: tonight
+in Salt Lake 🌙". Short links
 (`powhour.com/p/CODE`) also start answering with HTTP 200 instead of the 404
 that GitHub Pages gives them, which can stop iMessage and Android from showing
 a preview at all.
@@ -85,6 +87,8 @@ In deal-finder-v2:
   and other pages are served directly. The free plan allows 100,000 function
   requests a day.
 - `_redirects` gives `/plan`, `/new`, `/groups` and `/newsletters` on Cloudflare.
+- Once `/v/KEY` works on powhour.com, set `USE_SHORT = true` in `card.html` so
+  new hotel QR cards use the short link (HOTELS.md).
 - Later: opening powhour.com links straight in the app (universal links) needs
   an `apple-app-site-association` file here and a new app build
   (SHORT_LINKS.md, "Later").

@@ -88,6 +88,7 @@ async function serve(url, answer) {
   const env = { ASSETS: { fetch: async u => {
     const path = new URL(u).pathname;
     if (path.endsWith('.html')) return new Response(null, { status: 308, headers: { location: path.replace(/\.html$/, '') } }); // Pages' pretty URLs
+    if (path.endsWith('.json')) return new Response(read(path.slice(1)), { status: 200 });
     return new Response(read(`${path.slice(1)}.html`), { status: 200 });
   } } };
   try {
@@ -145,4 +146,35 @@ test('the page served for a short link loads the plan in a browser', async () =>
   assert.ok(calls.some(([fn, body]) => fn === 'get_poll' && JSON.parse(body).p_code === 'k7m2x9qa4rtd'));
   assert.deepEqual(errors, []);
   await context.close();
+});
+
+test('hotel guest pages: /v/KEY and visit.html?h=KEY get a preview; bad keys don’t', () => {
+  assert.deepEqual(routeOf('https://powhour.com/v/demo'), { kind: 'hotel', code: 'demo', page: 'visit', short: true });
+  assert.deepEqual(routeOf('https://powhour.com/v/Grand-Hotel-SLC/'), { kind: 'hotel', code: 'grand-hotel-slc', page: 'visit', short: true });
+  assert.deepEqual(routeOf('https://powhour.com/visit.html?h=demo'), { kind: 'hotel', code: 'demo', page: 'visit', short: false });
+  assert.deepEqual(routeOf('https://powhour.com/visit?h=demo&x=1'), { kind: 'hotel', code: 'demo', page: 'visit', short: false });
+  for (const u of ['https://powhour.com/visit', 'https://powhour.com/visit?stay=parkcity', 'https://powhour.com/v/-bad', 'https://powhour.com/v/a%2Fb',
+    'https://powhour.com/v/' + 'x'.repeat(41), 'https://powhour.com/v/demo/extra']) assert.equal(routeOf(u), null, u);
+  assert.deepEqual(PREVIEW.hotel({ name: 'Sample Hotel', area: 'downtown' }), {
+    title: 'Sample Hotel guests: tonight in Salt Lake 🌙',
+    description: 'What’s on tonight near the hotel, happy hours you can walk to, events this week, ski tips and local know-how. Free, no app needed.',
+    image: 'img/share-visit.png',
+  });
+  assert.equal(PREVIEW.hotel({ name: 'Lodge', area: 'parkcity' }).title, 'Lodge guests: tonight in Park City 🌙');
+});
+
+test('a hotel short link is served with HTTP 200, its name in the preview from hotels.json, and no Supabase call', async () => {
+  const r = await serve('https://powhour.com/v/demo', new Error('should not be asked'));
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.asked, []);
+  assert.match(r.html, /<title>Sample Hotel guests: tonight in Salt Lake 🌙<\/title>/);
+  assert.match(r.html, /<meta property="og:title" content="Sample Hotel guests: tonight in Salt Lake 🌙">/);
+  assert.match(r.html, /<meta property="og:image" content="https:\/\/powhour.com\/img\/share-visit.png">/);
+  assert.match(r.html, /<meta property="og:url" content="https:\/\/powhour.com\/v\/demo">/);
+  assert.match(r.html, /history\.replaceState\(null, '', "\/visit\.html\?h=demo"/);
+  // An unknown hotel: the page with its generic preview, still at the full address.
+  const u = await serve('https://powhour.com/v/no-such-hotel', null);
+  assert.equal(u.status, 200);
+  assert.match(u.html, /og:title" content="Your Salt Lake companion"/);
+  assert.match(u.html, /replaceState\(null, '', "\/visit\.html\?h=no-such-hotel"/);
 });

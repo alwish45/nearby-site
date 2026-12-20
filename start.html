@@ -141,9 +141,17 @@ const CATERING = /thanksgiving|catering|caterer|holiday (dinner|meal|feast|buffe
 const params = new URLSearchParams(location.search);
 const startDay = (() => { const d = params.get('day') || ''; return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= TODAY && d <= addDays(TODAY, 60) ? d : TODAY; })();
 const startKind = KINDS.some(k => k[0] === params.get('for')) ? params.get('for') : 'place';
+// Near a given spot instead of downtown: visit.html's "Plan with your group" sends
+// ?lat=40.76&lng=-111.89&near=Sample%20Hotel. Only spots in Utah; anything else starts downtown.
+const startAt = (() => {
+  const lat = Number(params.get('lat')), lng = Number(params.get('lng'));
+  if (!params.has('lat') || !params.has('lng') || !(lat > 36.9 && lat < 42.1 && lng > -114.1 && lng < -108.9)) return DOWNTOWN;
+  const near = (params.get('near') || '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return { lat, lng, label: near || 'where you’re staying' };
+})();
 const state = {
   title: '', kind: startKind, day: startDay, time: KINDS.find(k => k[0] === startKind)[3], picked: [], q: '',
-  at: DOWNTOWN, list: null, listKey: '', loadErr: false, ownOpen: false, busy: false, err: '', done: null, shown: 12,
+  at: startAt, list: null, listKey: '', loadErr: false, ownOpen: false, busy: false, err: '', done: null, shown: 12,
 };
 // Past tonight's start, a plan for today starts on the next half hour instead.
 function fixTime() {
@@ -340,7 +348,7 @@ function locate() {
   navigator.geolocation.getCurrentPosition(pos => {
     state.at = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'you' };
     state.picked = state.picked.filter(p => p.own); state.err = ''; render(); loadPlaces();
-  }, () => { state.err = 'Couldn’t get your location, so places are near downtown Salt Lake.'; render(); }, { timeout: 10000, maximumAge: 300000 });
+  }, () => { state.err = `Couldn’t get your location, so places are near ${state.at.label}.`; render(); }, { timeout: 10000, maximumAge: 300000 });
 }
 
 async function send() {

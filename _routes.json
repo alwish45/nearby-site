@@ -6,6 +6,7 @@
     "/g/*",
     "/d/*",
     "/n/*",
+    "/v/*",
     "/vote",
     "/vote.html",
     "/event",
@@ -15,7 +16,9 @@
     "/deal",
     "/deal.html",
     "/newsletter",
-    "/newsletter.html"
+    "/newsletter.html",
+    "/visit",
+    "/visit.html"
   ],
   "exclude": []
 }

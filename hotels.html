@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For hotels: a free local companion for your guests · PowHour</title>
+<meta name="description" content="Put a QR card in your rooms and at the front desk. Guests scan for tonight’s events, happy hours they can walk to, ski tips and local know-how. Free for hotels and guests, no app needed.">
+<meta property="og:title" content="A free local companion for your hotel’s guests">
+<meta property="og:description" content="One scan answers “what’s good tonight?”: events, happy hours nearby, ski tips and local know-how. Free, no app needed.">
+<meta property="og:url" content="https://alwish45.github.io/nearby-site/hotels.html">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-visit.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --line:#e2e9f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:36px 20px 64px; }
+  .logo { font-weight:800; font-size:28px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--accent); }
+  h1 { font-size:36px; line-height:1.15; letter-spacing:-0.6px; margin:28px 0 10px; }
+  h2 { font-size:22px; margin:36px 0 12px; }
+  .lead { font-size:19px; color:#26364b; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:16px; padding:18px; }
+  .card b { display:block; font-size:18px; margin-bottom:4px; }
+  .free { background:var(--ink); color:#fff; border-radius:18px; padding:20px 22px; }
+  .free p { margin:6px 0 0; color:#ccd6e2; }
+  .free b { font-size:22px; }
+  ol li { margin-bottom:8px; }
+  .cta { display:inline-block; background:#a8321f; color:#fff; text-decoration:none; font-weight:800; padding:14px 20px; border-radius:14px; margin:8px 8px 0 0; }
+  .cta.alt { background:var(--ink); }
+  .muted { color:var(--muted); font-size:15px; }
+  a { color:var(--accent); }
+  a:focus-visible { outline:3px solid #2d6cdf; outline-offset:2px; }
+  footer { border-top:1px solid var(--line); margin-top:44px; padding-top:18px; color:var(--muted); font-size:15px; }
+  footer a { color:var(--muted); margin-right:14px; }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <h1>A free local companion for your guests</h1>
+  <p class="lead">“What’s good tonight?” Put a PowHour card in your rooms and at the front desk. One scan shows guests what’s on tonight near your hotel, happy hours they can walk to, ski tips and what locals know. No app to download, no account, nothing to buy.</p>
+  <a class="cta" id="demo-page" href="visit.html?h=demo">See a sample guest page</a>
+  <a class="cta alt" id="demo-card" href="card.html?h=demo">See a sample QR card</a>
+
+  <h2>What your guests get</h2>
+  <div class="grid">
+    <div class="card"><b>🌙 Tonight</b>What’s on now and later today near your hotel, soonest first.</div>
+    <div class="card"><b>🚶 Walk to it</b>Specials and happy hours within about a mile, with walking minutes.</div>
+    <div class="card"><b>📅 This week</b>Shows, games and markets for the days they’re in town.</div>
+    <div class="card"><b>🆓 Free things</b>Free events and things to do nearby.</div>
+    <div class="card"><b>⛷️ Pass or tickets?</b>Plain advice for their ski days, with links to the resorts and Ski Utah.</div>
+    <div class="card"><b>🚆 Getting around</b>TRAX from the airport, FrontRunner, ski buses and Park City’s free buses, from the official sources.</div>
+    <div class="card"><b>💡 Good to know</b>Utah’s liquor rules, canyon driving, altitude and winter air.</div>
+    <div class="card"><b>👥 Plan with their group</b>Pick a few places and text one link; friends vote from it, no app needed.</div>
+  </div>
+
+  <h2>What your front desk gets</h2>
+  <div class="grid">
+    <div class="card"><b>One scan answers it</b>Point guests to the card instead of reading off a list. It’s always current, because it’s built from what’s listed today.</div>
+    <div class="card"><b>Your picks first</b>The places your staff love, with a line on why, at the top of your hotel’s page.</div>
+    <div class="card"><b>Plans for guests</b>Concierges can <a href="start.html">build a plan</a> (pick a time and a few places) and text the link to a guest or their group.</div>
+    <div class="card"><b>Cards you print</b>A 4×6 card for rooms and a folded table tent for the desk. Print as many as you like.</div>
+  </div>
+
+  <h2>Free, with no catch</h2>
+  <div class="free">
+    <b>Free for your hotel and your guests.</b>
+    <p>No fees, no ads, no sponsored spots: lists are by time and distance, and no one pays to be on top. Guests don’t sign up or sign in. We only list a hotel that asks us to.</p>
+  </div>
+
+  <h2>Get set up</h2>
+  <ol>
+    <li>Email <a id="email" href="mailto:support@powhour.com?subject=Guest%20companion%20for%20our%20hotel&amp;body=Hotel%20name%3A%0AAddress%3A%0AFront%20desk%20phone%20(optional)%3A%0AA%20one-line%20welcome%20for%20guests%3A%0AUp%20to%205%20places%20your%20staff%20love%2C%20with%20a%20line%20on%20why%3A%0A">support@powhour.com</a> with your hotel’s name and address, a one-line welcome, and up to 5 places your staff send guests to (a front desk phone number is optional).</li>
+    <li>We set up your hotel’s page and send you its link and a printable card.</li>
+    <li>Print the cards, scan one with your phone to check it, and set them out. Want to change your picks? Just email us.</li>
+  </ol>
+  <p class="muted">Run a bar, restaurant or venue near a hotel? <a href="for-business.html">Claim your business free</a> so your happy hours and events show up for guests.</p>
+
+  <footer>
+    <div><strong>PowHour</strong> · Salt Lake City, Utah · <a href="mailto:support@powhour.com">support@powhour.com</a></div>
+    <div style="margin-top:8px">
+      <a href="index.html">Home</a>
+      <a href="for-business.html">For businesses</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="support.html">Support</a>
+    </div>
+  </footer>
+</main>
+</body>
+</html>

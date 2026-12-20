@@ -1,8 +1,10 @@
 // Makes the link-preview pictures (img/share-*.png, 1200x630): one per kind
-// of link, so a plan, an event, a group, a deal and a newsletter each look
-// different in a text thread. Run from the repo root after changing them:
+// of link, so a plan, an event, a group, a deal, a newsletter and a hotel
+// guest page each look different in a text thread. Run from the repo root
+// after changing them:
 //
-//   node scripts/share-images.mjs
+//   node scripts/share-images.mjs          (all of them)
+//   node scripts/share-images.mjs visit    (just img/share-visit.png)
 //
 // Needs Playwright with Chromium (as the tests do). No emoji: phones' preview
 // crawlers don't care, but the build machine may have no emoji font. Names,
@@ -47,6 +49,13 @@ const KINDS = {
     card: `${bar(240, 32, '#c7d2de')}
       <div class="line">${clock}${bar(190)}</div><div class="line">${pin}${bar(220)}</div>
       <div class="btns"><span class="b main" style="flex:1">Plan a night here</span></div>`,
+  },
+  visit: {
+    head: 'Tonight in<br>Salt Lake', sub: 'Events, happy hours you can walk to, ski tips and local know-how.',
+    card: `<div class="label">TONIGHT NEAR YOU</div>
+      <div class="line">${clock}${bar(210)}</div><div class="line">${clock}${bar(170)}</div>
+      <div class="line">${pin}${bar(130)}<span class="m" style="margin:0 0 0 auto">5 min walk</span></div>
+      <div class="btns"><span class="b main" style="flex:1">Plan with your group</span></div>`,
   },
   newsletter: {
     head: 'A local<br>newsletter', sub: 'Read the latest issue right here, free.',
@@ -95,7 +104,9 @@ const page = k => `<!doctype html><html><head><meta charset="utf-8"><style>
 
 const browser = await chromium.launch();
 const p = await browser.newPage({ viewport: { width: 1200, height: 630 } });
-for (const k of Object.keys(KINDS)) {
+// node scripts/share-images.mjs visit  makes just that one (the others stay byte-for-byte as they are).
+const only = process.argv.slice(2);
+for (const k of Object.keys(KINDS).filter(k => !only.length || only.includes(k))) {
   await p.setContent(page(k));
   await p.evaluate(() => document.fonts.ready);
   await p.screenshot({ path: resolve(root, `img/share-${k}.png`) });
