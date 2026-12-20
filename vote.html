@@ -459,7 +459,7 @@ function render() {
     ${parted ? nightHtml(final ? final.parts : partWin, people, !!final, pastDay) : ''}
     ${isOrg() && !final && !poll.closed && poll.options.length ? `<div class="lockbox"><button class="lockbtn" id="lockin">🔒 Lock it in</button><div class="who" style="margin:6px 0 0">When the group has decided: makes it the final plan (the winning place at each time, and the day and times most can make), stops the voting and tells everyone.</div></div>` : ''}
     ${isPotluckPoll() ? bringHtml(fullyClosed) : ''}
-    ${hasShow() ? showPlanHtml(fullyClosed) : ''}
+    ${poll.options.length ? showPlanHtml(fullyClosed) : ''}
     ${parted && rsvpShown ? rsvpHtml(final, fullyClosed) : ''}
     ${canSuggest() ? `<button class="edittoggle ${suggestOn() ? 'on' : ''}" id="changeplan" aria-expanded="${suggestOn()}"><b>${suggestOn() ? '✓ Done suggesting' : '✏️ Suggest a change'}</b><span>${suggestOn() ? 'Suggest another place, time or day below' : 'A new time, day or place'}</span></button>` : ''}
     ${stepsHtml(sections, mine, final, invite, parted, rsvpShown)}
@@ -2441,7 +2441,7 @@ let rides = null, ridesOff = false, fests = {}, festOpen = null, festDay = 0, se
 const setKey = x => [x.date || '', x.stage || '', x.start || '', String(x.name || '').toLowerCase()].join('|');
 const nightM = t => { const [h, m] = String(t).split(':').map(Number); const x = h * 60 + (m || 0); return x < 300 ? x + 1440 : x; };
 async function loadShowPlan() {
-  if (!code || !hasShow() || ridesOff) return;
+  if (!code || !(poll && poll.options.length) || ridesOff) return;
   try { rides = await rpc('get_poll_rides', { p_code: code, p_voter_key: me }); }
   catch (e) { if (/could not find the function/i.test(e.message || '')) { ridesOff = true; if (!typingIn() && !saving) render(); return; } }
   for (const o of poll.options.filter(isTicketed)) {
@@ -2462,7 +2462,7 @@ function showPlanHtml(fullyClosed) {
     need.length ? `${need.map(r => r.mine ? 'You' : r.name).join(', ')} need${need.length === 1 ? 's' : ''} a ride` : '', short ? `${short} more seat${short === 1 ? '' : 's'} needed` : ''].filter(Boolean).join(' · ');
   const festHtml = poll.options.filter(o => fests[o.deal_id]).map(o => festHtmlFor(o, fests[o.deal_id], fullyClosed)).join('');
   return `${festHtml}<div class="down" id="step-rides"><h2>🚗 Getting there</h2>
-    <div class="m">${rides == null ? 'Loading…' : esc(line)}</div>
+    <div class="m">${rides == null ? 'Loading…' : esc(line)}</div>${rides && !rides.length && !fullyClosed ? '<div class="who" style="margin:4px 0 0">Driving and have room, or need a lift? Say so here, then sort out pickups in your group text.</div>' : ''}
     ${fullyClosed || rides == null ? '' : `<div class="chips" style="padding-top:6px">
       <button class="chip ${mine && mine.role === 'drive' ? 'on' : ''}" data-ride="drive" aria-pressed="${!!(mine && mine.role === 'drive')}">${mine && mine.role === 'drive' ? '✓ I can drive' : 'I can drive'}</button>
       <button class="chip ${mine && mine.role === 'need' ? 'on' : ''}" data-ride="need" aria-pressed="${!!(mine && mine.role === 'need')}">${mine && mine.role === 'need' ? '✓ I need a ride' : 'I need a ride'}</button></div>
@@ -2502,7 +2502,7 @@ async function setRide(role, seats) {
   if (role && !(await askNameFirst())) return;
   return once(async () => {
     try { rides = await rpc('set_poll_ride', { p_code: code, p_voter_key: me, p_name: myName(), p_role: role, p_seats: seats }); render(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : /full/.test(e.message) ? 'This plan is full.' : 'Couldn’t save that. Try again.'); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : /full/.test(e.message) ? 'This plan is full.' : /coming first/.test(e.message) ? 'Vote or say you’re in first, so everyone knows who you are.' : 'Couldn’t save that. Try again.'); }
   });
 }
 async function toggleSet(dealId, key) {
@@ -2619,6 +2619,20 @@ function askPick(title, msg, rows, okLabel) {
     document.body.appendChild(box);
   });
 }
+// Other ways there (as lib/directions.js getThereLinks in the app): transit
+// (UTA TRAX, FrontRunner, buses), walk, bike, Uber, Lyft; and a ride home
+// from the last stop at night. Uber's and Lyft's links open their app.
+const isEvening = t => { const h = Number(String(t || '').slice(0, 2)); return !!t && Number.isFinite(h) && (h >= 17 || h < 4); };
+function waysHtml(o, home = false) {
+  const lat = Number(o.lat), lng = Number(o.lng);
+  if (!lat || !lng || !Number.isFinite(lat) || !Number.isFinite(lng)) return '';
+  const e = encodeURIComponent, end = home ? 'pickup' : 'dropoff', lend = home ? 'pickup' : 'destination', name = o.business || o.title || '';
+  const g = m => `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${m}`;
+  const uber = `https://m.uber.com/ul/?action=setPickup${home ? '' : '&pickup=my_location'}&${e(end + '[latitude]')}=${lat}&${e(end + '[longitude]')}=${lng}${name ? `&${e(end + '[nickname]')}=${e(name)}` : ''}`;
+  const lyft = `https://lyft.com/ride?id=lyft&${e(lend + '[latitude]')}=${lat}&${e(lend + '[longitude]')}=${lng}`;
+  const links = (home ? [] : [['🚆 Transit', g('transit')], ['🚶 Walk', g('walking')], ['🚲 Bike', g('bicycling')]]).concat([['🚘 Uber', uber], ['🚘 Lyft', lyft]]);
+  return `<div class="who" style="margin:8px 0 4px">${home ? 'Ride home' : 'Other ways there'}</div><div class="chips" style="padding-top:0">${links.map(([t, u]) => `<a class="chip" href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`).join('')}</div>`;
+}
 function finalHtml(f) {
   const picks = Array.isArray(f.parts) ? f.parts : [f.option];
   const when = [f.day ? day(f.day) : poll.plan_day ? day(poll.plan_day) : '', f.time ? t12(f.time) : ''].filter(Boolean).join(' · ');
@@ -2626,7 +2640,7 @@ function finalHtml(f) {
     const o = poll.options[i] || {}, p = Array.isArray(f.parts) ? poll.parts[k] : null;
     return `<div class="stop"><div class="t">${p ? `${p.time ? esc(t12(p.time)) + ' · ' : ''}${esc(stopLabel(p, o))}` : esc(placeName(o))}</div>
       ${o.title && o.business ? `<div class="m">${o.own ? '📍 ' + esc(o.business) : esc(o.title)}${o.price_info ? ' · ' + esc(o.price_info) : ''}</div>` : ''}
-      ${o.own ? (ownMap(o) ? `<a href="${ownMap(o)}" target="_blank" rel="noopener">Directions ›</a>` : '') : o.lat ? `<a href="${gmaps(o)}" target="_blank" rel="noopener">Directions ›</a>` : ''}${ticketsHtml(o)}</div>`;
+      ${o.own ? (ownMap(o) ? `<a href="${ownMap(o)}" target="_blank" rel="noopener">Directions ›</a>` : '') : o.lat ? `<a href="${gmaps(o)}" target="_blank" rel="noopener">Directions ›</a>` : ''}${k === 0 ? waysHtml(o) : ''}${k === picks.length - 1 && isEvening((p && p.time) || f.time || o.start_time) ? waysHtml(o, true) : ''}${ticketsHtml(o)}</div>`;
   }).join('');
   const fday = f.day || poll.plan_day;
   return `<div class="final"><h2>✅ It’s set${when ? ' · ' + esc(when) : ''}</h2>${multiDay() ? [...new Set(poll.parts.map(partDay))].sort().filter(d => d >= isoDay(utahNow())).map(d => weatherHtml(d, false, wday(d))).join('') : fday && fday >= isoDay(utahNow()) ? weatherHtml(fday) : ''}${stops}

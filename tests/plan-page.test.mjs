@@ -114,6 +114,17 @@ describe('page loads', () => {
     });
   });
 
+  test('a set plan: other ways to the first stop and a ride home from the last at night', async () => {
+    await withPlan(dinnerDrinks({ final: { parts: [1, 2], day: FRI } }), async t => {
+      const links = await t.page.locator('.final a.chip').evaluateAll(as => as.map(a => [a.textContent, a.href]));
+      assert.deepEqual(links.map(l => l[0]), ['🚆 Transit', '🚶 Walk', '🚲 Bike', '🚘 Uber', '🚘 Lyft', '🚘 Uber', '🚘 Lyft']);
+      assert.match(links[0][1], /travelmode=transit/);
+      assert.match(links[3][1], /^https:\/\/m\.uber\.com\/ul\/\?action=setPickup&pickup=my_location&dropoff%5Blatitude%5D=/);
+      assert.match(links[5][1], /pickup%5Blatitude%5D=/);
+      assert.match(await t.text('.final'), /Ride home/);
+    });
+  });
+
   test('a vote closed today: says so, no adding (notes stay open for a day)', async () => {
     const poll = makePoll({ closed: true, closes_at: '2026-11-26T06:00:00Z', options: [opt(), opt()] });
     await withPlan(poll, async t => {
@@ -144,7 +155,7 @@ describe('page loads', () => {
       await t.page.waitForTimeout(200);
       const hosts = new Set(t.state.blocked.map(u => new URL(u).hostname));
       assert.ok([...hosts].every(h => h === 'api.weather.gov'), [...hosts].join());
-      assert.deepEqual(t.state.calls.map(c => c.fn), ['get_poll', 'deals']);
+      assert.deepEqual(t.state.calls.map(c => c.fn), ['get_poll', 'deals', 'get_poll_rides']); // carpools in every plan
       assert.deepEqual(t.calls('get_poll')[0], { p_code: CODE, p_voter_key: VOTER });
     });
   });
