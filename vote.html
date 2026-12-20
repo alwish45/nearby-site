@@ -1019,7 +1019,7 @@ async function toggleTime(i) {
   return once(async () => {
     const n = myName(); if (n) nameAsk = false;
     try { poll = await rpc('toggle_time', { p_code: code, p_voter_key: me, p_index: i, p_name: n }); render(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /plan is set/.test(e.message) ? 'The plan is set, so the day can’t change now.' : /full/.test(e.message) ? 'This plan is full (100 people). Ask the organizer.' : "Couldn't save that. Try again."); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /plan is set/.test(e.message) ? 'The plan is set, so the day can’t change now.' : /full/.test(e.message) ? 'This plan is full (300 people). Ask the organizer.' : "Couldn't save that. Try again."); }
   });
 }
 function addTime() {
@@ -1896,7 +1896,7 @@ async function vote(i) {
     catch (e) { if (!/could not find the function/i.test(e.message)) throw e; poll = await rpc('cast_vote', args); }
     render();
   }
-  catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (100 people). Ask the organizer.' : "Couldn't save your vote. Try again."); }
+  catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (300 people). Ask the organizer.' : "Couldn't save your vote. Try again."); }
   finally { saving = false; lastWrite = Date.now(); }
 }
 
@@ -1904,7 +1904,7 @@ function setDown(on) { return once(() => setDownNow(on)); }
 async function setDownNow(on) {
   const was = !!poll.i_am_down;
   try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: on, p_name: myName() }); render(); if (on && !was) cheerIn(); }
-  catch (e) { alert(/full/.test(e.message) ? 'This plan is full (100 people). Ask the organizer.' : "Couldn't save that. Try again."); }
+  catch (e) { alert(/full/.test(e.message) ? 'This plan is full (300 people). Ask the organizer.' : "Couldn't save that. Try again."); }
 }
 
 // The date a plan is "today" for: until 4am it's still last night.
@@ -1934,7 +1934,7 @@ async function setRsvp(st) {
     const next = cur === st ? null : st;
     if (nameAsk && myName()) nameAsk = false;
     try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); if (next === 'in' && cur !== 'in') cheerIn(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (100 people). Ask the organizer.' : "Couldn't save that. Try again."); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (300 people). Ask the organizer.' : "Couldn't save that. Try again."); }
   });
 }
 // Potlucks: "Who's bringing what" (scripts/add_potluck.sql in the app repo).
