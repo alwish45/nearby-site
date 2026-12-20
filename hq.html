@@ -207,7 +207,7 @@
 const SB_URL = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
 const SB_KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
 const TZ = 'America/Denver';
-const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups & casting'], ['automations', 'Automations']];
+const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups & community'], ['automations', 'Automations']];
 const AREAS = ['general', 'bizdev', 'support', 'ops', 'product', 'groups', 'content'];
 const STAGES = [['idea', 'Idea'], ['contacted', 'Contacted'], ['talking', 'Talking'], ['pilot', 'Pilot'], ['live', 'Live'], ['paused', 'Paused'], ['no', 'No']];
 const PKINDS = { hotel: '🏨', college: '🎓', school: '🏫', government: '🏛️', tourism: '🗺️', employer: '💼', venue: '🎤', shop: '🛍️', realtor: '🏡', group: '👥', media: '📰', other: '✨' };
@@ -252,7 +252,7 @@ const EDGE_FUNCTIONS = [
 ];
 
 const S = { email: '', tab: 'overview', ov: null, tasks: null, auto: [], showDone: false, area: 'all', partners: null, pkind: 'all', pq: '',
-  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue' };
+  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue', flyers: null, ffilter: 'pending', teams: null, tmfilter: 'reported', letters: null, nlfilter: 'queue', sources: null, lsfilter: 'queue' };
 const $ = id => document.getElementById(id);
 let db = null;
 
@@ -450,8 +450,14 @@ const loadTickets = async () => { S.tickets = (await rpc('hq_tickets', { p_filte
 async function loadGroups() {
   const [g, k, c] = await Promise.all([rpc('hq_groups', { p_filter: S.gfilter }), S.kinds ? null : rpc('group_kinds').catch(() => null),
     rpc('hq_casting', { p_filter: S.cfilter }).catch(() => null)]);
+  const [fl, tm, nl] = await Promise.all([rpc('hq_flyers', { p_filter: S.ffilter }).catch(() => null), rpc('hq_team_calls', { p_filter: S.tmfilter }).catch(() => null),
+    rpc('hq_newsletters', { p_filter: S.nlfilter }).catch(() => null)]);
+  S.letters = Array.isArray(nl) ? nl : [];
+  S.sources = await rpc('hq_local_sources', { p_filter: S.lsfilter }).catch(() => null);
   S.groups = g || { groups: [], claims: [], totals: {} };
   S.casting = Array.isArray(c) ? c : [];
+  S.flyers = Array.isArray(fl) ? fl : [];
+  S.teams = Array.isArray(tm) ? tm : [];
   if (!S.kinds) S.kinds = Array.isArray(k) && k.length ? k : GROUP_KINDS_FALLBACK;
 }
 // After a change: quietly refresh the counts and the task list behind it.
@@ -832,7 +838,158 @@ function renderGroups() {
           <button class="btn sm" data-act="gclaim" data-id="${esc(c.id)}" data-ok="1">Approve</button><button class="ghost sm danger" data-act="gclaim" data-id="${esc(c.id)}" data-ok="0">Reject</button></div></div>`).join('')}</div>` : ''}
     <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.gfilter === k ? ' on' : ''}" data-act="gfilter" data-f="${k}">${t}</button>`).join('')}</div>
     ${list.length ? list.map(groupCard).join('') : `<div class="card empty"><b>${S.gfilter === 'queue' ? 'The queue is empty' : 'No groups here'}</b>${S.gfilter === 'queue' ? 'New listing requests, suggestions and reported groups show up here.' : 'Seed the directory with “Add an existing group”.'}</div>`}
+    ${flyerSection()}
+    ${teamSection()}
+    ${letterSection()}
+    ${sourceSection()}
     ${castingSection()}`;
+}
+
+// Flyers sent from the website (flyer.html; scripts/add_flyers.sql in deal-finder-v2):
+// read the photo, fill in the event, and publish it; or reject it, which also
+// takes the photo down.
+const FSTATUS = { pending: 'amber', published: 'green', rejected: 'red' };
+const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+function flyerSection() {
+  const list = Array.isArray(S.flyers) ? S.flyers : [];
+  const filters = [['pending', 'Waiting'], ['published', 'Published'], ['rejected', 'Rejected'], ['all', 'All']];
+  return `<h2 style="margin-top:28px">📸 Flyers</h2>
+    <p class="small">Read the flyer and fill in what it says. Only publish what the flyer shows: leave out anything you’d be guessing. Reject photos of people, ads, and anything that isn’t an event.</p>
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.ffilter === k ? ' on' : ''}" data-act="ffilter" data-f="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(flyerCard).join('') : `<div class="card empty"><b>${S.ffilter === 'pending' ? 'No flyers waiting' : 'None here'}</b>Flyers people send from the website show up here.</div>`}`;
+}
+function flyerCard(f) {
+  const code = esc(f.code);
+  const img = safeUrl(f.url);
+  const meta = [f.group ? `👥 ${f.group.name}${f.group.area ? ` (${f.group.area})` : ''}` : null, `sent ${ago(f.created_at)}`, f.from_phone_today > 2 ? `${f.from_phone_today} from this phone today` : null].filter(Boolean);
+  const form = f.status !== 'pending' ? '' : `<form data-form="flyer" data-code="${code}" style="margin-top:8px">
+      <div class="grid2"><div><label class="f">Title</label><input name="title" required maxlength="120"></div>
+        <div><label class="f">Venue</label><input name="venue" required maxlength="120" placeholder="As it’s known on the map"></div>
+        <div><label class="f">Date (first one if weekly)</label><input name="date" type="date" required></div>
+        <div><label class="f">Last date (optional)</label><input name="until" type="date"></div>
+        <div><label class="f">Starts</label><input name="start" type="time"></div>
+        <div><label class="f">Ends</label><input name="end" type="time"></div></div>
+      <label class="f">Weekly on (leave empty for a one-off)</label>
+      <div class="chips">${DAYS.map((d, i) => `<label class="chip"><input type="checkbox" name="day" value="${i}"> ${d}</label>`).join('')}</div>
+      <div class="grid2"><div><label class="f">City</label><input name="city" maxlength="80" value="Salt Lake City"></div>
+        <div><label class="f">Address (optional)</label><input name="address" maxlength="160"></div>
+        <div><label class="f">Latitude (if the venue isn’t on the map)</label><input name="lat" inputmode="decimal"></div>
+        <div><label class="f">Longitude</label><input name="lng" inputmode="decimal"></div>
+        <div><label class="f">Price as printed (optional)</label><input name="price" maxlength="80" placeholder="Free"></div>
+        <div><label class="f">Link (optional)</label><input name="link" type="url" maxlength="300" placeholder="https://…"></div></div>
+      <label class="f">Description (optional)</label><textarea name="description" maxlength="1000"></textarea>
+      <label class="f">Tags (optional, comma separated)</label><input name="tags" maxlength="200" placeholder="hobby:games">
+      <div class="acts"><button class="btn sm" type="submit">Publish as an event</button>
+        <input id="fnote-${code}" placeholder="Reason, if rejecting (optional)" maxlength="300" style="flex:1 1 160px">
+        <button class="ghost sm danger" type="button" data-act="freject" data-code="${code}" data-path="${esc(f.path)}">Reject</button></div></form>`;
+  return `<div class="card">
+    ${img ? `<a href="${esc(img)}" target="_blank" rel="noopener noreferrer"><img src="${esc(img)}" alt="Flyer" loading="lazy" style="width:100%;max-height:520px;object-fit:contain;background:#f1f4f8;border-radius:10px"></a>` : ''}
+    <div class="row" style="margin-top:6px"><span class="badge ${FSTATUS[f.status] ?? ''}">${esc(label(f.status || '?'))}</span></div>
+    <div class="tiny">${esc(meta.join(' · '))}</div>
+    ${f.note ? `<p class="small pre" style="margin:6px 0">“${esc(String(f.note).slice(0, 600))}”</p>` : ''}
+    ${f.contact ? `<div class="small">Contact: ${esc(f.contact)}</div>` : ''}
+    ${f.event ? `<div class="small">Event: ${extLink(f.event, 'link ↗')}</div>` : ''}
+    ${f.review_note ? `<p class="tiny pre" style="margin:4px 0">📝 ${esc(String(f.review_note).slice(0, 300))}</p>` : ''}
+    ${form}</div>`;
+}
+async function publishFlyer(f) {
+  const v = formData(f);
+  const days = Array.from(f.querySelectorAll('input[name=day]:checked')).map(x => Number(x.value));
+  if ((v.lat === '') !== (v.lng === '')) throw new Error('Give both latitude and longitude, or neither');
+  if (v.link && !safeUrl(v.link)) throw new Error('The link should start with https://');
+  const ev = { title: v.title, venue: v.venue, date: v.date, until: v.until || null, days: days.length ? days : null, start: v.start || null, end: v.end || null,
+    city: v.city || null, address: v.address || null, lat: v.lat === '' ? null : Number(v.lat), lng: v.lng === '' ? null : Number(v.lng),
+    price: v.price || null, link: v.link || null, description: v.description || null,
+    tags: v.tags ? v.tags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean) : null };
+  const r = await rpc('hq_flyer_publish', { p_code: f.dataset.code, p_event: ev });
+  if (r && r.ok === false) throw new Error(r.why || 'Couldn’t publish it');
+  toast('Published'); await loadGroups(); renderGroups(); refreshSoon();
+}
+
+// Team up posts (scripts/add_teamups.sql): reported ones first. Three reports
+// hide a post on their own; unhide it if the reports were wrong.
+function teamSection() {
+  const list = Array.isArray(S.teams) ? S.teams : [];
+  const filters = [['reported', 'Reported'], ['open', 'Up now'], ['all', 'All']];
+  return `<h2 style="margin-top:28px">🤝 Team up posts</h2>
+    <p class="small">Players wanted, teams, scrimmages and co-hosts posted in the app. Hide spam, scams and anything offensive.</p>
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.tmfilter === k ? ' on' : ''}" data-act="tmfilter" data-f="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(teamCard).join('') : `<div class="card empty"><b>${S.tmfilter === 'reported' ? 'Nothing reported' : 'None here'}</b>Posts people report show up here.</div>`}`;
+}
+function teamCard(c) {
+  const code = esc(c.code);
+  const btn = (action, text, cls = 'ghost sm') => `<button class="${cls}" data-act="tmreview" data-code="${code}" data-action="${action}">${text}</button>`;
+  const hidden = c.hidden_at || c.reported_hidden_at;
+  return `<div class="card"><b>${esc(c.title)}</b>
+      <div class="small">${esc([label(c.activity || ''), label(c.kind || ''), c.area, c.when, c.level && c.level !== 'any' ? c.level : null].filter(Boolean).join(' · '))}</div>
+      <div class="row" style="margin-top:4px">${c.open ? '<span class="badge green">up</span>' : ''}${c.closed_at ? '<span class="badge">closed</span>' : ''}
+        ${c.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${c.reported_hidden_at ? '<span class="badge red">hidden by reports</span>' : ''}</div>
+    ${c.details ? `<p class="small pre" style="margin:6px 0">${esc(String(c.details).slice(0, 600))}</p>` : ''}
+    <div class="tiny">${esc(c.group?.name ? `👥 ${c.group.name}` : `by ${c.by || 'someone'}`)} · posted ${esc(ago(c.posted))} · ${num(c.replies)} replies${c.reports ? ` · <span class="overdue">${num(c.reports)} reports${Array.isArray(c.reasons) && c.reasons.length ? `: ${esc(c.reasons.join(', '))}` : ''}</span>` : ''}</div>
+    <div class="acts">${hidden ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}${c.open ? btn('close', 'Close') : ''}</div></div>`;
+}
+
+// Newsletters (scripts/add_newsletters.sql): public ones wait here before
+// they're listed in the directory; reported newsletters and issues come back.
+// Three reports take a newsletter off the directory, or hide an issue, on their own.
+const NLSTATUS = { listed: 'green', pending: 'amber', rejected: 'red', private: '' };
+function letterSection() {
+  const list = Array.isArray(S.letters) ? S.letters : [];
+  const filters = [['queue', 'Queue'], ['listed', 'Listed'], ['hidden', 'Hidden'], ['all', 'All']];
+  return `<h2 style="margin-top:28px">📰 Newsletters</h2>
+    <p class="small">List public newsletters that are real local groups, teams, neighborhoods or writers. Turn down ads, spam and anything that isn’t for people around Salt Lake. Hide scams and hateful or harmful posts.</p>
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.nlfilter === k ? ' on' : ''}" data-act="nlfilter" data-f="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(letterCard).join('') : `<div class="card empty"><b>${S.nlfilter === 'queue' ? 'Nothing waiting' : 'None here'}</b>Public newsletters started in the app, and reported ones, show up here.</div>`}`;
+}
+function letterCard(n) {
+  const code = esc(n.code);
+  const btn = (action, text, cls = 'ghost sm', issue = '') => `<button class="${cls}" data-act="nlreview" data-code="${code}" data-action="${action}"${issue ? ` data-issue="${esc(issue)}"` : ''}>${text}</button>`;
+  const issues = (list, reported) => (list || []).map(i => `<div style="border-top:1px solid #eef2f7;padding-top:6px;margin-top:6px">
+      <b class="small">${esc(i.title)}</b>${i.at ? ` <span class="tiny">${esc(ago(i.at))}</span>` : ''}
+      ${reported ? ` <span class="overdue tiny">${num(i.reports)} reports</span>${i.hidden_at ? ' <span class="badge dark">hidden</span>' : ''}` : ''}
+      <p class="small pre" style="margin:4px 0">${esc(String(i.body || '').slice(0, 400))}</p>
+      ${reported ? `<div class="acts">${i.hidden_at ? btn('unhide_issue', 'Unhide issue', 'ghost sm', i.id) : btn('hide_issue', 'Hide issue', 'ghost sm danger', i.id)}</div>` : ''}</div>`).join('');
+  return `<div class="card"><b>${esc(`${n.emoji || '📰'} ${n.name}`)}</b>
+      <div class="small">${esc([n.topic ? label(n.topic) : null, n.cadence, n.group?.name ? `👥 ${n.group.name}` : null, n.by ? `by ${n.by}` : null].filter(Boolean).join(' · '))}</div>
+      <div class="row" style="margin-top:4px"><span class="badge ${NLSTATUS[n.listing] || ''}">${esc(n.listing)}</span>
+        ${n.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${n.reported_hidden_at ? '<span class="badge red">off the directory after reports</span>' : ''}</div>
+    ${n.about ? `<p class="small pre" style="margin:6px 0">${esc(n.about)}</p>` : ''}
+    <div class="tiny">${num(n.subscribers)} subscribers · ${num(n.issues)} issues · started ${esc(ago(n.created_at))}${n.reports ? ` · <span class="overdue">${num(n.reports)} reports</span>` : ''}
+      · <a href="newsletter.html?n=${code}" target="_blank" rel="noopener">page</a></div>
+    ${n.reported_issues?.length ? `<div class="small" style="margin-top:8px"><b>Reported issues</b>${issues(n.reported_issues, true)}</div>` : ''}
+    ${n.recent?.length ? `<details style="margin-top:8px"><summary class="small">Latest issues</summary>${issues(n.recent, false)}</details>` : ''}
+    <input type="text" id="nlnote-${code}" placeholder="Note for the writer (shown to them if you turn it down)" maxlength="300" value="${esc(n.review_note || '')}" style="margin-top:8px">
+    <div class="acts">${n.listing !== 'listed' || n.reported_hidden_at ? btn('list', 'List it', 'btn sm') : ''}${n.listing === 'pending' || n.listing === 'listed' ? btn('reject', 'Don’t list') : ''}
+      ${n.hidden_at ? btn('unhide', 'Unhide') : btn('hide', 'Hide everywhere', 'ghost sm danger')}</div></div>`;
+}
+
+// The local guide (scripts/add_local_sources.sql): sources people suggest
+// wait here; the monthly link check puts sources that stopped answering
+// under Broken (off the guide until they answer again or you hide them).
+const LSTATUS = { listed: 'green', pending: 'amber', broken: 'red', rejected: '', hidden: 'dark' };
+const LS_CATS = ['news', 'food', 'arts', 'events', 'outdoors', 'weather_safety', 'civic', 'neighborhood', 'family', 'culture', 'business', 'sports', 'podcast', 'radio_tv', 'newsletter', 'student'];
+const LS_AREAS = ['Salt Lake', 'Park City', 'Ogden', 'Davis', 'Utah County', 'Tooele', 'Heber', 'Statewide'];
+function sourceSection() {
+  const list = Array.isArray(S.sources) ? S.sources : [];
+  const filters = [['queue', 'Suggested'], ['broken', 'Broken'], ['listed', 'Listed'], ['all', 'All']];
+  return `<h2 style="margin-top:28px">🧭 Local guide</h2>
+    <p class="small">Local papers, magazines, podcasts, calendars and official info, shown in the app and on guide.html. List real local sources; check the link opens and the description is fair. No prices or claims we haven’t seen.</p>
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.lsfilter === k ? ' on' : ''}" data-act="lsfilter" data-f="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(sourceCard).join('') : `<div class="card empty"><b>${S.lsfilter === 'queue' ? 'No suggestions waiting' : 'None here'}</b>Sources people suggest in the app or on the website show up here.</div>`}`;
+}
+function sourceCard(x) {
+  const id = Number(x.id);
+  const btn = (action, text, cls = 'ghost sm') => `<button class="${cls}" data-act="lsreview" data-id="${id}" data-action="${action}">${text}</button>`;
+  const opt = (list, v) => list.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+  return `<div class="card"><b>${esc(x.name)}</b> <span class="badge ${LSTATUS[x.status] || ''}">${esc(x.status)}</span>
+    <div class="tiny">${safeUrl(x.url) ? extLink(x.url, x.url + ' ↗') : esc(x.url)} · ${esc(x.origin)} · added ${esc(ago(x.created_at))}
+      ${x.checked_at ? ` · last check ${esc(ago(x.checked_at))}: ${x.check_status ? num(x.check_status) : 'no answer'}${x.check_fails ? ` (${num(x.check_fails)} failed in a row)` : ''}` : ''}</div>
+    ${x.note ? `<p class="small pre" style="margin:6px 0">Note: ${esc(x.note)}</p>` : ''}${x.contact ? `<div class="tiny">Contact: ${esc(x.contact)}</div>` : ''}
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+      <input type="text" id="ls-name-${id}" value="${esc(x.name)}" maxlength="80" style="flex:2;min-width:160px">
+      <select id="ls-cat-${id}">${opt(LS_CATS, x.category)}</select><select id="ls-area-${id}">${opt(LS_AREAS, x.area)}</select></div>
+    <input type="text" id="ls-about-${id}" value="${esc(x.about || '')}" maxlength="160" placeholder="What readers get (one plain sentence)" style="margin-top:6px">
+    <div class="acts">${x.status !== 'listed' ? btn('list', 'Save & list', 'btn sm') : btn('save', 'Save')}${x.status === 'pending' ? btn('reject', 'Don’t list') : ''}${x.status !== 'hidden' ? btn('hide', 'Hide', 'ghost sm danger') : ''}</div></div>`;
 }
 
 // Casting calls posted from the app wait here for a look (scripts/add_casting.sql in deal-finder-v2).
@@ -1023,6 +1180,42 @@ const ACTIONS = {
       await loadGroups(); renderGroups(); refreshSoon();
     });
   },
+  ffilter: (d, b) => run(b, async () => { S.ffilter = d.f; await loadGroups(); renderGroups(); }),
+  freject: (d, b) => {
+    if (!confirm('Reject this flyer? Its photo is deleted.')) return;
+    run(b, async () => {
+      await rpc('hq_flyer_reject', { p_code: d.code, p_note: $('fnote-' + d.code)?.value.trim() || null });
+      const { error } = await db.storage.from('flyers').remove([d.path]);
+      toast(error ? 'Rejected (the photo couldn’t be deleted: try again later)' : 'Rejected and deleted');
+      await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
+  tmfilter: (d, b) => run(b, async () => { S.tmfilter = d.f; await loadGroups(); renderGroups(); }),
+  lsfilter: (d, b) => run(b, async () => { S.lsfilter = d.f; await loadGroups(); renderGroups(); }),
+  lsreview: (d, b) => run(b, async () => {
+    const id = d.id;
+    const fields = { name: $('ls-name-' + id)?.value.trim(), category: $('ls-cat-' + id)?.value, area: $('ls-area-' + id)?.value, about: $('ls-about-' + id)?.value.trim() };
+    await rpc('hq_local_source_review', { p_id: Number(id), p_action: d.action, p_fields: d.action === 'hide' || d.action === 'reject' ? null : fields, p_note: null });
+    toast({ list: 'Listed', save: 'Saved', reject: 'Not listed', hide: 'Hidden' }[d.action] || 'Done');
+    await loadGroups(); renderGroups(); refreshSoon();
+  }),
+  nlfilter: (d, b) => run(b, async () => { S.nlfilter = d.f; await loadGroups(); renderGroups(); }),
+  nlreview: (d, b) => {
+    if (d.action === 'hide' && !confirm('Hide this newsletter everywhere? Subscribers lose it too.')) return;
+    run(b, async () => {
+      await rpc('hq_newsletter_review', { p_code: d.code, p_action: d.action, p_note: $('nlnote-' + d.code)?.value.trim() || null, p_issue_id: d.issue ? Number(d.issue) : null });
+      toast({ list: 'Listed', reject: 'Not listed', hide: 'Hidden', unhide: 'Unhidden', hide_issue: 'Issue hidden', unhide_issue: 'Issue back up' }[d.action] || 'Done');
+      await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
+  tmreview: (d, b) => {
+    if (d.action === 'hide' && !confirm('Hide this post everywhere?')) return;
+    run(b, async () => {
+      await rpc('hq_team_call_review', { p_code: d.code, p_action: d.action });
+      toast({ hide: 'Hidden', unhide: 'Unhidden', close: 'Closed' }[d.action] || 'Done');
+      await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
   gclaim: (d, b) => {
     const ok = d.ok === '1';
     if (!confirm(ok ? 'Approve this claim? They become the group’s organizer.' : 'Reject this claim?')) return;
@@ -1047,6 +1240,7 @@ const SUBMITS = {
   },
   tnote: async f => { const note = f.note.value.trim(); if (!note) throw new Error('Write a note first'); await ticketSet(f.dataset.id, { p_note: note }, 'Note saved'); },
   group: saveGroup,
+  flyer: publishFlyer,
 };
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');

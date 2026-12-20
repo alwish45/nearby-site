@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Send a flyer · PowHour</title>
+<meta property="og:url" content="https://alwish45.github.io/nearby-site/flyer.html">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:title" content="Send a flyer · PowHour">
+<meta property="og:description" content="Snap a photo of your league's, club's or group's flyer and send it in. PowHour adds it as an event around Salt Lake, free.">
+<meta name="description" content="Snap a photo of your league's, club's or group's flyer and send it in. PowHour adds it as an event around Salt Lake, free.">
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
+  main { max-width:560px; margin:0 auto; padding:16px 16px 60px; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--fill); }
+  .cover { border-radius:22px; padding:28px 20px 20px; margin:14px 0; position:relative; overflow:hidden; background:#fff4e2; }
+  .cover .band { position:absolute; top:0; left:0; right:0; height:14px; background:var(--accent); }
+  .cover .icon { font-size:40px; }
+  h1 { font-size:28px; line-height:1.15; margin:6px 0 4px; letter-spacing:-0.5px; }
+  .sub { color:var(--muted); margin:6px 0; }
+  .card { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:14px; margin:14px 0; }
+  h2 { font-size:18px; margin:0 0 10px; }
+  label { display:block; font-weight:700; font-size:14px; color:var(--muted); margin:12px 0 6px; }
+  input[type=text], textarea { width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1.5px solid #d6dfe9; border-radius:12px; background:#fff; color:var(--ink); }
+  textarea { min-height:90px; resize:vertical; }
+  button { font:inherit; cursor:pointer; }
+  .btn { background:var(--ink); color:#fff; border:0; border-radius:12px; padding:13px 16px; font-weight:800; min-height:48px; width:100%; margin-top:14px; }
+  .btn:disabled { opacity:.6; cursor:default; }
+  .pick { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; width:100%; min-height:170px; border:2px dashed #d6dfe9; border-radius:16px; background:#fbfcfe; color:var(--ink); font-weight:800; font-size:17px; text-align:center; padding:16px; cursor:pointer; }
+  .pick .big { font-size:40px; }
+  .pick small { font-weight:600; color:var(--muted); font-size:14px; }
+  .preview { width:100%; max-height:420px; object-fit:contain; border-radius:12px; background:#f1f4f8; display:block; }
+  .linkbtn { background:none; border:0; color:var(--fill); text-decoration:underline; padding:8px 0; font-size:15px; font-weight:700; }
+  .small { font-size:14px; color:var(--muted); }
+  .err { color:#b91c1c; font-weight:700; margin-top:10px; }
+  .ok { text-align:center; }
+  .ok .big { font-size:48px; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  ul.tips { margin:6px 0 0; padding-left:20px; color:var(--muted); font-size:14px; }
+  footer { margin-top:28px; font-size:13px; color:var(--muted); text-align:center; }
+  footer a { color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <div id="app"></div>
+  <footer><a href="privacy.html">Privacy</a> · <a href="support.html">Help</a></footer>
+</main>
+<script>
+// Send a flyer (scripts/add_flyers.sql in the app repo): a group snaps a photo
+// of its poster or flyer; the page shrinks it, asks start_flyer for a name,
+// uploads it to the flyers bucket (allowed once, to that name only), then
+// finish_flyer puts it in HQ's queue. HQ reads it and publishes the event.
+// ?g=CODE credits it to that group. No account needed.
+const SB = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
+const API = SB + '/rest/v1/rpc/';
+const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+const MAX_SIDE = 2000, MAX_BYTES = 10 * 1024 * 1024;
+const group = (new URLSearchParams(location.search).get('g') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+const app = document.getElementById('app');
+function voterKey() {
+  try {
+    let k = localStorage.getItem('nearby.voter');
+    if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('nearby.voter', k); }
+    return k;
+  } catch { return 'web-' + Math.random().toString(36).slice(2, 14); }
+}
+const me = voterKey();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const cap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
+async function rpc(fn, body) {
+  const r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) { const e = new Error((j && j.message) || 'Something went wrong'); e.user = !!j && j.code === 'P0001'; throw e; }
+  return j;
+}
+const say = (e, fallback) => (e && e.user ? cap(e.message) + (/[.!?]$/.test(e.message) ? '' : '.') : fallback);
+
+let photo = null;      // { blob, ext, url }
+let groupName = '';
+let busy = false;
+
+// A phone photo is often 4000px and several MB: shrink it to 2000px JPEG. If
+// the browser can't read it (HEIC on some browsers), send the original.
+async function shrink(file) {
+  try {
+    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
+    if (blob && blob.size) return { blob, ext: 'jpg', type: 'image/jpeg' };
+  } catch {}
+  const type = String(file.type || '').toLowerCase();
+  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heic' }[type];
+  if (!ext) throw Object.assign(new Error('That doesn’t look like a photo. Try a JPEG or PNG.'), { user: true });
+  return { blob: file, ext, type: type === 'image/heif' ? 'image/heic' : type };
+}
+
+function render(state = 'form', err = '') {
+  if (state === 'done') {
+    app.innerHTML = `<div class="card ok" role="status"><div class="big">🎉</div><h2>Thanks! We’ve got it.</h2>
+      <p class="small">We’ll read the flyer and add it as an event, usually within a day. If something’s unclear we’ll use the contact you left, or skip it.</p>
+      <button class="btn" id="again" type="button">Send another flyer</button></div>`;
+    document.getElementById('again').onclick = () => { photo = null; render(); };
+    return;
+  }
+  app.innerHTML = `<div class="cover"><div class="band"></div><div class="icon">📸</div>
+      <h1>Send a flyer</h1>
+      <p class="sub">${groupName ? `For <b>${esc(groupName)}</b>. ` : ''}Got a poster or flyer for a game, league night, meetup or show? Snap a photo and send it in. We’ll add it as an event on PowHour around Salt Lake, free.</p></div>
+    <div class="card">
+      <input class="sr" type="file" id="file" accept="image/*" capture="environment" aria-label="Take or choose a photo of the flyer">
+      ${photo ? `<img class="preview" src="${esc(photo.url)}" alt="Your flyer"><button class="linkbtn" id="redo" type="button">Use a different photo</button>`
+        : `<label class="pick" for="file" style="margin:0"><span class="big">📷</span>Take a photo of the flyer<small>or choose one from your photos</small></label>`}
+      <label for="note">Anything the flyer doesn’t say? (optional)</label>
+      <textarea id="note" maxlength="600" placeholder="Every Tuesday through March. Beginners welcome. Meet at the north fields."></textarea>
+      <label for="contact">Your email or phone, in case we have a question (optional)</label>
+      <input type="text" id="contact" maxlength="120" autocomplete="email" placeholder="Only we see this">
+      <button class="btn" id="send" type="button"${photo && !busy ? '' : ' disabled'}>${busy ? 'Sending…' : 'Send the flyer'}</button>
+      ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}
+      <ul class="tips"><li>Get the whole flyer in, flat and in focus.</li><li>Flyers and posters only, please: no photos of people.</li><li>Once it’s an event, the flyer shows with it on PowHour.</li></ul>
+    </div>`;
+  const file = document.getElementById('file');
+  file.onchange = async () => {
+    const f = file.files && file.files[0];
+    if (!f) return;
+    try {
+      const p = await shrink(f);
+      if (p.blob.size > MAX_BYTES) throw Object.assign(new Error('That photo is too big. Try taking it again.'), { user: true });
+      if (photo?.url) URL.revokeObjectURL(photo.url);
+      photo = { ...p, url: URL.createObjectURL(p.blob) };
+      keep(() => render());
+    } catch (e) { keep(() => render('form', say(e, 'Couldn’t read that photo. Try another.'))); }
+  };
+  const redo = document.getElementById('redo');
+  if (redo) redo.onclick = () => file.click();
+  document.getElementById('send').onclick = send;
+}
+// Re-render without losing what was typed.
+let typed = { note: '', contact: '' };
+function keep(fn) {
+  ['note', 'contact'].forEach(id => { const el = document.getElementById(id); if (el) typed[id] = el.value; });
+  fn();
+  ['note', 'contact'].forEach(id => { const el = document.getElementById(id); if (el) el.value = typed[id]; });
+}
+
+async function send() {
+  if (!photo || busy) return;
+  const note = document.getElementById('note').value.trim();
+  const contact = document.getElementById('contact').value.trim();
+  busy = true; keep(() => render());
+  try {
+    const s = await rpc('start_flyer', { p_key: me, p_details: { ext: photo.ext, note: note || null, contact: contact || null, group: group || null } });
+    const up = await fetch(`${SB}/storage/v1/object/flyers/${s.path}`, {
+      method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': photo.type, 'x-upsert': 'false', 'cache-control': 'max-age=31536000' }, body: photo.blob });
+    if (!up.ok) throw new Error('upload failed ' + up.status);
+    const ok = await rpc('finish_flyer', { p_code: s.code, p_key: me });
+    if (!ok) throw new Error('not saved');
+    busy = false; typed = { note: '', contact: '' };
+    if (photo?.url) URL.revokeObjectURL(photo.url);
+    photo = null;
+    render('done');
+  } catch (e) {
+    busy = false;
+    keep(() => render('form', say(e, 'Couldn’t send it. Check your connection and try again.')));
+  }
+}
+
+render();
+if (group) rpc('get_group', { p_code: group, p_key: me }).then(g => { if (g && g.name) { groupName = g.name; keep(() => render()); } }, () => {});
+</script>
+</body>
+</html>
