@@ -185,6 +185,7 @@
   <section id="shell" hidden>
     <nav class="tabs" id="tabs" aria-label="Sections"></nav>
     <div id="view-overview" class="view"></div>
+    <div id="view-adoption" class="view" hidden></div>
     <div id="view-tasks" class="view" hidden></div>
     <div id="view-pipeline" class="view" hidden></div>
     <div id="view-inbox" class="view" hidden></div>
@@ -207,7 +208,7 @@
 const SB_URL = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
 const SB_KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
 const TZ = 'America/Denver';
-const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups & community'], ['automations', 'Automations']];
+const TABS = [['overview', 'Overview'], ['adoption', 'Adoption'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups & community'], ['automations', 'Automations']];
 const AREAS = ['general', 'bizdev', 'support', 'ops', 'product', 'groups', 'content'];
 const STAGES = [['idea', 'Idea'], ['contacted', 'Contacted'], ['talking', 'Talking'], ['pilot', 'Pilot'], ['live', 'Live'], ['paused', 'Paused'], ['no', 'No']];
 const PKINDS = { hotel: '🏨', college: '🎓', school: '🏫', government: '🏛️', tourism: '🗺️', employer: '💼', venue: '🎤', shop: '🛍️', realtor: '🏡', group: '👥', media: '📰', other: '✨' };
@@ -251,7 +252,7 @@ const EDGE_FUNCTIONS = [
   ['vote-texts', 'Texts (Twilio) about notes and changes on a plan vote; called by the database via pg_net.'],
 ];
 
-const S = { email: '', tab: 'overview', ov: null, tasks: null, auto: [], showDone: false, area: 'all', partners: null, pkind: 'all', pq: '',
+const S = { email: '', tab: 'overview', ov: null, adopt: null, ametric: 'people', tasks: null, auto: [], showDone: false, area: 'all', partners: null, pkind: 'all', pq: '',
   tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue', flyers: null, ffilter: 'pending', teams: null, tmfilter: 'reported', letters: null, nlfilter: 'queue', sources: null, lsfilter: 'queue' };
 const $ = id => document.getElementById(id);
 let db = null;
@@ -431,6 +432,7 @@ async function go(tab) {
   renderNav();
   const el = $('view-' + tab);
   try {
+    if (tab === 'adoption' && !S.adopt) { el.innerHTML = '<p class="loading">Loading adoption…</p>'; await loadAdoption(); }
     if (tab === 'tasks' && !S.tasks) { el.innerHTML = '<p class="loading">Loading tasks…</p>'; await loadTasks(); }
     if (tab === 'pipeline' && !S.partners) { el.innerHTML = '<p class="loading">Loading partners…</p>'; await loadPartners(); }
     if (tab === 'inbox' && !S.tickets) { el.innerHTML = '<p class="loading">Loading inbox…</p>'; await loadTickets(); }
@@ -440,7 +442,7 @@ async function go(tab) {
   document.querySelector('nav.tabs [aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 function render(tab = S.tab) {
-  ({ overview: renderOverview, tasks: renderTasks, pipeline: renderPipeline, inbox: renderInbox, groups: renderGroups, automations: renderAutomations })[tab]?.();
+  ({ overview: renderOverview, adoption: renderAdoption, tasks: renderTasks, pipeline: renderPipeline, inbox: renderInbox, groups: renderGroups, automations: renderAutomations })[tab]?.();
   renderNav();
 }
 const loadOverview = async () => { S.ov = await rpc('hq_overview'); };
@@ -471,7 +473,7 @@ function refreshSoon() {
 }
 async function refreshAll() {
   const keep = S.tab;
-  S.tasks = null; S.partners = null; S.tickets = null; S.groups = null;
+  S.tasks = null; S.partners = null; S.tickets = null; S.groups = null; S.adopt = null;
   await loadOverview();
   await go(keep);
   if (!S.tasks) loadTasks().then(renderNav).catch(() => {});
@@ -614,7 +616,95 @@ function chartPoint(e) {
 document.addEventListener('pointerover', chartPoint);
 document.addEventListener('pointerdown', chartPoint);
 let resizeTimer = null, lastW = innerWidth;
-addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (innerWidth !== lastW && S.tab === 'overview' && S.ov) { lastW = innerWidth; renderOverview(); } }, 200); });
+addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (innerWidth === lastW) return; lastW = innerWidth; if (S.tab === 'overview' && S.ov) renderOverview(); if (S.tab === 'adoption' && S.adopt) renderAdoption(); }, 200); });
+
+// ------------------------------------------------------------------ 1b. adoption
+// hq_adoption() (deal-finder-v2 scripts/add_hq_adoption.sql). "People" are the
+// anonymous device keys that took part in something (voted, said they're in,
+// commented, joined a group, followed a newsletter), in the app or on the web.
+const loadAdoption = async () => { S.adopt = await rpc('hq_adoption'); };
+const AMETRICS = [['people', 'People active', 'var(--accent)'], ['new_people', 'New people', 'var(--ok)'], ['opens', 'App opens', 'var(--blue)'], ['plans', 'Plans & events', '#7c3aed']];
+const aval = (r, k) => k === 'plans' ? (Number(r.plans) || 0) + (Number(r.events) || 0) : Number(r[k]) || 0;
+function delta(a, b) {
+  a = Number(a) || 0; b = Number(b) || 0;
+  if (!a && !b) return 'none either week';
+  if (!b) return `<span style="color:var(--ok)">▲ new</span> vs 0 last week`;
+  const pct = Math.round((a - b) / b * 100);
+  if (!pct) return `same as last week (${num(b)})`;
+  return `<span style="color:${pct > 0 ? 'var(--ok)' : 'var(--bad)'}">${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)}%</span> vs ${num(b)} last week`;
+}
+function adoptChart(rows, key) {
+  if (!rows.length) return '<p class="small">No data yet.</p>';
+  const [, name, color] = AMETRICS.find(m => m[0] === key) || AMETRICS[0];
+  const avail = ($('view-adoption').clientWidth || 640) - 34;
+  const W = Math.round(Math.max(300, Math.min(1100, avail))), H = W < 500 ? 150 : 180, padL = 4, padR = 4, padT = 18, padB = 22, n = rows.length;
+  const max = Math.max(1, ...rows.map(r => aval(r, key)));
+  const slot = (W - padL - padR) / n, bw = Math.max(3, slot - (slot > 14 ? 4 : 2)), plotH = H - padT - padB;
+  let bars = '';
+  rows.forEach((r, i) => {
+    const v = aval(r, key), h = (v / max) * plotH, x = padL + i * slot + (slot - bw) / 2;
+    if (v) bars += `<rect x="${x}" y="${padT + plotH - h}" width="${bw}" height="${Math.max(1, h)}" rx="3" fill="${color}"/>`;
+    bars += `<rect x="${padL + i * slot}" y="${padT}" width="${slot}" height="${plotH + padB}" fill="transparent" data-i="${i}"><title>${esc(fmtDay(r.d))}: ${v}</title></rect>`;
+  });
+  const lab = i => `<text x="${padL + i * slot + slot / 2}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}">${esc(fmtDay(rows[i].d).replace(/^\w+, /, ''))}</text>`;
+  const sum = rows.reduce((a, r) => a + aval(r, key), 0);
+  return `<div class="legend"><span><span class="sw" style="background:${color}"></span>${esc(name)} · ${num(sum)} in 30 days${key === 'people' ? ' (a person active on 3 days counts 3 times here)' : ''}</span></div>
+    <svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${esc(name)} per day for the last 30 days" id="achart">
+      <line x1="${padL}" x2="${W - padR}" y1="${padT}" y2="${padT}" stroke="var(--line)" stroke-dasharray="3 3"/>
+      <text x="${padL}" y="${padT - 5}" font-size="11" fill="var(--muted)">${max} a day</text>
+      ${bars}
+      <line x1="${padL}" x2="${W - padR}" y1="${padT + plotH}" y2="${padT + plotH}" stroke="#c8d2de"/>
+      ${lab(0)}${lab(Math.floor((n - 1) / 2))}${lab(n - 1)}
+    </svg>
+    <div class="cap" id="acap" aria-live="polite">Tap a day for its numbers.</div>
+    <details class="small"><summary>Show as a table</summary><div class="tblwrap"><table class="tbl"><thead><tr><th>Day</th><th>People</th><th>New</th><th>App opens</th><th>Plans</th><th>Events</th></tr></thead><tbody>
+      ${rows.slice().reverse().map(r => `<tr><td>${esc(fmtDay(r.d))}</td><td>${num(Number(r.people) || 0)}</td><td>${num(Number(r.new_people) || 0)}</td><td>${num(Number(r.opens) || 0)}</td><td>${num(Number(r.plans) || 0)}</td><td>${num(Number(r.events) || 0)}</td></tr>`).join('')}</tbody></table></div></details>`;
+}
+function adoptPoint(e) {
+  const t = e.target.closest?.('#achart [data-i]'); if (!t) return;
+  const r = (S.adopt?.daily || [])[Number(t.dataset.i)]; if (!r) return;
+  $('acap').textContent = `${fmtDay(r.d)} · ${num(Number(r.people) || 0)} ${Number(r.people) === 1 ? 'person' : 'people'} active · ${num(Number(r.new_people) || 0)} new · ${plural(Number(r.opens) || 0, 'app open')} · ${plural(Number(r.plans) || 0, 'plan')} · ${plural(Number(r.events) || 0, 'event')}`;
+}
+document.addEventListener('pointerover', adoptPoint);
+document.addEventListener('pointerdown', adoptPoint);
+function renderAdoption() {
+  const A = S.adopt || {}, w = A.this_week || {}, l = A.last_week || {}, T = A.totals || {}, rows = Array.isArray(A.daily) ? A.daily : [];
+  const tile = (k, name, sub) => `<div class="kpi"><div class="l">${esc(name)}</div><div class="v">${num(Number(w[k]) || 0)}</div><div class="s">${delta(w[k], l[k])}${sub ? ` · ${esc(sub)}` : ''}</div></div>`;
+  const ret = A.returning || {}, cohort = Number(ret.cohort) || 0, back = Number(ret.came_back) || 0;
+  const areas = Array.isArray(A.top_areas) ? A.top_areas : [], deals = Array.isArray(A.top_deals) ? A.top_deals : [];
+  const totals = [['People ever', T.people], ['People active, 30 days', T.people_30d], ['Accounts (sign-ins)', T.accounts], ['Plans made', T.plans], ['Events made', T.events],
+    ['Upcoming events', T.events_upcoming], ['Groups / listed', `${num(T.groups)} / ${num(T.groups_listed)}`], ['Group members', T.group_members], ['Newsletters', T.newsletters],
+    ['Newsletter followers (app)', T.newsletter_followers], ['Newsletter emails (confirmed)', T.newsletter_emails], ['Live deals', T.live_deals], ['Claimed businesses', T.claimed_businesses],
+    ['Phones with notifications on', T.push_devices], ['Text sign-ups', T.text_signups]];
+  $('view-adoption').innerHTML = `${viewHead('Adoption')}
+    <p class="tiny">This week = the last 7 days, compared with the 7 before. <b>People</b> are phones or browsers that voted, said they’re in, commented, joined a group or followed a newsletter, in the app or on the web, no account needed. <b>App opens</b> count each time the app’s deal feed loads.</p>
+    <h2 style="margin-top:14px">This week</h2>
+    <div class="kpis">
+      ${tile('people', 'People active')}${tile('new_people', 'New people')}${tile('opens', 'App opens')}
+      ${tile('plans', 'Plans made')}${tile('events', 'Events made')}${tile('votes', 'Votes on plans')}${tile('going', 'Said they’re in')}
+      ${tile('group_joins', 'Group joins')}${tile('newsletter_follows', 'Newsletter follows')}${tile('issues', 'Newsletter issues')}
+      ${tile('deal_views', 'Deal views')}${tile('deal_saves', 'Deals saved')}${tile('deal_shares', 'Deals shared or added to plans')}${tile('deal_taps', 'Calls and directions')}
+      ${tile('accounts_new', 'New accounts')}${tile('groups_new', 'Groups added')}
+    </div>
+    <div class="card chart"><div class="spread"><h2 style="margin:0">Last 30 days</h2></div>
+      <div class="chips">${AMETRICS.map(([k, t]) => `<button class="chip${S.ametric === k ? ' on' : ''}" data-act="ametric" data-k="${k}">${esc(t)}</button>`).join('')}</div>
+      ${adoptChart(rows, S.ametric)}</div>
+    <div class="cols">
+      <div>
+        <div class="card"><h2>Coming back</h2>${cohort ? `<div class="kpi" style="border:0;padding:0"><div class="v">${Math.round(back / cohort * 100)}%</div></div>
+          <p class="small">${num(back)} of ${num(cohort)} ${cohort === 1 ? 'person' : 'people'} who first showed up 1 to 5 weeks ago came back on a later day within 4 weeks.</p>`
+          : '<p class="small">Not enough people yet. This fills in once people have been using PowHour for a week or more.</p>'}</div>
+        <div class="card"><h2>Where the app is opened, last 7 days</h2>${areas.length ? `<dl class="kv">${areas.map(a => `<dt>${esc(a.city)}</dt><dd>${num(Number(a.opens) || 0)}</dd>`).join('')}</dl>` : '<p class="small">No app opens this week.</p>'}
+          <p class="tiny">By the nearest town with a listed business.</p></div>
+      </div>
+      <div>
+        <div class="card"><h2>Totals</h2><dl class="kv">${totals.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${typeof v === 'string' ? v : num(Number(v) || 0)}</dd>`).join('')}</dl></div>
+        <div class="card"><h2>Most viewed deals, last 7 days</h2>${deals.length ? deals.map(x => `<div class="li"><b><a href="deal.html?d=${encodeURIComponent(x.id)}" target="_blank" rel="noopener">${esc(x.title || 'Deal')}</a></b>
+            <div class="small">${esc([x.business, x.city].filter(Boolean).join(' · '))}</div>
+            <div class="tiny">${plural(Number(x.views) || 0, 'view')} · ${num(Number(x.saves) || 0)} saved · ${num(Number(x.shares) || 0)} shared</div></div>`).join('') : '<p class="small">No deal views this week.</p>'}</div>
+      </div>
+    </div>`;
+}
 
 // ------------------------------------------------------------------ 2. tasks
 function renderTasks() {
@@ -784,39 +874,74 @@ function playbookSheet() {
 }
 
 // ------------------------------------------------------------------ 4. inbox
-const TSTATUS = { needs_you: 'red', drafted: 'blue', open: 'blue', waiting: 'amber', replied: 'green', sent: 'green', closed: '', done: '', spam: '' };
+const TSTATUS = { needs_you: 'red', failed: 'red', drafted: 'blue', open: 'blue', sending: 'blue', waiting: 'amber', replied: 'green', sent: 'green', closed: '', done: '', spam: '' };
+const EDITABLE = ['drafted', 'needs_you', 'waiting', 'send_failed'];
 function renderInbox() {
   const list = S.tickets || [], ov = S.ov?.inbox || {};
   const neverAny = !ov.last_at && !list.length;
-  const filters = [['needs_you', 'Needs you'], ['open', 'Open'], ['closed', 'Closed'], ['all', 'All']];
+  const filters = [['needs_you', 'To answer'], ['open', 'Open'], ['closed', 'Done'], ['all', 'All']];
   $('view-inbox').innerHTML = `${viewHead('Inbox')}
+    <p class="tiny">Emails to support@powhour.com land here every few minutes with a reply the AI drafted. Nothing is sent until you press <b>Send reply</b>. Replies go from support@powhour.com.</p>
     <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.tfilter === k ? ' on' : ''}" data-act="tfilter" data-f="${k}">${t}${k === 'needs_you' && ov.needs_you ? ` · ${num(ov.needs_you)}` : k === 'open' && ov.open ? ` · ${num(ov.open)}` : ''}</button>`).join('')}</div>
-    ${neverAny ? `<div class="card empty"><b>No support emails yet</b>The support inbox automation needs the GitHub secret <code>GMAIL_APP_PASSWORD</code> set on the deal-finder-v2 repo before emails flow in. Once it runs, the AI reads each email, drafts a reply in Gmail, and the ticket shows up here.</div>`
-      : list.length ? list.map(ticketCard).join('') : `<div class="card empty"><b>${S.tfilter === 'needs_you' ? 'Nothing needs you' : 'Nothing here'}</b>${S.tfilter === 'needs_you' ? 'The AI handled everything it could. Check “Open” for drafts waiting to be sent.' : 'Try another filter.'}</div>`}`;
+    ${neverAny ? `<div class="card empty"><b>No support emails yet</b>When someone emails support@powhour.com, it shows up here within a few minutes with a drafted reply.</div>`
+      : list.length ? list.map(ticketCard).join('') : `<div class="card empty"><b>${S.tfilter === 'needs_you' ? 'All caught up 🎉' : 'Nothing here'}</b>${S.tfilter === 'needs_you' ? 'No emails are waiting for a reply.' : 'Try another filter.'}</div>`}`;
 }
 function ticketCard(t) {
-  // hq_status: open | replied | waiting | closed (support_inbox.js writes drafted/needs_you/sent/done/spam).
-  const st = t.hq_status || ({ sent: 'replied', done: 'closed', spam: 'closed', waiting: 'waiting' }[t.status] || 'open');
-  const closed = st === 'closed' || st === 'replied';
+  // hq_status: open | sending | failed | replied | waiting | closed (from hq_ticket_state).
+  const st = t.hq_status || 'open';
+  const editable = EDITABLE.includes(t.status);
   const snoozed = t.snoozed_until && String(t.snoozed_until) > today();
-  const mid = String(t.message_id || '').trim().replace(/^<|>$/g, '');
-  const gmail = mid ? `https://mail.google.com/mail/u/0/#search/rfc822msgid%3A${encodeURIComponent(mid)}` : '';
-  return `<div class="card"><b>${esc(t.subject || '(no subject)')}</b>
-      <div class="small">${esc(t.from_email || 'unknown sender')} · ${esc(fmtTs(t.created_at))}</div>
-      <div class="row" style="margin-top:4px">${t.category ? `<span class="badge soft">${esc(label(t.category))}</span>` : ''}<span class="badge ${TSTATUS[st] ?? TSTATUS[t.status] ?? ''}">${esc(label(t.status === 'needs_you' ? 'needs_you' : st))}</span></div>
+  const mid = String(t.message_id || '').trim();
+  const gmail = mid ? `https://mail.google.com/mail/u/?authuser=support@powhour.com#search/rfc822msgid%3A${encodeURIComponent(mid)}` : '';
+  const draft = String(t.reply || '').replace(/^\[NEEDS YOU:[^\]]*\]\s*/i, '');
+  const badge = { open: t.status === 'needs_you' ? 'Needs you' : 'Draft ready', sending: 'Sending…', failed: 'Didn’t send', replied: 'Sent', waiting: 'Waiting on them', closed: t.status === 'spam' ? 'Spam' : 'Done' }[st] || label(st);
+  const from = t.from_name ? `${t.from_name} <${t.from_email}>` : (t.from_email || 'unknown sender');
+  return `<div class="card" id="ticket-${esc(t.id)}"><div class="spread" style="align-items:flex-start"><div class="grow"><b>${esc(t.subject || '(no subject)')}</b>
+      <div class="small">${esc(from)} · ${esc(fmtTs(t.created_at))}</div></div>
+      <div class="row">${t.category ? `<span class="badge soft">${esc(label(t.category))}</span>` : ''}<span class="badge ${TSTATUS[t.status === 'needs_you' ? 'needs_you' : st] ?? ''}">${esc(badge)}</span></div></div>
     ${snoozed ? `<div class="tiny">💤 Snoozed until ${esc(fmtDay(t.snoozed_until))}</div>` : ''}
     ${t.needs ? `<div class="needs"><b>NEEDS YOU:</b> ${esc(t.needs)}</div>` : ''}
-    ${t.reply ? `<details${t.needs ? '' : ' open'}><summary class="small">AI’s drafted reply</summary><div class="reply">${esc(t.reply)}</div></details>` : ''}
-    <form data-form="tnote" data-id="${esc(t.id)}" style="margin-top:8px"><div class="row">
-      <input name="note" class="grow" maxlength="1000" placeholder="HQ note (only you see this)" value="${esc(t.hq_note || '')}" style="flex:1 1 180px"><button class="ghost sm" type="submit">Save note</button></div></form>
-    <div class="acts">
-      ${closed ? `<button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="open">Reopen</button>`
-        : `<button class="btn sm" data-act="tset" data-id="${esc(t.id)}" data-status="replied">✓ Replied</button>
-           <button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="waiting">Waiting</button>
-           <button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="closed">Close</button>
-           ${[1, 3, 7].map(d => `<button class="ghost sm" data-act="tsnooze" data-id="${esc(t.id)}" data-days="${d}">💤 ${d}d</button>`).join('')}`}
-      ${gmail ? `<a class="ghost sm" href="${esc(gmail)}" target="_blank" rel="noopener noreferrer">Open in Gmail ↗</a>` : ''}
-    </div>${t.closed_at ? `<div class="tiny" style="margin-top:6px">Closed ${esc(fmtTs(t.closed_at))}</div>` : ''}</div>`;
+    ${t.status === 'send_failed' ? `<div class="needs"><b>Didn’t send:</b> ${esc(t.send_error || 'unknown error')}. Fix the reply if needed and press Send again.</div>` : ''}
+    <details${editable ? ' open' : ''}><summary class="small">Their message</summary><div class="reply">${t.body ? esc(t.body) : '<span class="muted">The message text fills in at the next inbox check. Until then, open it in Gmail.</span>'}</div></details>
+    ${editable ? `<label class="f" for="treply-${esc(t.id)}">Your reply</label>
+      <textarea id="treply-${esc(t.id)}" rows="8">${esc(draft)}</textarea>
+      <div class="acts">
+        <button class="btn red sm" data-act="tsend" data-id="${esc(t.id)}">Send reply</button>
+        <button class="ghost sm" data-act="tdraft" data-id="${esc(t.id)}">Save draft</button>
+        <button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="closed">Done, no reply</button>
+        <button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="replied">I replied in Gmail</button>
+        <button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="waiting">Waiting</button>
+        ${[1, 3].map(d => `<button class="ghost sm" data-act="tsnooze" data-id="${esc(t.id)}" data-days="${d}">💤 ${d}d</button>`).join('')}
+        <button class="ghost sm danger" data-act="tset" data-id="${esc(t.id)}" data-status="spam">Spam</button>
+        ${gmail ? `<a class="ghost sm" href="${esc(gmail)}" target="_blank" rel="noopener noreferrer">Open in Gmail ↗</a>` : ''}
+      </div>`
+    : `${draft ? `<details${st === 'replied' ? ' open' : ''}><summary class="small">${st === 'replied' ? `Sent reply${t.sent_at ? ' · ' + esc(fmtTs(t.sent_at)) : ''}` : 'Reply'}</summary><div class="reply">${esc(draft)}</div></details>` : ''}
+      <div class="acts">
+        ${st === 'closed' || st === 'replied' ? `<button class="ghost sm" data-act="tset" data-id="${esc(t.id)}" data-status="open">Reopen</button>` : ''}
+        ${gmail ? `<a class="ghost sm" href="${esc(gmail)}" target="_blank" rel="noopener noreferrer">Open in Gmail ↗</a>` : ''}
+      </div>`}
+    <form data-form="tnote" data-id="${esc(t.id)}" style="margin-top:10px"><div class="row">
+      <input name="note" class="grow" maxlength="1000" placeholder="Private note (only admins see this)" value="${esc(t.hq_note || '')}" style="flex:1 1 180px"><button class="ghost sm" type="submit">Save note</button></div></form>
+    ${t.closed_at ? `<div class="tiny" style="margin-top:6px">Closed ${esc(fmtTs(t.closed_at))}</div>` : ''}</div>`;
+}
+async function ticketSend(id, btn) {
+  const t = (S.tickets || []).find(x => String(x.id) === String(id));
+  const reply = ($('treply-' + id)?.value || '').trim();
+  if (!reply) throw new Error('Write a reply first');
+  if (/\[NEEDS YOU/i.test(reply)) throw new Error('Take out the [NEEDS YOU …] line first');
+  if (!confirm(`Send this reply to ${t?.from_email || 'them'} from support@powhour.com?`)) return;
+  document.querySelectorAll(`#ticket-${id} button`).forEach(b => { b.disabled = true; });
+  await rpc('hq_ticket_send', { p_id: Number(id), p_reply: reply });
+  toast('Sending…');
+  let done = false;
+  for (let i = 0; i < 30 && !done; i++) {
+    await new Promise(r => setTimeout(r, 1500));
+    const r = await rpc('hq_ticket_get', { p_id: Number(id) });
+    if (r?.status === 'sent') { toast('Sent ✓'); done = true; }
+    else if (r?.status === 'send_failed') { toast(`Didn’t send: ${r.send_error || 'unknown error'}`, true); done = true; }
+  }
+  if (!done) toast('Still sending. Check back in a minute.', true);
+  await loadTickets(); renderInbox(); refreshSoon();
 }
 async function ticketSet(id, args, msg) {
   await rpc('hq_ticket_set', { p_id: Number(id), p_status: null, p_note: null, p_snooze: null, ...args });
@@ -1158,7 +1283,10 @@ const ACTIONS = {
     run(b, async () => { await rpc('hq_partner_delete', { p_id: Number(d.id) }); closeSheet(true); toast('Deleted'); await loadPartners(); renderPipeline(); refreshSoon(); }); },
   // inbox
   tfilter: (d, b) => run(b, async () => { S.tfilter = d.f; await loadTickets(); renderInbox(); }),
-  tset: (d, b) => run(b, () => ticketSet(d.id, { p_status: d.status }, { replied: 'Marked replied', waiting: 'Waiting on them', closed: 'Closed', open: 'Reopened' }[d.status] || 'Saved')),
+  tset: (d, b) => run(b, () => ticketSet(d.id, { p_status: d.status }, { replied: 'Marked replied', waiting: 'Waiting on them', closed: 'Closed', open: 'Reopened', spam: 'Marked spam' }[d.status] || 'Saved')),
+  tsend: (d, b) => run(b, () => ticketSend(d.id, b)),
+  tdraft: (d, b) => run(b, async () => { await rpc('hq_ticket_draft', { p_id: Number(d.id), p_reply: $('treply-' + d.id)?.value || '' }); toast('Draft saved'); const t = (S.tickets || []).find(x => String(x.id) === String(d.id)); if (t) t.reply = $('treply-' + d.id)?.value || ''; }),
+  ametric: d => { S.ametric = d.k; renderAdoption(); },
   tsnooze: (d, b) => run(b, () => ticketSet(d.id, { p_snooze: addDays(today(), Number(d.days)) }, `Snoozed ${plural(Number(d.days), 'day')}`)),
   // groups
   gfilter: (d, b) => run(b, async () => { S.gfilter = d.f; await loadGroups(); renderGroups(); }),
