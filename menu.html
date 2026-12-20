@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Today’s specials and menu · PowHour</title>
+<meta name="description" content="Today’s specials, happy hour, hours and directions for a Utah restaurant or bar, from the QR code on your table. Free, no app needed.">
+<meta property="og:title" content="Today’s specials and the menu 🍻">
+<meta property="og:description" content="What’s on now, happy hour, hours and directions. Free, no app needed.">
+<meta property="og:url" content="https://alwish45.github.io/nearby-site/menu.html">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-deal.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; --soft:#fcece8; --green:#1e7a46; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
+  main { max-width:560px; margin:0 auto; padding:18px 16px 60px; }
+  a { color:var(--fill); }
+  a:focus-visible, button:focus-visible, summary:focus-visible { outline:3px solid #2d6cdf; outline-offset:2px; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--accent); }
+  .eyebrow { font-size:13px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--accent); margin:18px 0 0; }
+  h1 { font-size:29px; line-height:1.15; letter-spacing:-0.5px; margin:4px 0 4px; }
+  .sub { color:var(--muted); margin:0 0 8px; }
+  .status { display:inline-block; font-size:14px; font-weight:800; border-radius:999px; padding:3px 10px; margin:2px 0 6px; background:#e7f4ec; color:var(--green); }
+  .status.closed { background:#eef1f5; color:#4a586b; }
+  .fullmenu { display:block; text-align:center; text-decoration:none; font-weight:800; font-size:17px; background:#fff; color:var(--ink); border:1.5px solid #c9d4e0; border-radius:14px; padding:13px; margin:12px 0 4px; }
+  h2 { font-size:21px; letter-spacing:-0.3px; margin:26px 0 8px; }
+  h2 .n { font-size:15px; color:var(--muted); font-weight:700; }
+  .item { display:block; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 8px; color:inherit; text-decoration:none; }
+  .item.now { border-color:#b7dcc4; }
+  .item .when { display:block; font-size:14px; font-weight:800; color:var(--fill); }
+  .item.now .when { color:var(--green); }
+  .item .t { display:block; font-weight:800; font-size:18px; line-height:1.3; }
+  .item .offer { display:inline-block; margin-top:6px; font-size:15px; font-weight:800; background:var(--soft); color:var(--fill); border-radius:8px; padding:2px 8px; }
+  .item .d { display:block; color:#26364b; font-size:15px; margin-top:4px; }
+  .hh { display:inline-block; font-size:12px; font-weight:800; color:#7a5300; background:#fff4d6; border-radius:6px; padding:0 6px; margin-left:6px; vertical-align:2px; }
+  .empty { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:14px; margin:8px 0; }
+  .empty b { display:block; font-size:18px; }
+  .empty p { margin:4px 0 0; color:var(--muted); }
+  .info { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:4px 14px; margin:8px 0; }
+  .info .r { display:flex; gap:10px; align-items:flex-start; padding:10px 0; border-top:1px solid var(--line); }
+  .info .r:first-child { border-top:0; }
+  .info .i { flex:none; width:22px; text-align:center; }
+  .info .v { flex:1; min-width:0; }
+  .info a.act { font-weight:800; text-decoration:none; white-space:nowrap; }
+  details.hours summary { cursor:pointer; }
+  details.hours table { border-collapse:collapse; margin:6px 0 2px; font-size:15px; }
+  details.hours td { padding:2px 12px 2px 0; vertical-align:top; }
+  details.hours tr.today td { font-weight:800; }
+  .cta { display:block; text-align:center; background:var(--fill); color:#fff; text-decoration:none; font-weight:800; font-size:17px; padding:14px; border-radius:14px; margin-top:22px; }
+  .why { color:var(--muted); font-size:14px; text-align:center; margin:6px 0 0; }
+  .claim { display:block; background:#fff8e6; border:1.5px solid #f3d9a4; border-radius:14px; padding:12px 14px; margin:24px 0 0; color:var(--ink); text-decoration:none; }
+  .claim b { display:block; }
+  .claim span { color:#5c430c; font-size:15px; }
+  .small { font-size:14px; color:var(--muted); }
+  input { width:100%; font:inherit; padding:13px 15px; border:1.5px solid #c9d4e0; border-radius:14px; background:#fff; color:var(--ink); }
+  input:focus { outline:3px solid #f2cdc5; border-color:var(--fill); }
+  .results { list-style:none; padding:0; margin:10px 0 0; }
+  .results a { display:block; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:11px 14px; margin-bottom:8px; text-decoration:none; color:var(--ink); }
+  .results b { display:block; }
+  ol.steps { padding-left:22px; } ol.steps li { margin:6px 0; }
+  .btn { display:inline-block; font:inherit; font-weight:800; border:0; border-radius:12px; padding:11px 16px; background:var(--ink); color:#fff; cursor:pointer; }
+  footer { color:var(--muted); font-size:14px; text-align:center; margin-top:30px; }
+  footer a { color:var(--muted); font-weight:700; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <div id="app" aria-live="polite"><p class="sub" style="margin-top:18px">🍽️ Loading today’s specials…</p></div>
+</main>
+<script>
+// A free QR menu page for a restaurant or bar: menu.html?b=<business id>
+// (short link /m/<id>). What a guest at the table sees: what's on now and
+// later today, then the week's specials, a link to the place's own full menu,
+// hours, directions and a way to plan a night there. Only what the business
+// or its PowHour listings say: no menu items or prices are made up here.
+// The table card for it comes from qr.html (k=menu). With no id: how it
+// works, and a search to find your place.
+const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/';
+const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const EVENT_LENGTH = 180; // a show or game with only a start time (as the app)
+const id = (new URLSearchParams(location.search).get('b') || '').trim().toLowerCase();
+const app = document.getElementById('app');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+// A business's website or menu: http(s) only (a bare "example.com" gets https://), anything else no link at all.
+const safeLink = u => { const v = String(u || '').trim(); return /^https?:\/\//i.test(v) ? v : /^[a-z][a-z0-9+.-]*:/i.test(v) || !v ? '' : `https://${v}`; };
+// Salt Lake time, as a Date whose local fields are Utah's.
+const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }));
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+// "4pm", "8:30pm", "midnight" from "16:00:00" or minutes after midnight.
+function clock(t) {
+  const m = typeof t === 'number' ? t : mins(t);
+  if (m % 1440 === 0) return 'midnight';
+  const h = Math.floor(m / 60) % 24, mm = m % 60;
+  return `${h % 12 || 12}${mm ? ':' + String(mm).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`;
+}
+const dateText = d => new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+// ------------------------------------------------------------ when a listing is on (as the app's lib/hours.js)
+const MEALS = [[/\bbrunch\b/i, 540, 870], [/\bbreakfast\b/i, 360, 660], [/\blunch\b/i, 660, 900]];
+function meal(d) {
+  if (d.start_time || d.end_time || /all[- ]day|dinner|late night/i.test(d.title || '')) return null;
+  const m = MEALS.find(([re]) => re.test(d.title || ''));
+  return m ? { open: m[1], close: m[2] } : null;
+}
+const days = d => (Array.isArray(d.recurring_days) ? d.recurring_days.map(Number) : []);
+const repeats = d => ['recurring', 'always_on'].includes(d.deal_type);
+function runsOn(d, date) {
+  const day = ymd(date);
+  if (d.valid_from && String(d.valid_from).slice(0, 10) > day) return false;
+  if (d.valid_until && String(d.valid_until).slice(0, 10) < day) return false;
+  if (d.deal_type === 'recurring' && days(d).length && !days(d).includes(date.getDay())) return false;
+  return true;
+}
+// A show with no time listed happens at some hour we don't know: never "on now".
+const SHOW_TAGS = ['theater', 'music', 'comedy', 'sports', 'events', 'cultural', 'movies'], ALL_DAY_TAGS = ['art', 'food', 'outdoor'];
+function untimedShow(d) {
+  if (d.start_time || d.end_time || d.deal_type !== 'limited_run') return false;
+  const tags = (d.category_tags || []).map(t => String(t).toLowerCase());
+  return tags.some(t => SHOW_TAGS.includes(t)) && !tags.some(t => ALL_DAY_TAGS.includes(t));
+}
+const inRange = (n, a, b) => (b <= a ? n >= a || n < b : n >= a && n < b);
+
+// The place's listed hours ([{ day: 'Monday', hours: '11:00 AM – 9:00 PM' }]): open right now? null when unknown.
+function ranges(text) {
+  const t = String(text || '');
+  if (/open 24 hours/i.test(t)) return [[0, 1440]];
+  if (/closed/i.test(t)) return [];
+  const out = [];
+  const re = /(\d{1,2})(?::(\d{2}))?\s*(AM|PM)?\s*[–—-]\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)/gi;
+  let m;
+  while ((m = re.exec(t))) {
+    const at = (h, mm, ap) => ((Number(h) % 12) + (/pm/i.test(ap) ? 12 : 0)) * 60 + Number(mm || 0);
+    out.push([at(m[1], m[2], m[3] || m[6]), at(m[4], m[5], m[6])]);
+  }
+  return out.length ? out : null;
+}
+function hoursFor(hours, dow) {
+  const row = (Array.isArray(hours) ? hours : []).find(h => h && String(h.day).toLowerCase() === DAY_NAMES[dow].toLowerCase());
+  return row ? String(row.hours || '') : null;
+}
+function openNow(hours, now) {
+  const n = now.getHours() * 60 + now.getMinutes();
+  const today = ranges(hoursFor(hours, now.getDay())), yday = ranges(hoursFor(hours, (now.getDay() + 6) % 7));
+  if (today == null && yday == null) return null;
+  if ((yday || []).some(([a, b]) => b < a && n < b)) return true; // last night's 5pm–2am
+  if (today == null) return null;
+  return today.some(([a, b]) => (b <= a ? n >= a : n >= a && n < b));
+}
+
+function liveNow(d, now, open) {
+  if (untimedShow(d)) return false;
+  const n = now.getHours() * 60 + now.getMinutes(), s = d.start_time ? mins(d.start_time) : null, e = d.end_time ? mins(d.end_time) : null;
+  const pastMidnight = e != null && n <= e && (s != null ? e <= s : e < 300);
+  const lateStart = s != null && e == null && n + 1440 <= s + EVENT_LENGTH;
+  if (!runsOn(d, pastMidnight || lateStart ? addDays(now, -1) : now)) return false;
+  const w = meal(d);
+  if (w) return open !== false && inRange(n, w.open, w.close);
+  if (s != null && e != null) return inRange(n, s, e);
+  if (s != null) return lateStart || (n >= s && n < s + EVENT_LENGTH);
+  if (e != null) return e < 300 || n <= e;
+  return open !== false; // all day, while the place is open
+}
+// Later today: runs today, isn't on yet and hasn't finished.
+function laterToday(d, now) {
+  if (!runsOn(d, now)) return false;
+  const n = now.getHours() * 60 + now.getMinutes(), w = meal(d);
+  if (w) return n < w.open;
+  if (d.start_time) return mins(d.start_time) > n;
+  return untimedShow(d);
+}
+
+// "Wed, Fri · 4pm–6pm", "Every day · til 2am", "Sat, Dec 26 · 7pm".
+function times(d) {
+  const w = meal(d);
+  if (w) return `${clock(w.open)}–${clock(w.close)}`;
+  if (d.start_time) return `${clock(d.start_time)}${d.end_time ? '–' + clock(d.end_time) : ''}`;
+  return d.end_time ? `til ${clock(d.end_time)}` : '';
+}
+function dayText(d) {
+  const ds = days(d).slice().sort((a, b) => a - b);
+  if (d.valid_from && d.valid_until && d.valid_from === d.valid_until) return dateText(d.valid_from);
+  if (d.deal_type === 'recurring' && ds.length && ds.length < 7) return ds.map(n => DAYS[n]).join(', ');
+  if (repeats(d)) return 'Every day';
+  return d.valid_from ? dateText(d.valid_from) : '';
+}
+function whenNow(d) {
+  const w = meal(d), e = w ? w.close : d.end_time ? mins(d.end_time) : null;
+  return e != null ? `On now · til ${clock(e)}` : d.start_time ? `On now · started ${clock(d.start_time)}` : 'On now';
+}
+const whenLater = d => (untimedShow(d) ? 'Today · time not listed' : `Today · ${times(d)}`);
+const whenWeek = d => [dayText(d), times(d)].filter(Boolean).join(' · ');
+const happyHour = d => /happy[\s_-]*hour/i.test(`${d.title} ${(d.category_tags || []).join(' ')}`);
+// Happy hours first, then by time.
+const order = (a, b) => (happyHour(b) - happyHour(a)) || String(a.start_time || '').localeCompare(String(b.start_time || '')) || String(a.title).localeCompare(String(b.title));
+
+// What's on now, later today, the rest of the week, and coming up (dated, further out).
+function sortListings(list, now, open) {
+  const today = ymd(now), weekEnd = ymd(addDays(now, 6));
+  const on = [], later = [], week = [], ahead = [];
+  for (const d of list) {
+    if (!d || !d.title || (d.valid_until && String(d.valid_until).slice(0, 10) < today)) continue;
+    if (liveNow(d, now, open)) { on.push(d); continue; }
+    if (laterToday(d, now)) { later.push(d); continue; }
+    if (repeats(d)) { if ([1, 2, 3, 4, 5, 6, 0].some(i => runsOn(d, addDays(now, i)))) week.push(d); continue; }
+    const first = d.valid_from && String(d.valid_from).slice(0, 10) > today ? String(d.valid_from).slice(0, 10) : null;
+    if (first && first <= weekEnd) week.push(d);
+    else if (first) ahead.push(d);
+  }
+  const byDate = (a, b) => String(a.valid_from || '').localeCompare(String(b.valid_from || '')) || order(a, b);
+  return { on: on.sort(order), later: later.sort(order), week: week.sort((a, b) => (repeats(b) - repeats(a)) || byDate(a, b)), ahead: ahead.sort(byDate).slice(0, 6) };
+}
+
+// ------------------------------------------------------------ the page
+function item(d, when, now) {
+  return `<a class="item${now ? ' now' : ''}" href="deal.html?d=${encodeURIComponent(d.id)}">
+    <span class="when">${esc(when)}</span>
+    <span class="t">${esc(d.title)}${happyHour(d) && !/happy\s*hour/i.test(d.title) ? '<span class="hh">Happy hour</span>' : ''}</span>
+    ${d.price_info ? `<span class="offer">${esc(clip(d.price_info, 80))}</span>` : ''}
+    ${d.description ? `<span class="d">${esc(clip(d.description, 160))}</span>` : ''}</a>`;
+}
+// A business's location as the API sends it: hex EWKB for a point, or GeoJSON.
+function point(loc) {
+  if (loc && Array.isArray(loc.coordinates)) { const [lng, lat] = loc.coordinates.map(Number); return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null; }
+  if (typeof loc !== 'string' || !/^[0-9a-f]+$/i.test(loc) || loc.length < 42) return null;
+  const bytes = new Uint8Array(loc.match(/../g).map(h => parseInt(h, 16))), view = new DataView(bytes.buffer), little = bytes[0] === 1;
+  const type = view.getUint32(1, little);
+  if ((type & 0xff) !== 1) return null;
+  const at = type & 0x20000000 ? 9 : 5;
+  if (bytes.length < at + 16) return null;
+  const lng = view.getFloat64(at, little), lat = view.getFloat64(at + 8, little);
+  return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
+}
+function setRobots(noindex) {
+  let m = document.querySelector('meta[name="robots"]');
+  if (!noindex) { if (m) m.remove(); return; }
+  if (!m) { m = document.createElement('meta'); m.name = 'robots'; document.head.appendChild(m); }
+  m.content = 'noindex';
+}
+const cap = s => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
+
+function render(b, list, failed = false) {
+  const now = utahNow(), open = openNow(b.hours, now);
+  const { on, later, week, ahead } = sortListings(list, now, open);
+  const menu = safeLink(b.menu_url), site = safeLink(b.website);
+  const where = [b.address, b.address && b.city && String(b.address).includes(b.city) ? '' : b.city].filter(Boolean).join(', ');
+  const maps = where ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name} ${where}`)}` : null;
+  const pt = point(b.location);
+  const plan = pt ? `start.html?${new URLSearchParams({ lat: pt.lat.toFixed(5), lng: pt.lng.toFixed(5), near: clip(b.name, 60) })}` : 'start.html';
+  const todayHours = hoursFor(b.hours, now.getDay());
+  const hoursRows = Array.isArray(b.hours) ? b.hours.filter(h => h && h.day && h.hours) : [];
+  const kind = [cap(b.category), ...(Array.isArray(b.cuisines) ? b.cuisines.slice(0, 2).map(cap) : [])].filter(Boolean).join(' · ');
+  const nothing = !on.length && !later.length && !week.length && !ahead.length;
+  document.title = `${b.name}: today’s specials · PowHour`;
+  setRobots(nothing || failed);
+  const tel = b.phone ? String(b.phone).replace(/[^0-9+]/g, '') : '';
+  app.innerHTML = `
+    <p class="eyebrow">Specials and menu</p>
+    <h1>${esc(b.name)}</h1>
+    ${kind || b.city ? `<p class="sub">${esc([kind, b.city].filter(Boolean).join(' · '))}</p>` : ''}
+    ${open === true ? `<span class="status">Open now${todayHours ? ` · ${esc(todayHours)}` : ''}</span>` : open === false ? `<span class="status closed">Closed now${todayHours && !/closed/i.test(todayHours) ? ` · today ${esc(todayHours)}` : ''}</span>` : ''}
+    ${menu ? `<a class="fullmenu" id="fullmenu" href="${esc(menu)}" target="_blank" rel="noopener nofollow">🍽️ Full menu ↗</a>`
+      : site ? `<a class="fullmenu" id="fullmenu" href="${esc(site)}" target="_blank" rel="noopener nofollow">🍽️ Full menu on their website ↗</a>` : ''}
+    ${on.length ? `<h2>On now <span class="n">${on.length}</span></h2>${on.map(d => item(d, whenNow(d), true)).join('')}` : ''}
+    ${later.length ? `<h2>Later today</h2>${later.map(d => item(d, whenLater(d))).join('')}` : ''}
+    ${!on.length && !later.length && !nothing && !failed ? '<div class="empty" id="nottoday"><b>Nothing special listed for today</b><p>Ask your server what’s on. Here’s what’s coming up.</p></div>' : ''}
+    ${week.length ? `<h2>This week</h2>${week.map(d => item(d, whenWeek(d))).join('')}` : ''}
+    ${ahead.length ? `<h2>Coming up</h2>${ahead.map(d => item(d, whenWeek(d))).join('')}` : ''}
+    ${failed ? `<div class="empty" id="failed"><b>Couldn’t load today’s specials</b><p>Check your connection and <a href="${esc(location.href)}">try again</a>.</p></div>` : ''}
+    ${nothing && !failed ? `<div class="empty" id="none"><b>No specials posted yet</b>
+      <p>${esc(b.name)} hasn’t listed happy hours or specials on PowHour yet. Ask your server what’s on today.</p>
+      ${!menu && !site ? '<p>We don’t have a link to their menu yet either.</p>' : ''}</div>` : ''}
+    <h2>Visit</h2>
+    <div class="info">
+      ${hoursRows.length ? `<div class="r"><span class="i">🕐</span><div class="v"><details class="hours"><summary>${todayHours ? `Today: ${esc(todayHours)}` : 'Hours'}</summary>
+        <table>${hoursRows.map(h => `<tr${String(h.day).toLowerCase() === DAY_NAMES[now.getDay()].toLowerCase() ? ' class="today"' : ''}><td>${esc(h.day)}</td><td>${esc(h.hours)}</td></tr>`).join('')}</table>
+        <span class="small">Hours can change. Call ahead if it matters.</span></details></div></div>` : ''}
+      ${where ? `<div class="r"><span class="i">📍</span><div class="v">${esc(where)}</div>${maps ? `<a class="act" id="directions" href="${maps}" target="_blank" rel="noopener">Directions</a>` : ''}</div>` : ''}
+      ${tel ? `<div class="r"><span class="i">📞</span><div class="v">${esc(b.phone)}</div><a class="act" id="call" href="tel:${esc(tel)}">Call</a></div>` : ''}
+      ${site && site !== menu ? `<div class="r"><span class="i">🌐</span><div class="v"><a href="${esc(site)}" target="_blank" rel="noopener nofollow">${esc(clip(site.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, ''), 40))}</a></div></div>` : ''}
+    </div>
+    <a class="cta" id="plan" href="${esc(plan)}">🗓️ Plan a night here</a>
+    <p class="why">Pick a time, add a stop or two, text one link. Friends vote, no app needed.</p>
+    ${b.claimed ? '' : `<a class="claim" id="claim" href="claim.html?b=${encodeURIComponent(id)}"><b>Is this your place?</b><span>Claim it free to post your specials and happy hour here. No fees, no ads.</span></a>`}
+    <footer>Specials come from ${esc(b.name)} and its PowHour listings. Nothing here is paid or sponsored.<br>
+      <a id="cards" href="qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?b=${id}`, t: clip(b.name, 70), k: 'menu' })}">Print table cards for this page</a> · <a href="index.html">PowHour</a></footer>`;
+}
+
+async function get(path) {
+  const r = await fetch(API + path, { headers: { apikey: KEY } });
+  if (!r.ok) throw new Error(String(r.status));
+  return r.json();
+}
+async function load() {
+  if (!UUID.test(id)) { app.innerHTML = '<h1 style="margin-top:18px">That link looks incomplete.</h1><p class="sub">Scan the code on your table again, or ask your server.</p>'; setRobots(true); return; }
+  const today = ymd(utahNow());
+  let b = null, list = [], failed = false;
+  try {
+    const [rows, deals] = await Promise.all([
+      get(`businesses?id=eq.${id}&select=id,name,category,cuisines,address,city,phone,website,menu_url,hours,location,claimed`),
+      get(`deals?business_id=eq.${id}&is_active=eq.true&or=(valid_until.is.null,valid_until.gte.${today})&select=id,title,description,price_info,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,category_tags&order=valid_from.asc.nullsfirst&limit=80`).catch(() => { failed = true; return []; }),
+    ]);
+    b = (rows || [])[0] || null;
+    list = Array.isArray(deals) ? deals : [];
+  } catch {
+    app.innerHTML = '<h1 style="margin-top:18px">Couldn’t load this menu.</h1><p class="sub">Check your connection.</p><button class="btn" id="retry" type="button">Try again</button>';
+    document.getElementById('retry').onclick = () => { app.innerHTML = '<p class="sub" style="margin-top:18px">Loading…</p>'; load(); };
+    return;
+  }
+  if (!b || !b.name) { app.innerHTML = '<h1 style="margin-top:18px">We couldn’t find this place.</h1><p class="sub">The code may be old. Ask your server, or <a href="menu.html">find a place on PowHour</a>.</p>'; setRobots(true); return; }
+  render(b, list, failed);
+}
+
+// ------------------------------------------------------------ no id: how it works, and find your place
+function landing() {
+  document.title = 'Free QR menus and table cards · PowHour';
+  app.innerHTML = `
+    <p class="eyebrow">For restaurants and bars</p>
+    <h1>A free QR menu for your tables</h1>
+    <p class="sub">Guests scan the card on the table and see what’s on now: today’s specials and happy hour first, then your full menu, hours and directions. Free, no app for them, no fees for you.</p>
+    <ol class="steps">
+      <li><b>Find your place</b> below and open its menu page.</li>
+      <li><b>Claim it free</b> to post your specials and happy hour. They show at the right time, every day.</li>
+      <li><b>Print table cards</b> from your menu page: a folded table tent, a 4×6 card or stickers.</li>
+    </ol>
+    <label for="q" class="small" style="font-weight:700">Your restaurant or bar</label>
+    <input id="q" type="search" autocomplete="off" placeholder="e.g. Red Iguana">
+    <ul class="results" id="results"></ul>
+    <p class="small">Not listed? Email <a href="mailto:support@powhour.com?subject=Add%20my%20place%20to%20PowHour">support@powhour.com</a> with its name and address. <a href="for-business.html">More for businesses</a></p>`;
+  let timer = null, latest = 0;
+  document.getElementById('q').addEventListener('input', e => {
+    clearTimeout(timer);
+    const q = e.target.value, list = document.getElementById('results');
+    if (q.trim().length < 2) { list.innerHTML = ''; return; }
+    timer = setTimeout(async () => {
+      const ask = ++latest, term = q.trim().replace(/[%*,()]/g, ' ');
+      let rows = [];
+      try { rows = await get(`businesses?select=id,name,city,address&name=ilike.*${encodeURIComponent(term)}*&order=name&limit=15`); } catch {}
+      if (ask !== latest) return;
+      list.innerHTML = rows.length
+        ? rows.map(r => `<li><a href="menu.html?b=${esc(r.id)}"><b>${esc(r.name)}</b><span class="small">${esc(r.address || r.city || '')}</span></a></li>`).join('')
+        : '<li class="small">No match yet. Try a shorter name.</li>';
+    }, 300);
+  });
+}
+
+if (new URLSearchParams(location.search).has('b')) load(); else landing();
+</script>
+</body>
+</html>

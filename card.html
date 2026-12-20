@@ -36,7 +36,7 @@
   .stage { display:flex; justify-content:center; padding:12px 0 40px; }
 
   /* The printed sheet, sized in inches. On screen it's scaled to fit (zoom, set by the script). */
-  .sheet { background:#fff; color:var(--ink); box-shadow:0 10px 30px rgba(14,26,43,.14); overflow:hidden; position:relative; }
+  .sheet { flex:none; background:#fff; color:var(--ink); box-shadow:0 10px 30px rgba(14,26,43,.14); overflow:hidden; position:relative; }
   .sheet.card { width:4in; height:6in; }
   .sheet.tent { width:8.5in; height:11in; }
   .panel { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; height:100%; padding:.32in .3in .26in; }

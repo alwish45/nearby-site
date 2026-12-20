@@ -1,5 +1,5 @@
 # Cloudflare Pages only (DEPLOY_PREVIEWS.md); GitHub Pages ignores this file.
-# Short links to pages. /p/CODE, /e/CODE, /g/CODE, /d/ID, /n/CODE and /v/HOTEL
+# Short links to pages. /p/CODE, /e/CODE, /g/CODE, /d/ID, /n/CODE, /m/ID and /v/HOTEL
 # are answered by functions/_middleware.js. /start, /guide, /visit and /hotels
 # work as they are.
 /plan          /start        302

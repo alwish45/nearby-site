@@ -14,6 +14,11 @@
 // script runs, so the pages work unchanged. Anything else, or any failure or
 // slow answer, serves the site as it is.
 //
+// A restaurant's or bar's QR menu (/m/ID, or menu.html?b=ID) previews as
+//   "Quarters: today’s specials 🍻"
+//   "Happy Hour · Trivia Night · Salt Lake City. Specials, hours and directions, no app needed."
+// from the business and its live listings (the same reads menu.html makes).
+//
 // A hotel's guest page (/v/KEY, or visit.html?h=KEY) previews as
 //   "Sample Hotel guests: tonight in Salt Lake 🌙"
 // from the site's own hotels.json (no Supabase call).
@@ -36,8 +41,9 @@ const KINDS = {
   deal: ['d', 'deal', 'd'],
   newsletter: ['n', 'newsletter', 'n'],
   hotel: ['v', 'visit', 'h'],
+  menu: ['m', 'menu', 'b'],
 };
-const VALID = { deal: UUID, hotel: HOTEL };
+const VALID = { deal: UUID, hotel: HOTEL, menu: UUID };
 
 // Which shared thing a request is for, or null.
 //   { kind, code, page: 'vote', short: true }
@@ -144,7 +150,20 @@ function hotelPreview(h) {
     image: 'img/share-visit.png',
   };
 }
-export const PREVIEW = { plan: planPreview, event: eventPreview, group: groupPreview, deal: dealPreview, newsletter: newsletterPreview, hotel: hotelPreview };
+// A QR menu (menu.html?b=ID): the place's name and the specials it lists
+// (only titles it posted; nothing made up), or what the page has without them.
+function menuPreview(b) {
+  const titles = [...new Set((Array.isArray(b.deals) ? b.deals : []).map(d => clip(d && d.title, 40)).filter(Boolean))].slice(0, 3);
+  const city = clip(b.city, 30);
+  return {
+    title: `${clip(b.name || 'Today’s specials', 60)}: today’s specials 🍻`,
+    description: clip(titles.length
+      ? `${[...titles, city].filter(Boolean).join(' · ')}. Specials, hours and directions, no app needed.`
+      : `Hours, directions and the menu${city ? ` in ${city}` : ''}. No app needed.`, 190),
+    image: 'img/share-deal.png',
+  };
+}
+export const PREVIEW = { plan: planPreview, event: eventPreview, group: groupPreview, deal: dealPreview, newsletter: newsletterPreview, hotel: hotelPreview, menu: menuPreview };
 
 // ------------------------------------------------------------ the page
 const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -188,6 +207,13 @@ async function load(kind, code, env, url) {
     case 'newsletter': return rpc('get_newsletter', { p_code: code });
     case 'deal': {
       const r = await fetch(`${SUPABASE}/rest/v1/deals?id=eq.${code}&select=title,price_info,image_url,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,businesses(name,city)`, opts);
+      return r.ok ? ((await r.json())[0] || null) : null;
+    }
+    case 'menu': {
+      // Live listings only: anon sees active, reviewed ones; ended ones are left out here.
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+      const q = `id=eq.${code}&select=name,city,deals(title,valid_until)&deals.is_active=eq.true&deals.or=(valid_until.is.null,valid_until.gte.${today})&deals.limit=6`;
+      const r = await fetch(`${SUPABASE}/rest/v1/businesses?${q}`, opts);
       return r.ok ? ((await r.json())[0] || null) : null;
     }
   }

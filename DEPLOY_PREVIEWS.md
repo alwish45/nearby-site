@@ -9,7 +9,8 @@ on the plan"). With this turned on, a plan link previews as, for example:
 
 Events, groups, deals and newsletters get the same treatment, and a hotel's
 guest page (`powhour.com/v/KEY`, HOTELS.md) previews as "NAME guests: tonight
-in Salt Lake 🌙". Short links
+in Salt Lake 🌙". A restaurant's QR menu (`powhour.com/m/ID`, menu.html)
+previews as "NAME: today’s specials 🍻". Short links
 (`powhour.com/p/CODE`) also start answering with HTTP 200 instead of the 404
 that GitHub Pages gives them, which can stop iMessage and Android from showing
 a preview at all.
@@ -88,7 +89,8 @@ In deal-finder-v2:
   requests a day.
 - `_redirects` gives `/plan`, `/new`, `/groups` and `/newsletters` on Cloudflare.
 - Once `/v/KEY` works on powhour.com, set `USE_SHORT = true` in `card.html` so
-  new hotel QR cards use the short link (HOTELS.md).
+  new hotel QR cards use the short link (HOTELS.md), and in `qr.html` so new
+  QR codes use powhour.com/g/CODE, /m/ID and the rest.
 - Later: opening powhour.com links straight in the app (universal links) needs
   an `apple-app-site-association` file here and a new app build
   (SHORT_LINKS.md, "Later").

@@ -35,6 +35,8 @@
   .cta { display:block; text-align:center; background:var(--fill); color:#fff; text-decoration:none; font-weight:800; padding:14px; border-radius:14px; margin-top:24px; }
   .open { background:#fff; color:var(--ink); border:1.5px solid var(--line); }
   .small { font-size:14px; color:var(--muted); }
+  .qrline { margin:12px 0 0; }
+  .qrline a { color:var(--muted); font-weight:700; }
   [hidden] { display:none !important; }
 </style>
 </head>
@@ -85,6 +87,9 @@ function whenText(d) {
   return [day, time, until].filter(Boolean).join(' · ');
 }
 
+// A poster, card or table tent with a QR code for this page (qr.html).
+const qrHref = (d, b) => `qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?d=${id}`, t: `${d.title}${b.name ? ` at ${b.name}` : ''}`.slice(0, 70), k: 'deal' })}`;
+
 async function load() {
   if (!/^[0-9a-f-]{36}$/.test(id)) { app.innerHTML = '<h1>That link looks incomplete.</h1><p class="sub">Ask your friend to share it again.</p>'; return; }
   let d = null, failed = false;
@@ -117,6 +122,7 @@ async function load() {
       ${menu ? `<a class="ghost" href="${esc(menu)}" target="_blank" rel="noopener">🍽️ Menu</a>` : ''}
       ${site ? `<a class="ghost" href="${esc(site)}" target="_blank" rel="noopener">🌐 Website</a>` : ''}
     </div>
+    ${over ? '' : `<p class="small qrline"><a id="qrcode" href="${esc(qrHref(d, b))}">🔳 Print a QR code for this</a></p>`}
     ${(window.PH ? PH.openAppLink : () => '')(`nearby://deal/${id}`)}`;
   document.getElementById('sharedeal').onclick = () => (window.PH ? PH.share : o => prompt('Copy this link', o.url))({ title: d.title,
     text: `${d.title}${b.name ? ` at ${b.name}` : ''} 👀${whenText(d) && !over ? ` (${whenText(d)})` : ''}. Want to go?`, url: location.href.split('#')[0] });

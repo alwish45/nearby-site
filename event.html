@@ -55,6 +55,7 @@
   .fromhost b { color:#7a5a12; }
   .fromhost p { margin:6px 0 0; white-space:pre-wrap; }
   .small { font-size:14px; color:var(--muted); }
+  .qrline a { color:var(--muted); font-weight:700; }
   .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
   .cta { display:block; text-align:center; background:var(--fill); color:#fff; text-decoration:none; font-weight:800; padding:14px; border-radius:14px; margin-top:24px; }
   .err { color:#b91c1c; font-weight:700; margin-top:8px; }
@@ -211,6 +212,7 @@ function render() {
       ${!ev.cancelled ? `<div class="row" style="margin-top:10px"><input type="text" id="note" maxlength="300" placeholder="Add a comment" aria-label="Add a comment"><button class="btn" onclick="addNote()">Post</button></div>` : ''}
       ${noteErr ? `<p class="err">${esc(noteErr)}</p>` : ''}</div>
     ${host ? '<p class="small">You’re a host. Open PowHour on your phone to edit the event, message guests or cancel it.</p>' : ''}
+    ${!ev.cancelled && !done ? `<p class="small qrline"><a id="qrcode" href="${esc(`qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?e=${code}`, t: String(ev.title || '').slice(0, 70), k: 'event' })}`)}">🔳 Print a QR code for this invite</a></p>` : ''}
     ${(window.PH ? PH.openAppLink : () => '')(`nearby://event/${code}`)}`;
 }
 

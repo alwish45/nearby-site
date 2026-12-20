@@ -147,7 +147,7 @@ async function showOne() {
         <div class="body">${linkify(i.body)}</div>
         <button class="linkbtn" type="button" data-report="${Number(i.id)}">Report this issue</button></details>`).join('')
       : '<p class="empty">No issues yet. Subscribe in the app to get the first one.</p>'}</div>
-    <p style="text-align:center"><button class="linkbtn" type="button" data-report="">Report this newsletter</button> · <a class="linkbtn" href="newsletter.html">More local newsletters</a></p>`;
+    <p style="text-align:center"><button class="linkbtn" type="button" data-report="">Report this newsletter</button> · <a class="linkbtn" id="qrcode" href="${esc(`qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?n=${n.code || code}`, t: String(n.name || '').slice(0, 70), k: 'newsletter' })}`)}">QR code</a> · <a class="linkbtn" href="newsletter.html">More local newsletters</a></p>`;
   document.getElementById('share').onclick = () => (window.PH ? PH.share : o => prompt('Copy this link', o.url))({ title: n.name,
     text: `${emoji(n)} ${n.name}${list[0] ? `: the latest is “${list[0].title}”` : ''}. Read it free, no app needed:`, url: location.href.split('#')[0] });
   app.querySelectorAll('[data-report]').forEach(b => { b.onclick = async () => {

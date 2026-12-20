@@ -13,6 +13,7 @@ const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.xml': 'application/xml' };
 
 // hotels: replaces hotels.json (an Error makes it fail to load). now: a fixed clock.
+// handlers: { name: (body, url) => answer }, name being the last part of the path (an RPC or a table).
 export async function openPage(path, { handlers = {}, ua, hotels, now, viewport = { width: 390, height: 844 } } = {}) {
   const b = await getBrowser();
   const context = await b.newContext({ timezoneId: 'America/Denver', viewport, ...(ua ? { userAgent: ua } : {}) });
@@ -32,11 +33,11 @@ export async function openPage(path, { handlers = {}, ua, hotels, now, viewport 
     if (u.hostname !== SUPA_HOST) return route.abort();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const fn = u.pathname.split('/').pop(); let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch {}
-    state.calls.push({ fn, body });
+    state.calls.push({ fn, body, url: req.url() });
     const h = handlers[fn];
     const reply = (status, data) => route.fulfill({ status, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(data ?? null) });
     if (!h) return reply(404, { message: 'nope' });
-    const res = await h(body);
+    const res = await h(body, u);
     if (res && res.__status) return reply(res.__status, res.__body);
     return reply(200, res);
   });

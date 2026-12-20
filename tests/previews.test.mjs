@@ -178,3 +178,36 @@ test('a hotel short link is served with HTTP 200, its name in the preview from h
   assert.match(u.html, /og:title" content="Your Salt Lake companion"/);
   assert.match(u.html, /replaceState\(null, '', "\/visit\.html\?h=no-such-hotel"/);
 });
+
+test('a QR menu: /m/ID and menu.html?b=ID get a preview with the place’s name and the specials it lists', async () => {
+  assert.deepEqual(routeOf(`https://powhour.com/m/${ID.toUpperCase()}`), { kind: 'menu', code: ID, page: 'menu', short: true });
+  assert.deepEqual(routeOf(`https://powhour.com/menu.html?b=${ID}`), { kind: 'menu', code: ID, page: 'menu', short: false });
+  for (const u of ['https://powhour.com/m/abc', 'https://powhour.com/menu', 'https://powhour.com/menu.html?b=nope', `https://powhour.com/m/${ID}/x`]) assert.equal(routeOf(u), null, u);
+  assert.deepEqual(PREVIEW.menu({ name: 'Quarters', city: 'Salt Lake City', deals: [{ title: 'Happy Hour' }, { title: 'Trivia Night' }, { title: 'Happy Hour' }, { title: 'Wings' }, { title: 'Late' }] }), {
+    title: 'Quarters: today’s specials 🍻',
+    description: 'Happy Hour · Trivia Night · Wings · Salt Lake City. Specials, hours and directions, no app needed.',
+    image: 'img/share-deal.png',
+  });
+  // Nothing listed: no specials are made up.
+  assert.equal(PREVIEW.menu({ name: 'Quarters', city: 'Salt Lake City', deals: [] }).description, 'Hours, directions and the menu in Salt Lake City. No app needed.');
+
+  const r = await serve(`https://powhour.com/m/${ID}`, [{ name: 'Quarters', city: 'Salt Lake City', deals: [{ title: 'Happy Hour' }] }]);
+  assert.equal(r.status, 200);
+  assert.match(r.html, /<title>Quarters: today’s specials 🍻<\/title>/);
+  assert.match(r.html, /<meta property="og:description" content="Happy Hour · Salt Lake City\. Specials, hours and directions, no app needed\.">/);
+  assert.match(r.html, /<meta property="og:url" content="https:\/\/powhour.com\/m\/0b9d8f5e-1111-4a2b-9c3d-123456789abc">/);
+  assert.match(r.html, /history\.replaceState\(null, '', "\/menu\.html\?b=0b9d8f5e-1111-4a2b-9c3d-123456789abc"/);
+  const asked = new URL(r.asked[0]);
+  assert.equal(asked.pathname, '/rest/v1/businesses');
+  assert.equal(asked.searchParams.get('id'), `eq.${ID}`);
+  assert.equal(asked.searchParams.get('select'), 'name,city,deals(title,valid_until)');
+  assert.equal(asked.searchParams.get('deals.is_active'), 'eq.true');
+  assert.match(asked.searchParams.get('deals.or'), /^\(valid_until\.is\.null,valid_until\.gte\.\d{4}-\d{2}-\d{2}\)$/);
+  // Down or unknown: the page's own generic preview.
+  for (const answer of [new Error('down'), []]) {
+    const d = await serve(`https://powhour.com/m/${ID}`, answer);
+    assert.equal(d.status, 200);
+    assert.match(d.html, /og:title" content="Today’s specials and the menu 🍻"/);
+  }
+  assert.ok(JSON.parse(read('_routes.json')).include.includes('/m/*'));
+});

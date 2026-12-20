@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Make a QR code · PowHour</title>
+<meta name="description" content="Free QR codes for any PowHour page: a poster, a 4×6 card, a table tent or stickers for your plan, event, group, deal, newsletter or menu. No account, no fees.">
+<meta property="og:title" content="Free QR codes for your PowHour page">
+<meta property="og:description" content="Print a poster, card, table tent or stickers that open your plan, event, group or menu. Free, no app needed.">
+<meta property="og:url" content="https://alwish45.github.io/nearby-site/qr.html">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style id="page-size">@page { size: letter portrait; margin: 0; }</style>
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
+  .controls { max-width:560px; margin:0 auto; padding:20px 16px 8px; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--accent); }
+  h1 { font-size:27px; line-height:1.15; letter-spacing:-0.4px; margin:14px 0 4px; }
+  .sub { color:var(--muted); margin:0 0 14px; }
+  label { display:block; font-weight:700; font-size:15px; margin:12px 0 6px; }
+  input[type=text], input[type=url] { width:100%; font:inherit; font-size:17px; padding:12px 14px; border:1.5px solid #c9d4e0; border-radius:12px; background:#fff; color:var(--ink); }
+  input:focus { outline:3px solid #f2cdc5; border-color:var(--fill); }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 12px; }
+  .chip { font:inherit; font-size:15px; border:1.5px solid var(--line); background:#fff; color:inherit; border-radius:999px; padding:8px 14px; cursor:pointer; min-height:44px; }
+  .chip[aria-pressed=true] { border-color:var(--ink); background:var(--ink); color:#fff; }
+  .btn { display:block; width:100%; font:inherit; font-weight:800; font-size:17px; border:0; border-radius:14px; padding:14px; background:var(--fill); color:#fff; cursor:pointer; text-align:center; text-decoration:none; margin-top:12px; }
+  .row { display:flex; gap:8px; margin-top:8px; }
+  .ghost { flex:1; font:inherit; font-weight:800; font-size:15px; background:#fff; color:var(--ink); border:1.5px solid #c9d4e0; border-radius:12px; padding:11px 10px; min-height:46px; cursor:pointer; text-align:center; }
+  .notice { background:#fff4d6; border:1px solid #f1d58c; border-radius:12px; padding:12px 14px; font-size:16px; margin:12px 0; }
+  .for { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 4px; }
+  .for b { display:block; font-size:18px; line-height:1.3; }
+  .for a { font-size:14px; color:var(--muted); word-break:break-all; }
+  details.words { margin-top:10px; }
+  details.words summary { cursor:pointer; font-weight:700; color:var(--fill); padding:6px 0; }
+  .small { font-size:15px; color:var(--muted); }
+  .small a { color:var(--fill); font-weight:700; }
+  button:focus-visible, a:focus-visible, summary:focus-visible { outline:3px solid #2d6cdf; outline-offset:2px; }
+  .stage { display:flex; justify-content:center; padding:12px 0 40px; }
+
+  /* The printed sheet, sized in inches. On screen it's scaled to fit (zoom, set by the script). */
+  .sheet { flex:none; background:#fff; color:var(--ink); box-shadow:0 10px 30px rgba(14,26,43,.14); overflow:hidden; position:relative; }
+  .sheet.poster, .sheet.tent, .sheet.stickers { width:8.5in; height:11in; }
+  .sheet.card { width:4in; height:6in; }
+  .panel { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; height:100%; padding:.32in .3in .26in; }
+  .band { position:absolute; left:0; right:0; top:0; height:.12in; background:var(--accent); }
+  .brand { font-weight:900; font-size:15pt; letter-spacing:-.4px; }
+  .brand span { color:var(--accent); }
+  .head { font-weight:900; letter-spacing:-.6px; line-height:1.05; margin:.14in 0 .08in; overflow-wrap:anywhere; font-size:22pt; }
+  .line { font-size:12pt; line-height:1.35; color:#26364b; margin:0; max-width:3.3in; }
+  .qr { width:2.2in; height:2.2in; margin:.16in auto .08in; }
+  .qr svg { width:100%; height:100%; display:block; }
+  .url { font-size:7.5pt; color:var(--muted); font-family:ui-monospace, Menlo, monospace; overflow-wrap:anywhere; }
+  .free { margin-top:auto; font-size:9pt; font-weight:800; color:var(--fill); }
+  .card .head.mid { font-size:19pt; }
+  .card .head.long { font-size:16pt; }
+  /* Letter poster */
+  .poster .panel { padding:.75in .7in .55in; }
+  .poster .band { height:.25in; }
+  .poster .brand { font-size:24pt; }
+  .poster .head { font-size:54pt; margin:.3in 0 .14in; }
+  .poster .head.mid { font-size:42pt; }
+  .poster .head.long { font-size:32pt; }
+  .poster .line { font-size:20pt; max-width:6.6in; }
+  .poster .qr { width:4.6in; height:4.6in; margin:.4in auto .14in; }
+  .poster .url { font-size:11pt; }
+  .poster .free { font-size:14pt; }
+  /* Table tent: a letter sheet folded across the middle; the top half is upside down so both sides read standing. */
+  .tent .panel { height:5.5in; flex-direction:row; align-items:center; text-align:left; gap:.35in; padding:.4in .55in; }
+  .tent .panel.top { transform:rotate(180deg); }
+  .tent .words { flex:1; min-width:0; }
+  .tent .head { font-size:30pt; }
+  .tent .head.mid { font-size:24pt; }
+  .tent .head.long { font-size:19pt; }
+  .tent .line { font-size:14pt; max-width:none; }
+  .tent .qrbox { flex:none; text-align:center; }
+  .tent .qr { width:3in; height:3in; margin:0 0 .08in; }
+  .tent .free { margin-top:.14in; font-size:11pt; }
+  .tent .fold { position:absolute; left:0; right:0; top:5.5in; border-top:1px dashed #c3cedb; }
+  .tent .fold span { position:absolute; right:.2in; top:-.09in; background:#fff; padding:0 4px; font-size:7pt; color:#9aa7b6; }
+  /* A sheet of 12 stickers, 2.5in square (cut them out, or print on 2.5in square label sheets). */
+  .stickers .grid { position:absolute; left:.3in; top:.2in; display:grid; grid-template-columns:repeat(3, 2.5in); grid-auto-rows:2.5in; gap:.2in; }
+  .sticker { border:1px dashed #d3dbe5; border-radius:.12in; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; padding:.1in; }
+  .sticker .qr { width:1.7in; height:1.7in; margin:0 0 .05in; }
+  .sticker .scan { font-size:9pt; font-weight:800; line-height:1.15; max-width:2.2in; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
+  .sticker .brand { font-size:9pt; }
+  @media print {
+    body { background:#fff; }
+    .controls { display:none; }
+    .stage { padding:0; display:block; }
+    .sheet { box-shadow:none; zoom:1 !important; }
+    .sheet, .band { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <h1>Make a QR code</h1>
+  <p class="sub">Free for any PowHour page: your plan, event, group, deal, newsletter or menu. Print it or download it. No account.</p>
+
+  <form id="ask" hidden>
+    <label for="link">Paste a PowHour link</label>
+    <input id="link" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="powhour.com/g/…">
+    <p class="notice" id="problem" role="alert" hidden></p>
+    <button class="btn" type="submit">Make the code</button>
+    <p class="small">Copy the link with 📤 Share on your plan, event, group or menu, or in the PowHour app.</p>
+  </form>
+
+  <div id="made" hidden>
+    <div class="for"><b id="fortitle"></b><a id="forlink" target="_blank" rel="noopener"></a></div>
+    <details class="words">
+      <summary>Change the words</summary>
+      <label for="head">Headline</label>
+      <input id="head" type="text" maxlength="70">
+      <label for="line">Line under it</label>
+      <input id="line" type="text" maxlength="90">
+    </details>
+    <div class="chips" role="group" aria-label="What to print">
+      <button class="chip" type="button" data-format="poster" aria-pressed="false">Poster (letter)</button>
+      <button class="chip" type="button" data-format="card" aria-pressed="false">4×6 card</button>
+      <button class="chip" type="button" data-format="tent" aria-pressed="false">Table tent (folded)</button>
+      <button class="chip" type="button" data-format="stickers" aria-pressed="false">12 stickers</button>
+    </div>
+    <button class="btn" type="button" id="print">🖨️ Print</button>
+    <div class="row">
+      <button class="ghost" type="button" id="png">⬇️ Download PNG</button>
+      <button class="ghost" type="button" id="svg">⬇️ Download SVG</button>
+    </div>
+    <p class="small" id="tip"></p>
+    <p class="small"><a href="qr.html" id="another">Make a code for a different page</a></p>
+  </div>
+</div>
+<div class="stage" id="stage" hidden><div class="sheet poster" id="sheet"></div></div>
+<script src="vendor/qrcode.js"></script>
+<script>
+// Free QR codes for PowHour pages: qr.html?u=<PowHour link>&t=<title>&k=<kind>
+// (kind: plan, event, group, deal, newsletter, visit or menu; worked out from
+// the link when it's missing). Prints a letter poster, a 4×6 card, a folded
+// table tent or a sheet of 12 stickers, and downloads the bare code as PNG or
+// SVG. Drawn here with vendor/qrcode.js; no QR service is called.
+//
+// Only PowHour pages: this site, alwish45.github.io/nearby-site and
+// powhour.com. Anything else gets a friendly no, so this is never a way to
+// hide where a link goes.
+const SITE_URL = 'https://alwish45.github.io/nearby-site/';
+// LATER: once powhour.com is served by Cloudflare Pages (DEPLOY_PREVIEWS.md)
+// and its short links answer there, set USE_SHORT = true. Codes then point at
+// powhour.com/g/CODE, /m/ID…: shorter, so a simpler code that scans more easily.
+const USE_SHORT = false;
+const SHORT = 'https://powhour.com';
+const CODE = /^[a-z0-9]{5,16}$/, UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/, HOTEL = /^[a-z0-9][a-z0-9-]{0,39}$/;
+// page: [kind, the one query value that matters, short-link letter, what it looks like]
+const PAGES = {
+  vote: ['plan', 'p', 'p', CODE], event: ['event', 'e', 'e', CODE], group: ['group', 'c', 'g', CODE], deal: ['deal', 'd', 'd', UUID],
+  newsletter: ['newsletter', 'n', 'n', CODE], menu: ['menu', 'b', 'm', UUID], visit: ['visit', 'h', 'v', HOTEL],
+};
+const LETTERS = Object.fromEntries(Object.entries(PAGES).map(([page, [, , letter]]) => [letter, page]));
+const KIND = {
+  plan: ['Vote on the plan', 'Scan to vote and RSVP, no app needed.'],
+  event: ['You’re invited', 'Scan to RSVP, no app needed.'],
+  group: ['Join the group', 'Scan to join, no app needed.'],
+  deal: ['See the details', 'Scan for the details, no app needed.'],
+  newsletter: ['Read the newsletter', 'Scan to read it, no app needed.'],
+  menu: ['Today’s specials', 'Scan for today’s specials and the menu, no app needed.'],
+  visit: ['What’s good tonight?', 'Scan for tonight’s events and happy hours nearby, no app needed.'],
+  page: ['PowHour', 'Scan to open it, no app needed.'],
+};
+// Never put on a code: an organizer link's key would make anyone who scans it an organizer.
+const PRIVATE_PARAMS = ['org'];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clip = (s, n) => { const t = String(s ?? '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+const params = new URLSearchParams(location.search);
+const FORMATS = ['poster', 'card', 'tent', 'stickers'];
+let format = null, target = null; // target: { url, kind, head, line }
+
+// A pasted or passed link, as the PowHour page it opens: { url, kind } (the
+// url is what goes in the code), or { error: 'other' | 'incomplete' | 'empty' }.
+function pagePath(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return { error: 'empty' };
+  if (/^(www\.)?powhour\.com(\/|$)/i.test(s) || /^alwish45\.github\.io\//i.test(s)) s = `https://${s}`;
+  if (!/^https?:\/\//i.test(s)) return { error: 'other' };
+  let u;
+  try { u = new URL(s); } catch { return { error: 'other' }; }
+  if (u.username || u.password) return { error: 'other' };
+  const here = new URL('.', location.href);
+  const host = u.hostname.toLowerCase();
+  let rel = null;
+  if (u.origin === here.origin && u.pathname.startsWith(here.pathname)) rel = u.pathname.slice(here.pathname.length);
+  else if (u.protocol === 'https:' && host === 'alwish45.github.io' && /^\/nearby-site(\/|$)/.test(u.pathname)) rel = u.pathname.replace(/^\/nearby-site\/?/, '');
+  else if (u.protocol === 'https:' && (host === 'powhour.com' || host === 'www.powhour.com') && !u.port) rel = u.pathname.slice(1);
+  if (rel == null) return { error: 'other' };
+  rel = rel.replace(/\/+$/, '');
+  if (!/^[a-z0-9._/-]*$/i.test(rel) || /(^|\/)\.\.?(\/|$)/.test(rel)) return { error: 'other' };
+  const q = new URLSearchParams(u.search);
+  PRIVATE_PARAMS.forEach(k => q.delete(k));
+  // A short link (/g/CODE): its page and code.
+  const short = /^([a-z])\/([^/]+)$/i.exec(rel);
+  const page = short ? LETTERS[short[1].toLowerCase()] : rel.replace(/\.html$/i, '').toLowerCase();
+  if (short && !page) return { error: 'other' };
+  const known = PAGES[page];
+  const code = known ? (short ? short[2] : q.get(known[1]) || '').toLowerCase() : null;
+  if (known && (code || page !== 'visit')) {
+    if (!known[3].test(code)) return { error: 'incomplete' };
+    // Only the code goes on it: nothing else from the link (no keys, no tracking).
+    const url = USE_SHORT ? `${SHORT}/${known[2]}/${code}` : `${SITE_URL}${page}.html?${known[1]}=${encodeURIComponent(code)}`;
+    return { url, kind: known[0] };
+  }
+  // Any other page (a stay area's guide, start a plan…), with its own settings kept.
+  const search = q.toString() ? `?${q}` : '';
+  const file = rel === '' || rel.toLowerCase() === 'index' ? '' : rel.includes('.') ? rel : `${rel}.html`;
+  return { url: `${SITE_URL}${file}${search}${u.hash}`, kind: page === 'visit' ? 'visit' : 'page' };
+}
+
+// The code as SVG in module units (white quiet zone of `margin` modules), so
+// it prints sharp at any size. One path; each dark module is "M x,y h1v1h-1z".
+function qrModules(text) { const q = qrcode(0, 'M'); q.addData(text); q.make(); return q; }
+function qrSvg(text, margin = 0, label = 'QR code') {
+  const q = qrModules(text), n = q.getModuleCount(), size = n + margin * 2;
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + margin},${r + margin}h1v1h-1z`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges" role="img" aria-label="${esc(label)}"><rect width="${size}" height="${size}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
+
+const headClass = h => (h.length > 40 ? 'long' : h.length > 22 ? 'mid' : '');
+const shown = () => target.url.replace(/^https:\/\//, '');
+function face(cls = '') {
+  const h = target.head;
+  const words = `<div class="brand">Pow<span>Hour</span></div><div class="head ${headClass(h)}">${esc(h)}</div><p class="line">${esc(target.line)}</p>`;
+  const code = `<div class="qr" data-url="${esc(target.url)}">${qrSvg(target.url, 0, `QR code: ${h}`)}</div><div class="url">${esc(shown())}</div>`;
+  if (format === 'tent') return `<div class="panel ${cls}"><div class="band"></div><div class="words">${words}<div class="free">Free · No app · No account</div></div><div class="qrbox">${code}</div></div>`;
+  return `<div class="panel"><div class="band"></div>${words}${code}<div class="free">Free · No app · No account</div></div>`;
+}
+const TIPS = {
+  poster: 'Print at actual size (100%) on letter paper. Scan it with your phone once before you put it up.',
+  card: 'Print at actual size (100%) on 4×6 card stock. Scan it with your phone once before you print a stack.',
+  tent: 'Print at actual size (100%) on card stock, fold along the dashed line and stand it on the table. Both sides read the right way up.',
+  stickers: 'Print at actual size (100%) on 2.5in square label sheets, or on plain paper and cut along the dashed lines.',
+};
+function render() {
+  const sheet = document.getElementById('sheet');
+  sheet.className = `sheet ${format}`;
+  if (format === 'tent') sheet.innerHTML = `${face('top')}<div class="fold" aria-hidden="true"><span>fold</span></div>${face('bottom')}`;
+  else if (format === 'stickers') {
+    const one = `<div class="sticker"><div class="qr" data-url="${esc(target.url)}">${qrSvg(target.url, 0, 'QR code')}</div><div class="scan">${esc(target.head)}</div><div class="brand">Pow<span>Hour</span></div></div>`;
+    sheet.innerHTML = `<div class="grid">${one.repeat(12)}</div>`;
+  } else sheet.innerHTML = face();
+  document.getElementById('page-size').textContent = format === 'card' ? '@page { size: 4in 6in; margin: 0; }' : '@page { size: letter portrait; margin: 0; }';
+  document.querySelectorAll('[data-format]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.format === format)));
+  document.getElementById('tip').textContent = TIPS[format];
+  fit();
+}
+// Scale the sheet to the screen (printing uses its real size).
+function fit() {
+  const sheet = document.getElementById('sheet');
+  sheet.style.zoom = '';
+  const w = sheet.offsetWidth, room = Math.min(document.documentElement.clientWidth - 24, 900);
+  if (w > room) sheet.style.zoom = String(Math.floor((room / w) * 100) / 100);
+}
+
+// The bare code, for a menu, a slide or a print shop.
+const fileName = ext => `powhour-qr-${target.kind}.${ext}`;
+function save(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+function pngBlob() {
+  const q = qrModules(target.url), n = q.getModuleCount(), cell = 16, margin = 4, size = (n + margin * 2) * cell;
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size); ctx.fillStyle = '#000';
+  for (let r = 0; r < n; r++) for (let col = 0; col < n; col++) if (q.isDark(r, col)) ctx.fillRect((col + margin) * cell, (r + margin) * cell, cell, cell);
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+
+function ask(problem) {
+  target = null;
+  document.getElementById('ask').hidden = false;
+  document.getElementById('made').hidden = true;
+  document.getElementById('stage').hidden = true;
+  const p = document.getElementById('problem');
+  p.hidden = !problem;
+  p.textContent = problem === 'incomplete' ? 'That link looks incomplete. Copy it again with 📤 Share on the page and paste it here.'
+    : problem === 'empty' ? 'Paste a link to a PowHour page first.'
+    : 'This makes codes for PowHour pages. Paste a link to your plan, event, group, deal, newsletter or menu on PowHour (powhour.com or alwish45.github.io/nearby-site).';
+}
+function show(found, title, kindHint) {
+  // A kind passed in (k=menu) only words the poster, and only for the page it fits.
+  const kind = found.kind === 'page' && KIND[kindHint] ? kindHint : found.kind;
+  const [defHead, defLine] = KIND[kind];
+  target = { url: found.url, kind, head: clip(title, 70) || defHead, line: defLine };
+  format = FORMATS.includes(params.get('format')) ? params.get('format') : kind === 'menu' ? 'tent' : 'poster';
+  document.getElementById('ask').hidden = true;
+  document.getElementById('made').hidden = false;
+  document.getElementById('stage').hidden = false;
+  document.getElementById('fortitle').textContent = target.head;
+  const link = document.getElementById('forlink');
+  link.href = target.url; link.textContent = shown();
+  document.getElementById('head').value = target.head;
+  document.getElementById('line').value = target.line;
+  document.title = `QR code: ${target.head} · PowHour`;
+  render();
+}
+
+document.getElementById('ask').addEventListener('submit', e => {
+  e.preventDefault();
+  const found = pagePath(document.getElementById('link').value);
+  if (found.error) { ask(found.error); return; }
+  history.replaceState(null, '', `qr.html?u=${encodeURIComponent(found.url)}`);
+  show(found, '', null);
+});
+document.getElementById('head').addEventListener('input', e => { target.head = clip(e.target.value, 70) || KIND[target.kind][0]; document.getElementById('fortitle').textContent = target.head; render(); });
+document.getElementById('line').addEventListener('input', e => { target.line = clip(e.target.value, 90); render(); });
+document.querySelectorAll('[data-format]').forEach(b => b.addEventListener('click', () => { format = b.dataset.format; render(); }));
+document.getElementById('print').addEventListener('click', () => window.print());
+document.getElementById('png').addEventListener('click', async () => save(await pngBlob(), fileName('png')));
+document.getElementById('svg').addEventListener('click', () => save(new Blob([qrSvg(target.url, 4)], { type: 'image/svg+xml' }), fileName('svg')));
+addEventListener('resize', () => { if (target) fit(); });
+
+(function start() {
+  if (!params.get('u')) { ask(null); return; }
+  const found = pagePath(params.get('u'));
+  if (found.error) { document.getElementById('link').value = clip(params.get('u'), 300); ask(found.error); return; }
+  show(found, params.get('t'), (params.get('k') || '').toLowerCase());
+})();
+</script>
+</body>
+</html>
