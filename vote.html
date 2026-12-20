@@ -265,7 +265,7 @@ async function loadInfo() {
   if (!ids.length) return;
   ids.forEach(id => asked.add(id));
   try {
-    const r = await fetch(`${API.replace('rpc/', '')}deals?id=in.(${ids.join(',')})&select=id,title,description,price_info,image_url,source_url,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,businesses(category,address,city,hours,phone,website,menu_url,google_rating,google_rating_count,price_level,logo_url)`, { headers: { apikey: KEY } });
+    const r = await fetch(`${API.replace('rpc/', '')}deals?id=in.(${ids.join(',')})&select=id,title,description,price_info,image_url,source_url,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,category_tags,businesses(category,address,city,hours,phone,website,menu_url,google_rating,google_rating_count,price_level,logo_url)`, { headers: { apikey: KEY } });
     for (const d of (r.ok ? await r.json() : [])) info[d.id] = d;
     if (!addingTime && !typingIn()) render();
   } catch {}
@@ -744,7 +744,21 @@ function timed(o) {
   const d = info && info[o.deal_id];
   if (!d) return o;
   return { ...o, title: o.title || d.title, deal_type: d.deal_type, recurring_days: d.recurring_days, valid_from: d.valid_from, valid_until: d.valid_until,
-    start_time: d.start_time ?? o.start_time, end_time: d.end_time ?? o.end_time, hours: d.businesses?.hours || null };
+    start_time: d.start_time ?? o.start_time, end_time: d.end_time ?? o.end_time, hours: d.businesses?.hours || null, category_tags: d.category_tags || o.category_tags };
+}
+// A run over several days (an exhibit, light show, ice rink, market) listed
+// with one time and no end: open from then, not a show that's over 3 hours
+// later. Shows, concerts, food seatings and untagged listings keep the show
+// rule (the app's isOpenFromRun in lib/hours.js).
+const SHOW_TAGS = ['theater', 'music', 'food', 'drinks', 'comedy'];
+const SHOW_WORDS = /\b(concerts?|musical|ballet|nutcracker|recital|symphony|choir|orchestra|carols|serenade|express|cruise|laser show|planetarium|seating|tea|breakfast|brunch|lunch|dinner|films?|movies?|screenings?|presents|demonstrations?|storytime|workshops?|class(es)?|camps?|tours?|party|countdown)\b/i;
+const RUN_CLOSE = 22 * 60;
+function openFromRun(d) {
+  if (!d || !d.start_time || d.end_time || d.deal_type !== 'limited_run') return false;
+  const from = String(d.valid_from || '').slice(0, 10), until = String(d.valid_until || '').slice(0, 10);
+  if (!from || !until || until <= from) return false;
+  const tags = (d.category_tags || []).map(t => String(t).toLowerCase());
+  return tags.length > 0 && !tags.some(t => SHOW_TAGS.includes(t)) && !SHOW_WORDS.test(d.title || '');
 }
 // Listed "Closed" that whole day (the app's closedAllDay).
 function closedAllDay(hours, date) {
@@ -759,7 +773,8 @@ function onAt(d, ds, t) {
   const yest = new Date(date); yest.setDate(date.getDate() - 1);
   const s0 = d.start_time ? mins(d.start_time) : null, e0 = d.end_time ? mins(d.end_time) : null;
   // A show with only a start time: meeting up to an hour before counts.
-  if (s0 != null && e0 == null && runsOnDate(d, date) && n >= s0 - 60 && n < s0) return true;
+  const run = openFromRun(d);
+  if (s0 != null && e0 == null && !run && runsOnDate(d, date) && n >= s0 - 60 && n < s0) return true;
   const pastMidnight = s0 != null && e0 != null && e0 <= s0 && n <= e0;
   const lateStart = s0 != null && e0 == null && n + 1440 <= s0 + 180;
   if (!runsOnDate(d, pastMidnight || lateStart ? yest : date)) return false;
@@ -770,6 +785,10 @@ function onAt(d, ds, t) {
     if (status === false && closedAllDay(d.hours, pastMidnight ? yest : date)) return false;
     return inSpan(n, { open: s0, close: e0 }) && ((e0 - n + 1440) % 1440) >= 30;
   }
+  // An open-from run after its first 3 hours: while the place is open (until 10pm with no hours listed).
+  // An open-from run: while the place is open from its time (its hours when listed, also past
+  // midnight; else until 10pm), the app's isDealLiveNow.
+  if (s0 != null && run && !lateStart) return n < s0 ? n < 300 && status === true : status === null ? n <= Math.max(s0 + 180, RUN_CLOSE) : status;
   if (s0 != null) return lateStart || (n >= s0 && n <= s0 + 180);
   if (e0 != null && e0 >= 300 && n > e0) return false;
   return status === null ? null : status;
@@ -785,11 +804,30 @@ function whyOff(d, ds) {
     return `not on ${WEEKDAYS[date.getDay()]}s`;
   }
   if (d.start_time && d.end_time) return span(d.start_time, d.end_time);
-  if (d.start_time) return `starts ${t12(d.start_time)}`;
+  if (d.start_time) return `${openFromRun(d) ? 'from' : 'starts'} ${t12(d.start_time)}`;
   const meal = mealWindow(d);
   if (meal) return span(toT(meal.open), toT(meal.close));
   if (d.end_time) return `until ${t12(d.end_time)}`;
   return 'closed then';
+}
+// The warning under a time when a place or listing isn't on then: the
+// listing's own time or dates when it has them, the place's hours otherwise
+// (the app's offLine in lib/voteTimes.js).
+function offLine(d, ds, t, name, title) {
+  if (!d || onAt(d, ds, t) !== false) return null;
+  const what = title || name || 'It', at = t12(t);
+  if (!runsOnDate(d, dateAt(ds, '12:00'))) {
+    const why = whyOff(d, ds);
+    return `${what} ${/^(ended|starts) /.test(why) ? why : why.startsWith('only ') ? `is only on ${why.slice(5)}` : why.startsWith('not on ') ? `isn't on ${why.slice(7)}` : `is ${why}`}`;
+  }
+  // Night order: 12:30am is after a 9pm start, not before it.
+  if (d.start_time && !d.end_time && openFromRun(d)) return nmins(t) < nmins(d.start_time) ? `${what} is on from ${t12(d.start_time)}`
+    : openAt(d.hours, dateAt(mins(t) < 300 ? nextIso(ds) : ds, t)) === false ? `${name || what} may not be open at ${at}` : `${what} is listed from ${t12(d.start_time)}; it may be closed by ${at}`;
+  if (d.start_time && !d.end_time) return nmins(t) < nmins(d.start_time) ? `${what} starts at ${t12(d.start_time)}` : `${what} is listed as starting at ${t12(d.start_time)}, so it may be over by ${at}`;
+  if (d.start_time && d.end_time) return inSpan(mins(t), { open: mins(d.start_time), close: mins(d.end_time) }) ? `${what} ends at ${t12(d.end_time)}` : `${what} is ${span(d.start_time, d.end_time)}, not at ${at}`;
+  if (mealWindow(d)) return `${what} is ${whyOff(d, ds)}, not at ${at}`;
+  if (d.end_time) return `${what} runs until ${t12(d.end_time)}`;
+  return `${name || what} may not be open at ${at}`;
 }
 const placeOf = o => o.business || o.title;
 function placesAt(ds, t) {
@@ -1765,13 +1803,13 @@ function askWhen(d) {
         : `<button class="chip ${part === 'vote' ? 'on' : ''}" data-wpart="vote" aria-pressed="${part === 'vote'}">With the other options</button>`;
       box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="when-t">
         <div class="t" id="when-t">When for ${esc(name)}?</div>
-        <div class="m">${esc(d.title || '')}${st ? ` · starts ${esc(t12(st))}` : ''}</div>
+        <div class="m">${esc(d.title || '')}${st ? ` · ${openFromRun(d) ? 'from' : 'starts'} ${esc(t12(st))}` : ''}</div>
         ${chips ? `<div class="who" style="margin-top:12px;font-weight:800">${parts.length ? 'Same time as' : 'Add it to the vote'}</div>
         <div class="chips" style="padding-top:6px">${chips}</div>` : ''}
         <div class="who" style="margin-top:14px;font-weight:800">Or its own time${parts.length ? ' (a new stop)' : ' (makes it a plan)'}</div>
         <div class="chips" style="padding-top:2px">${[...new Set([...dayChoices(), ...(onDate ? [onDate] : []), ...(moreDays ? Array.from({ length: 14 }, (_, k) => isoDay(new Date(utahNow().getTime() + k * 864e5))) : [])])].sort().map(x => `<button class="chip ${!joining && onDate === x ? 'on' : ''}" data-wday="${x}">${esc(day(x))}</button>`).join('')}${moreDays ? '' : '<button class="chip" id="when-moredays">＋ Another day</button>'}</div>
         <div class="whenrow"><button class="whenstep" id="when-dn" aria-label="30 minutes earlier">‹</button><span class="whentime ${joining && part !== 'vote' ? 'dim' : ''}">${esc(t12(joining && part !== 'vote' ? shown : time))}</span><button class="whenstep" id="when-up" aria-label="30 minutes later">›</button></div>
-        ${off ? `<div class="off" style="text-align:center">${esc(name)} may not be open at ${esc(t12(shown))}</div>` : ''}
+        ${off ? `<div class="off" style="text-align:center">${esc(offLine(d, onDate || ds, shown, d.business_name, d.title) || `${name} may not be open at ${t12(shown)}`)}</div>` : ''}
         <button class="downbtn" id="when-ok">${part === 'vote' ? 'Add it to the vote' : joining ? `Add as an option at ${esc(t12(shown))}` : `Suggest it at ${esc(t12(time))}`}</button>
         <button class="linkbtn" id="when-no" style="display:block;margin:10px auto 0">Cancel</button></div>`;
       box.querySelectorAll('[data-wpart]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.wpart === 'vote' ? 'vote' : Number(b.dataset.wpart); part = part === v ? null : v; draw(); }));
@@ -2380,7 +2418,7 @@ async function loadWeather(key, ds, at) {
 // time, or one priced in tickets. Its row in the plan says who has a ticket,
 // lets you say you have yours, and links to get one (get_poll's 'tickets',
 // scripts/add_poll_tickets.sql in the app repo).
-const isTicketed = o => !!o && !o.own && !!o.deal_id && ((o.deal_type === 'limited_run' && !!o.start_time) || /ticket/i.test(o.price_info || ''));
+const isTicketed = o => !!o && !o.own && !!o.deal_id && ((o.deal_type === 'limited_run' && !!o.start_time && !openFromRun(o)) || /ticket/i.test(o.price_info || ''));
 function ticketsHtml(o) {
   if (!isTicketed(o) || !Array.isArray(poll.tickets)) return '';
   const t = poll.tickets.find(x => x.deal_id === o.deal_id) || { names: [], mine: false };
