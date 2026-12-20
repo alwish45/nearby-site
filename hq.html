@@ -207,7 +207,7 @@
 const SB_URL = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
 const SB_KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
 const TZ = 'America/Denver';
-const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups, flyers & casting'], ['automations', 'Automations']];
+const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups & community'], ['automations', 'Automations']];
 const AREAS = ['general', 'bizdev', 'support', 'ops', 'product', 'groups', 'content'];
 const STAGES = [['idea', 'Idea'], ['contacted', 'Contacted'], ['talking', 'Talking'], ['pilot', 'Pilot'], ['live', 'Live'], ['paused', 'Paused'], ['no', 'No']];
 const PKINDS = { hotel: '🏨', college: '🎓', school: '🏫', government: '🏛️', tourism: '🗺️', employer: '💼', venue: '🎤', shop: '🛍️', realtor: '🏡', group: '👥', media: '📰', other: '✨' };
@@ -252,7 +252,7 @@ const EDGE_FUNCTIONS = [
 ];
 
 const S = { email: '', tab: 'overview', ov: null, tasks: null, auto: [], showDone: false, area: 'all', partners: null, pkind: 'all', pq: '',
-  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue', flyers: null, ffilter: 'pending', teams: null, tmfilter: 'reported' };
+  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue', flyers: null, ffilter: 'pending', teams: null, tmfilter: 'reported', letters: null, nlfilter: 'queue' };
 const $ = id => document.getElementById(id);
 let db = null;
 
@@ -450,7 +450,9 @@ const loadTickets = async () => { S.tickets = (await rpc('hq_tickets', { p_filte
 async function loadGroups() {
   const [g, k, c] = await Promise.all([rpc('hq_groups', { p_filter: S.gfilter }), S.kinds ? null : rpc('group_kinds').catch(() => null),
     rpc('hq_casting', { p_filter: S.cfilter }).catch(() => null)]);
-  const [fl, tm] = await Promise.all([rpc('hq_flyers', { p_filter: S.ffilter }).catch(() => null), rpc('hq_team_calls', { p_filter: S.tmfilter }).catch(() => null)]);
+  const [fl, tm, nl] = await Promise.all([rpc('hq_flyers', { p_filter: S.ffilter }).catch(() => null), rpc('hq_team_calls', { p_filter: S.tmfilter }).catch(() => null),
+    rpc('hq_newsletters', { p_filter: S.nlfilter }).catch(() => null)]);
+  S.letters = Array.isArray(nl) ? nl : [];
   S.groups = g || { groups: [], claims: [], totals: {} };
   S.casting = Array.isArray(c) ? c : [];
   S.flyers = Array.isArray(fl) ? fl : [];
@@ -837,6 +839,7 @@ function renderGroups() {
     ${list.length ? list.map(groupCard).join('') : `<div class="card empty"><b>${S.gfilter === 'queue' ? 'The queue is empty' : 'No groups here'}</b>${S.gfilter === 'queue' ? 'New listing requests, suggestions and reported groups show up here.' : 'Seed the directory with “Add an existing group”.'}</div>`}
     ${flyerSection()}
     ${teamSection()}
+    ${letterSection()}
     ${castingSection()}`;
 }
 
@@ -922,6 +925,40 @@ function teamCard(c) {
     ${c.details ? `<p class="small pre" style="margin:6px 0">${esc(String(c.details).slice(0, 600))}</p>` : ''}
     <div class="tiny">${esc(c.group?.name ? `👥 ${c.group.name}` : `by ${c.by || 'someone'}`)} · posted ${esc(ago(c.posted))} · ${num(c.replies)} replies${c.reports ? ` · <span class="overdue">${num(c.reports)} reports${Array.isArray(c.reasons) && c.reasons.length ? `: ${esc(c.reasons.join(', '))}` : ''}</span>` : ''}</div>
     <div class="acts">${hidden ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}${c.open ? btn('close', 'Close') : ''}</div></div>`;
+}
+
+// Newsletters (scripts/add_newsletters.sql): public ones wait here before
+// they're listed in the directory; reported newsletters and issues come back.
+// Three reports take a newsletter off the directory, or hide an issue, on their own.
+const NLSTATUS = { listed: 'green', pending: 'amber', rejected: 'red', private: '' };
+function letterSection() {
+  const list = Array.isArray(S.letters) ? S.letters : [];
+  const filters = [['queue', 'Queue'], ['listed', 'Listed'], ['hidden', 'Hidden'], ['all', 'All']];
+  return `<h2 style="margin-top:28px">📰 Newsletters</h2>
+    <p class="small">List public newsletters that are real local groups, teams, neighborhoods or writers. Turn down ads, spam and anything that isn’t for people around Salt Lake. Hide scams and hateful or harmful posts.</p>
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.nlfilter === k ? ' on' : ''}" data-act="nlfilter" data-f="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(letterCard).join('') : `<div class="card empty"><b>${S.nlfilter === 'queue' ? 'Nothing waiting' : 'None here'}</b>Public newsletters started in the app, and reported ones, show up here.</div>`}`;
+}
+function letterCard(n) {
+  const code = esc(n.code);
+  const btn = (action, text, cls = 'ghost sm', issue = '') => `<button class="${cls}" data-act="nlreview" data-code="${code}" data-action="${action}"${issue ? ` data-issue="${esc(issue)}"` : ''}>${text}</button>`;
+  const issues = (list, reported) => (list || []).map(i => `<div style="border-top:1px solid #eef2f7;padding-top:6px;margin-top:6px">
+      <b class="small">${esc(i.title)}</b>${i.at ? ` <span class="tiny">${esc(ago(i.at))}</span>` : ''}
+      ${reported ? ` <span class="overdue tiny">${num(i.reports)} reports</span>${i.hidden_at ? ' <span class="badge dark">hidden</span>' : ''}` : ''}
+      <p class="small pre" style="margin:4px 0">${esc(String(i.body || '').slice(0, 400))}</p>
+      ${reported ? `<div class="acts">${i.hidden_at ? btn('unhide_issue', 'Unhide issue', 'ghost sm', i.id) : btn('hide_issue', 'Hide issue', 'ghost sm danger', i.id)}</div>` : ''}</div>`).join('');
+  return `<div class="card"><b>${esc(`${n.emoji || '📰'} ${n.name}`)}</b>
+      <div class="small">${esc([n.topic ? label(n.topic) : null, n.cadence, n.group?.name ? `👥 ${n.group.name}` : null, n.by ? `by ${n.by}` : null].filter(Boolean).join(' · '))}</div>
+      <div class="row" style="margin-top:4px"><span class="badge ${NLSTATUS[n.listing] || ''}">${esc(n.listing)}</span>
+        ${n.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${n.reported_hidden_at ? '<span class="badge red">off the directory after reports</span>' : ''}</div>
+    ${n.about ? `<p class="small pre" style="margin:6px 0">${esc(n.about)}</p>` : ''}
+    <div class="tiny">${num(n.subscribers)} subscribers · ${num(n.issues)} issues · started ${esc(ago(n.created_at))}${n.reports ? ` · <span class="overdue">${num(n.reports)} reports</span>` : ''}
+      · <a href="newsletter.html?n=${code}" target="_blank" rel="noopener">page</a></div>
+    ${n.reported_issues?.length ? `<div class="small" style="margin-top:8px"><b>Reported issues</b>${issues(n.reported_issues, true)}</div>` : ''}
+    ${n.recent?.length ? `<details style="margin-top:8px"><summary class="small">Latest issues</summary>${issues(n.recent, false)}</details>` : ''}
+    <input type="text" id="nlnote-${code}" placeholder="Note for the writer (shown to them if you turn it down)" maxlength="300" value="${esc(n.review_note || '')}" style="margin-top:8px">
+    <div class="acts">${n.listing !== 'listed' || n.reported_hidden_at ? btn('list', 'List it', 'btn sm') : ''}${n.listing === 'pending' || n.listing === 'listed' ? btn('reject', 'Don’t list') : ''}
+      ${n.hidden_at ? btn('unhide', 'Unhide') : btn('hide', 'Hide everywhere', 'ghost sm danger')}</div></div>`;
 }
 
 // Casting calls posted from the app wait here for a look (scripts/add_casting.sql in deal-finder-v2).
@@ -1123,6 +1160,15 @@ const ACTIONS = {
     });
   },
   tmfilter: (d, b) => run(b, async () => { S.tmfilter = d.f; await loadGroups(); renderGroups(); }),
+  nlfilter: (d, b) => run(b, async () => { S.nlfilter = d.f; await loadGroups(); renderGroups(); }),
+  nlreview: (d, b) => {
+    if (d.action === 'hide' && !confirm('Hide this newsletter everywhere? Subscribers lose it too.')) return;
+    run(b, async () => {
+      await rpc('hq_newsletter_review', { p_code: d.code, p_action: d.action, p_note: $('nlnote-' + d.code)?.value.trim() || null, p_issue_id: d.issue ? Number(d.issue) : null });
+      toast({ list: 'Listed', reject: 'Not listed', hide: 'Hidden', unhide: 'Unhidden', hide_issue: 'Issue hidden', unhide_issue: 'Issue back up' }[d.action] || 'Done');
+      await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
   tmreview: (d, b) => {
     if (d.action === 'hide' && !confirm('Hide this post everywhere?')) return;
     run(b, async () => {

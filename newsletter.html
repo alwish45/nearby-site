@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Newsletters · PowHour</title>
+<meta property="og:url" content="https://alwish45.github.io/nearby-site/newsletter.html">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta property="og:title" content="Newsletters · PowHour">
+<meta property="og:description" content="Local newsletters from groups, teams, neighborhoods and friends around Salt Lake. Subscribe free in PowHour, or start your own.">
+<meta name="description" content="Local newsletters from groups, teams, neighborhoods and friends around Salt Lake. Subscribe free in PowHour, or start your own.">
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
+  main { max-width:620px; margin:0 auto; padding:16px 16px 60px; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--fill); }
+  .cover { border-radius:22px; padding:28px 20px 20px; margin:14px 0; position:relative; overflow:hidden; background:#eef3fb; }
+  .cover .band { position:absolute; top:0; left:0; right:0; height:14px; background:var(--accent); }
+  .cover .icon { font-size:44px; }
+  h1 { font-size:28px; line-height:1.15; margin:6px 0 4px; letter-spacing:-0.5px; }
+  .sub { color:var(--muted); margin:6px 0; }
+  .meta { color:var(--muted); font-size:14px; }
+  .card { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:14px; margin:14px 0; }
+  h2 { font-size:19px; margin:22px 0 8px; }
+  .btn { display:block; text-align:center; text-decoration:none; background:var(--fill); color:#fff; border:0; border-radius:12px; padding:13px 16px; font-weight:800; min-height:48px; margin-top:12px; font:inherit; font-weight:800; cursor:pointer; width:100%; }
+  .ghost { display:inline-block; text-decoration:none; background:#fff; color:var(--ink); border:1.5px solid var(--line); border-radius:12px; padding:9px 14px; font-weight:700; margin:10px 8px 0 0; font:inherit; font-weight:700; cursor:pointer; }
+  .linkbtn { background:none; border:0; color:var(--muted); text-decoration:underline; padding:6px 0; font:inherit; font-size:14px; cursor:pointer; }
+  input[type=search] { width:100%; font:inherit; font-size:16px; padding:11px 12px; border:1.5px solid #d6dfe9; border-radius:12px; background:#fff; color:var(--ink); }
+  .chips { display:flex; gap:8px; overflow-x:auto; padding:10px 0 2px; }
+  .chip { flex:none; border:0; background:#e7edf5; color:var(--ink); border-radius:999px; padding:7px 13px; font:inherit; font-size:14px; font-weight:700; cursor:pointer; }
+  .chip[aria-pressed=true] { background:var(--ink); color:#fff; }
+  a.row { display:flex; gap:12px; align-items:center; text-decoration:none; color:inherit; padding:10px 0; border-top:1px solid #eef2f7; }
+  a.row:first-child { border-top:0; padding-top:2px; }
+  .row .em { font-size:28px; width:36px; text-align:center; flex:none; }
+  .row b { display:block; }
+  .issue { border-top:1px solid #eef2f7; padding:12px 0 4px; }
+  .issue:first-child { border-top:0; padding-top:0; }
+  .issue h3 { margin:0; font-size:18px; }
+  .issue .body { white-space:pre-wrap; margin:8px 0 4px; }
+  .issue .body a { color:var(--fill); font-weight:700; }
+  details > summary { cursor:pointer; list-style:none; }
+  details > summary::-webkit-details-marker { display:none; }
+  details:not([open]) .more { color:var(--muted); font-size:15px; }
+  details[open] .more { display:none; }
+  .empty { color:var(--muted); }
+  footer { margin-top:28px; font-size:13px; color:var(--muted); text-align:center; }
+  footer a { color:var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <div id="app" aria-live="polite"><p class="meta">Loading…</p></div>
+  <footer><a href="privacy.html">Privacy</a> · <a href="support.html">Help</a></footer>
+</main>
+<script>
+// Newsletters (scripts/add_newsletters.sql in the app repo). ?n=CODE is one
+// newsletter's page: what it's about and its issues, with "Subscribe in the
+// app" (issues arrive as notifications). With no code: the directory of
+// public newsletters, listed after a quick check by PowHour. Private
+// newsletters are reachable only by their link. Writing happens in the app.
+const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/rpc/';
+const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+const STORE = 'https://apps.apple.com/us/app/id6812937568';
+const code = (new URLSearchParams(location.search).get('n') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+const app = document.getElementById('app');
+const TOPICS = [['friends', '👯', 'Friends'], ['family', '🏡', 'Family'], ['neighborhood', '🏘️', 'Neighborhood'], ['school', '🎓', 'School'],
+  ['work', '💼', 'Work'], ['sports', '🏅', 'Sports & teams'], ['outdoors', '🏔️', 'Outdoors'], ['food', '🍜', 'Food & drink'],
+  ['music', '🎶', 'Music & nightlife'], ['arts', '🎨', 'Arts & making'], ['books', '📚', 'Books & ideas'], ['games', '🎲', 'Games'],
+  ['events', '📅', 'Local events'], ['other', '✨', 'Something else']];
+const TOPIC = Object.fromEntries(TOPICS.map(([k, i, l]) => [k, { icon: i, label: l }]));
+function voterKey() {
+  try {
+    let k = localStorage.getItem('nearby.voter');
+    if (!k) { k = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('nearby.voter', k); }
+    return k;
+  } catch { return 'web-' + Math.random().toString(36).slice(2, 14); }
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function rpc(fn, body) {
+  const r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || 'Something went wrong');
+  return j;
+}
+const emoji = n => String(n?.emoji || '').trim() || TOPIC[n?.topic]?.icon || '📰';
+const plural = (k, one) => `${k} ${one}${k === 1 ? '' : 's'}`;
+const line = n => [n.group?.name ? `${n.group.emoji || '👥'} ${n.group.name}` : TOPIC[n.topic] ? `${TOPIC[n.topic].icon} ${TOPIC[n.topic].label}` : null,
+  n.cadence, Number.isFinite(Number(n.subscribers)) ? plural(Number(n.subscribers), 'subscriber') : null].filter(Boolean).join(' · ');
+const date = iso => { const t = new Date(iso || ''); return isNaN(t) ? '' : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: t.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', timeZone: 'America/Denver' }); };
+// An issue's text, escaped, with http(s) and www. links made into links.
+function linkify(text) {
+  return esc(text).replace(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi, raw => {
+    const trail = /[.,!?;:)\]]+$/.exec(raw); const t = trail ? trail[0] : ''; const u = t ? raw.slice(0, -t.length) : raw;
+    const href = /^https?:/i.test(u) ? u : `https://${u}`;
+    return `<a href="${href}" target="_blank" rel="noopener nofollow ugc">${u}</a>${t}`;
+  });
+}
+const preview = (s, k = 160) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > k ? t.slice(0, k - 1) + '…' : t; };
+
+function appButtons(n) {
+  return `<a class="btn" href="${STORE}">📱 Subscribe free in the PowHour app</a>
+    <a class="ghost" href="nearby://newsletter/${encodeURIComponent(n.code)}">Open in the app</a>
+    <button class="ghost" type="button" id="share">📤 Share</button>`;
+}
+
+async function showOne() {
+  let n = null;
+  try { n = await rpc('get_newsletter', { p_code: code, p_key: voterKey() }); } catch {}
+  if (!n) {
+    document.title = 'Newsletter not found · PowHour';
+    app.innerHTML = `<div class="card"><h1 style="font-size:22px">This newsletter isn’t available</h1>
+      <p class="sub">It may have been taken down, or the link is wrong.</p><a class="btn" href="newsletter.html">See local newsletters</a></div>`;
+    return;
+  }
+  document.title = `${n.name} · PowHour`;
+  const list = Array.isArray(n.issues_list) ? n.issues_list : [];
+  app.innerHTML = `<div class="cover"><div class="band"></div><div class="icon">${esc(emoji(n))}</div>
+      <h1>${esc(n.name)}</h1>
+      ${n.about ? `<p class="sub">${esc(n.about)}</p>` : ''}
+      <p class="meta">${esc([line(n), n.by ? `by ${n.by}` : null].filter(Boolean).join(' · '))}</p>
+      ${appButtons(n)}
+      <p class="meta" style="margin-top:12px">Each new issue arrives as a notification on your phone. Free, and you can unsubscribe any time.</p></div>
+    <h2>${n.issues ? `Issues (${Number(n.issues)})` : 'Issues'}</h2>
+    <div class="card">${list.length ? list.map((i, k) => `<details class="issue"${k === 0 ? ' open' : ''}>
+        <summary><h3>${esc(i.title)}</h3><div class="meta">${esc([date(i.at), i.by].filter(Boolean).join(' · '))}</div>
+          <div class="more">${esc(preview(i.body))}</div></summary>
+        <div class="body">${linkify(i.body)}</div>
+        <button class="linkbtn" type="button" data-report="${Number(i.id)}">Report this issue</button></details>`).join('')
+      : '<p class="empty">No issues yet. Subscribe in the app to get the first one.</p>'}</div>
+    <p style="text-align:center"><button class="linkbtn" type="button" data-report="">Report this newsletter</button> · <a class="linkbtn" href="newsletter.html">More local newsletters</a></p>`;
+  document.getElementById('share').onclick = async () => {
+    const url = location.href.split('#')[0];
+    try { if (navigator.share) await navigator.share({ title: n.name, text: `${emoji(n)} ${n.name}: subscribe free in PowHour`, url }); else { await navigator.clipboard.writeText(url); alert('Link copied'); } } catch {}
+  };
+  app.querySelectorAll('[data-report]').forEach(b => { b.onclick = async () => {
+    const issue = b.dataset.report ? Number(b.dataset.report) : null;
+    if (!confirm(issue ? 'Report this issue to PowHour?' : 'Report this newsletter to PowHour?')) return;
+    try { await rpc('report_newsletter', { p_code: n.code, p_key: voterKey(), p_issue_id: issue, p_reason: 'web' }); b.textContent = 'Reported. Thanks.'; b.disabled = true; }
+    catch { alert('Couldn’t send that. Try again.'); }
+  }; });
+}
+
+let q = '', topic = null, timer = null;
+async function showDirectory() {
+  app.innerHTML = `<div class="cover"><div class="band"></div><div class="icon">📰</div>
+      <h1>Local newsletters</h1>
+      <p class="sub">From groups, teams, neighborhoods and writers around Salt Lake. Subscribe free in PowHour: each issue arrives as a notification.</p>
+      <a class="btn" href="${STORE}">✍️ Start your own in the PowHour app</a>
+      <p class="meta" style="margin-top:10px">For your club, your team, your block or your group chat. Private ones stay off this list and are shared by link.</p></div>
+    <label for="q" class="meta" style="display:block;font-weight:700;margin:16px 0 6px">Search</label>
+    <input type="search" id="q" placeholder="Search newsletters" autocomplete="off">
+    <div class="chips" role="group" aria-label="Topic"><button class="chip" aria-pressed="true" data-t="">Everything</button>${TOPICS.map(([k, i, l]) => `<button class="chip" aria-pressed="false" data-t="${k}">${i} ${esc(l)}</button>`).join('')}</div>
+    <div class="card" id="list"><p class="meta">Loading…</p></div>`;
+  const input = document.getElementById('q');
+  input.oninput = () => { clearTimeout(timer); timer = setTimeout(() => { q = input.value.trim(); loadList(); }, 300); };
+  app.querySelectorAll('.chip').forEach(c => { c.onclick = () => {
+    topic = c.dataset.t || null;
+    app.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String((x.dataset.t || null) === topic)));
+    loadList();
+  }; });
+  loadList();
+}
+let seq = 0;
+async function loadList() {
+  const el = document.getElementById('list');
+  const mine = ++seq;
+  let list = [];
+  try { list = await rpc('newsletters_directory', { p_q: q || null, p_topic: topic, p_limit: 100 }) || []; } catch { if (mine === seq) el.innerHTML = '<p class="empty">Couldn’t load newsletters. Try again in a moment.</p>'; return; }
+  if (mine !== seq) return;
+  el.innerHTML = list.length ? list.map(n => `<a class="row" href="newsletter.html?n=${encodeURIComponent(n.code)}">
+      <span class="em" aria-hidden="true">${esc(emoji(n))}</span>
+      <span style="flex:1;min-width:0"><b>${esc(n.name)}</b>
+        <span class="meta" style="display:block">${esc(n.latest?.title ? `Latest: ${n.latest.title}` : preview(n.about, 90))}</span>
+        <span class="meta" style="display:block;font-size:13px">${esc(line(n))}</span></span></a>`).join('')
+    : `<p class="empty">${q || topic ? 'Nothing matches yet.' : 'The directory is just getting started.'} Start one in the app, make it public, and it shows up here.</p>`;
+}
+
+if (code) showOne(); else showDirectory();
+</script>
+</body>
+</html>

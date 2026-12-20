@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" href="/nearby-site/img/favicon.png">
 <script>
 // Short links. GitHub Pages serves this page for any address it doesn't have,
-// so /p/CODE, /e/CODE, /g/CODE, /d/ID and /start go on to the real pages
+// so /p/CODE, /e/CODE, /g/CODE, /n/CODE, /d/ID and /start go on to the real pages
 // (with any #section kept). Works on powhour.com and on
 // alwish45.github.io/nearby-site alike. Only these pages, only plain codes.
 (function () {
@@ -18,9 +18,11 @@
     [/^\/p\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'vote.html?p=' + c.toLowerCase(); }],
     [/^\/e\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'event.html?e=' + c.toLowerCase(); }],
     [/^\/g\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'group.html?c=' + c.toLowerCase(); }],
+    [/^\/n\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'newsletter.html?n=' + c.toLowerCase(); }],
     [/^\/d\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i, function (c) { return 'deal.html?d=' + c.toLowerCase(); }],
     [/^\/(start|plan|new)\/?$/i, function () { return 'start.html' + location.search; }],
     [/^\/groups\/?$/i, function () { return 'group.html'; }],
+    [/^\/newsletters\/?$/i, function () { return 'newsletter.html'; }],
   ];
   for (var i = 0; i < routes.length; i++) {
     var m = routes[i][0].exec(path);
