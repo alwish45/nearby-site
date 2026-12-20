@@ -5,10 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>PowHour</title>
+<meta property="og:title" content="Open in PowHour ✨">
+<meta property="og:description" content="A plan, invite or group a friend sent you. Opens right in your browser, no app needed.">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="/nearby-site/img/favicon.png">
 <script>
 // Short links. GitHub Pages serves this page for any address it doesn't have,
-// so /p/CODE, /e/CODE, /g/CODE, /n/CODE, /d/ID and /start go on to the real pages
+// so /p/CODE, /e/CODE, /g/CODE, /n/CODE, /d/ID, /m/ID, /v/HOTEL, /start and /visit go on to the real pages
 // (with any #section kept). Works on powhour.com and on
 // alwish45.github.io/nearby-site alike. Only these pages, only plain codes.
 (function () {
@@ -20,10 +26,14 @@
     [/^\/g\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'group.html?c=' + c.toLowerCase(); }],
     [/^\/n\/([a-z0-9]{5,16})\/?$/i, function (c) { return 'newsletter.html?n=' + c.toLowerCase(); }],
     [/^\/d\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i, function (c) { return 'deal.html?d=' + c.toLowerCase(); }],
+    [/^\/m\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/?$/i, function (c) { return 'menu.html?b=' + c.toLowerCase(); }],
     [/^\/(start|plan|new)\/?$/i, function () { return 'start.html' + location.search; }],
     [/^\/groups\/?$/i, function () { return 'group.html'; }],
     [/^\/newsletters\/?$/i, function () { return 'newsletter.html'; }],
     [/^\/guide\/?$/i, function () { return 'guide.html'; }],
+    [/^\/v\/([a-z0-9][a-z0-9-]{0,39})\/?$/i, function (c) { return 'visit.html?h=' + c.toLowerCase(); }],
+    [/^\/visit\/?$/i, function () { return 'visit.html' + location.search; }],
+    [/^\/hotels\/?$/i, function () { return 'hotels.html'; }],
   ];
   for (var i = 0; i < routes.length; i++) {
     var m = routes[i][0].exec(path);

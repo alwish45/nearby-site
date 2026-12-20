@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your Salt Lake companion · PowHour</title>
+<meta name="description" content="Tonight’s events, happy hours you can walk to, ski tips and local know-how, near where you’re staying in Salt Lake. Free, no app or account needed.">
+<meta property="og:title" content="Your Salt Lake companion">
+<meta property="og:description" content="Tonight’s events, happy hours you can walk to, ski tips and local know-how, near where you’re staying. Free, no app needed.">
+<meta property="og:url" content="https://alwish45.github.io/nearby-site/visit.html">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-visit.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; --soft:#fcece8; --green:#1e7a46; }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
+  main { max-width:560px; margin:0 auto; padding:20px 16px 130px; }
+  a { color:var(--fill); }
+  a:focus-visible, button:focus-visible { outline:3px solid #2d6cdf; outline-offset:2px; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--accent); }
+  .eyebrow { font-size:13px; font-weight:800; letter-spacing:.6px; text-transform:uppercase; color:var(--accent); margin:18px 0 0; }
+  h1 { font-size:27px; line-height:1.15; letter-spacing:-0.5px; margin:4px 0 6px; }
+  .badge { display:inline-block; vertical-align:middle; font-size:12px; font-weight:800; letter-spacing:.5px; text-transform:uppercase; background:#fff4d6; color:#7a5300; border:1px solid #f1d58c; border-radius:999px; padding:2px 9px; margin-left:6px; }
+  .sub { color:var(--muted); margin:0 0 8px; }
+  .hotelline { font-size:14px; color:var(--muted); margin:0 0 4px; }
+  .notice { background:#fff4d6; border:1px solid #f1d58c; border-radius:12px; padding:10px 12px; font-size:15px; margin:10px 0; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; }
+  .chip { font:inherit; font-size:15px; border:1.5px solid var(--line); background:#fff; color:inherit; border-radius:999px; padding:8px 13px; cursor:pointer; min-height:44px; }
+  .chip[aria-pressed=true] { border-color:var(--ink); background:var(--ink); color:#fff; }
+  .lbl { font-weight:700; font-size:14px; margin:14px 0 6px; }
+  nav.jump { display:flex; gap:6px; overflow-x:auto; padding:10px 0 4px; margin:6px -16px 0; padding-left:16px; padding-right:16px; scrollbar-width:none; }
+  nav.jump a { flex:none; font-size:14px; font-weight:700; text-decoration:none; color:var(--ink); background:#fff; border:1.5px solid var(--line); border-radius:999px; padding:7px 12px; }
+  section { scroll-margin-top:12px; }
+  h2 { font-size:20px; letter-spacing:-0.3px; margin:28px 0 2px; }
+  h2 + .sub { font-size:14px; margin-bottom:10px; }
+  h3 { font-size:13px; letter-spacing:.6px; text-transform:uppercase; color:var(--muted); margin:16px 0 6px; }
+  .item { background:#fff; border:1.5px solid var(--line); border-radius:14px; margin:0 0 8px; overflow:hidden; }
+  .item .main { display:block; padding:11px 14px 2px; color:inherit; text-decoration:none; }
+  .item .main.static { padding-bottom:2px; }
+  .item .when { display:block; font-size:13px; font-weight:800; color:var(--fill); }
+  .item .when.now { color:var(--green); }
+  .item .t { display:block; font-weight:800; font-size:17px; line-height:1.3; }
+  .item .m { display:block; color:var(--muted); font-size:14px; }
+  .item .note { display:block; font-size:15px; margin-top:4px; }
+  .item .offer { display:inline-block; margin-top:6px; font-size:14px; font-weight:800; background:var(--soft); color:var(--fill); border-radius:8px; padding:2px 8px; }
+  .tag { display:inline-block; font-size:12px; font-weight:800; color:var(--green); background:#e7f4ec; border-radius:6px; padding:0 6px; margin-left:4px; vertical-align:1px; }
+  .acts { display:flex; flex-wrap:wrap; gap:4px 14px; padding:0 14px 10px; font-size:14px; }
+  .acts a { font-weight:700; text-decoration:none; padding:6px 0; display:inline-block; }
+  .more { display:block; width:100%; font:inherit; font-weight:700; background:#fff; color:var(--fill); border:1.5px dashed #e9b6aa; border-radius:14px; padding:11px; cursor:pointer; margin:4px 0 0; }
+  .empty { color:var(--muted); font-size:15px; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; margin:0; }
+  .err { color:#b3261e; font-weight:700; }
+  .linkbtn { background:none; border:0; font:inherit; font-weight:700; color:var(--fill); cursor:pointer; padding:6px 0; text-decoration:underline; }
+  .tip { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px 14px; margin:0 0 8px; }
+  .tip b { display:block; }
+  .tip p { margin:2px 0 0; font-size:15px; }
+  .tip a.src { font-size:14px; font-weight:700; display:inline-block; margin-top:4px; }
+  .advice { list-style:none; margin:10px 0 0; padding:0; }
+  .advice li { display:flex; gap:10px; background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:11px 14px; margin:0 0 8px; font-size:15px; }
+  .advice .i { font-size:20px; line-height:1.2; flex:none; }
+  .advice a { display:inline-block; font-weight:700; font-size:14px; margin-top:2px; }
+  .resorts a { display:flex; justify-content:space-between; gap:10px; padding:10px 0; border-top:1px solid var(--line); text-decoration:none; color:inherit; }
+  .resorts a:first-child { border-top:0; }
+  .resorts b { color:var(--fill); display:block; }
+  .resorts .m { color:var(--muted); font-size:14px; text-align:right; flex:none; }
+  .small { font-size:13px; color:var(--muted); }
+  .skel { height:64px; border-radius:14px; background:linear-gradient(90deg, #eef2f7, #f7f9fc, #eef2f7); margin:0 0 8px; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:rgba(245,248,252,.96); border-top:1px solid var(--line); padding:10px 16px calc(10px + env(safe-area-inset-bottom)); z-index:20; }
+  .bar > div { max-width:560px; margin:0 auto; }
+  .btn { display:block; width:100%; font:inherit; font-weight:800; font-size:17px; border:0; border-radius:14px; padding:14px; background:var(--fill); color:#fff; cursor:pointer; text-align:center; text-decoration:none; }
+  .bar .why { color:var(--muted); font-size:13px; text-align:center; margin-top:4px; }
+  #appline:empty { display:none; }
+  #appline .ph-open { margin-top:18px; }
+  footer { color:var(--muted); font-size:13px; text-align:center; margin-top:32px; }
+  footer a { color:var(--muted); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <div id="head"><p class="eyebrow">Your Salt Lake companion</p><h1>Finding what’s on…</h1></div>
+  <nav class="jump" id="jump" aria-label="Sections"></nav>
+  <section id="picks" hidden></section>
+  <section id="tonight"></section>
+  <section id="week"></section>
+  <section id="walk"></section>
+  <section id="free"></section>
+  <section id="ski"></section>
+  <section id="around"></section>
+  <section id="know"></section>
+  <div id="appline"></div>
+  <footer>
+    PowHour: free things to do around Salt Lake. Nothing here is paid or sponsored.<br>
+    <a href="hotels.html">For hotels</a> · <a href="support.html">Help</a> · <a href="privacy.html">Privacy</a>
+  </footer>
+</main>
+<div class="bar"><div><a class="btn" id="plan" href="start.html">👥 Plan with your group</a><div class="why">Pick a time and a few places, text one link. Friends vote, no app needed.</div></div></div>
+<script src="share-kit.js"></script>
+<script>
+// Your Salt Lake companion: the page a hotel guest gets from the QR code in
+// the room or at the front desk (card.html prints it). No app, no account.
+//
+//   visit.html?h=KEY          a hotel in hotels.json: its welcome, its front
+//                             desk picks first, distances from the hotel
+//   visit.html?stay=downtown  an area (downtown, parkcity, cottonwood, ogden, provo)
+//   visit.html?lat=..&lng=..&name=..   any spot
+//
+// Built from the listings PowHour already shows everyone (the same calls as
+// start.html) and the app's visitor guide (deal-finder-v2 lib/visitors.js,
+// lib/skiGuide.js, lib/ski.js). Nothing is paid or sponsored: lists are by
+// time and distance only.
+const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/';
+const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+// "Add to calendar": the same calendar file deal.html offers.
+const ICS = 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const https = u => (/^https:\/\/[^\s"'<>]+$/i.test(String(u || '')) ? String(u) : '');
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Where visitors usually stay (lib/visitors.js BASES).
+const BASES = [
+  { key: 'downtown', name: 'Downtown Salt Lake', short: 'Downtown SLC', lat: 40.7608, lng: -111.8910 },
+  { key: 'parkcity', name: 'Park City', short: 'Park City', lat: 40.6461, lng: -111.4980 },
+  { key: 'cottonwood', name: 'Cottonwood Heights and Sandy', short: 'Canyons / Sandy', lat: 40.6100, lng: -111.8100 },
+  { key: 'ogden', name: 'Ogden', short: 'Ogden', lat: 41.2230, lng: -111.9738 },
+  { key: 'provo', name: 'Provo and Orem', short: 'Provo', lat: 40.2338, lng: -111.6585 },
+];
+const BASE = Object.fromEntries(BASES.map(b => [b.key, b]));
+const STAYS = [[3, 'Next 3 days'], [7, 'This week'], [14, 'Two weeks']];
+
+const R_MI = 3958.8, rad = x => (x * Math.PI) / 180;
+const milesBetween = (a, b) => { const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2; return 2 * R_MI * Math.asin(Math.min(1, Math.sqrt(h))); };
+// The nearest area to a spot, within about 60 miles (lib/visitors.js nearestBase).
+function nearestBase(at) {
+  let best = null, bestD = Infinity;
+  for (const b of BASES) { const d = milesBetween(b, at); if (d < bestD) { bestD = d; best = b; } }
+  return bestD <= 60 ? best : null;
+}
+
+// ---------------------------------------------------------------- skiing
+// lib/skiGuide.js (facts from Ski Utah's 2026–27 pages, checked AS_OF) and lib/ski.js RESORTS.
+const AS_OF = '2026-11-28';
+const SU = {
+  passes: 'https://www.skiutah.com/passes',
+  parking: 'https://www.skiutah.com/resources/ski-resort-parking',
+  bus: 'https://www.skiutah.com/explore/ski-bus',
+  tickets: 'https://www.skiutah.com/blog/authors/erika/scoring-the-best-deal-on-daily-lift',
+};
+const UTA_SKI = 'https://www.rideuta.com/Rider-Info/Ski-Service';
+const PC_BUS = 'https://www.parkcity.org/departments/transit-bus/routes-schedules';
+const RESORTS = [
+  { key: 'alta', name: 'Alta', area: 'Little Cottonwood', lat: 40.5884, lng: -111.6386, pass: 'Ikon', note: 'Skiers only', site: 'https://www.alta.com' },
+  { key: 'snowbird', name: 'Snowbird', area: 'Little Cottonwood', lat: 40.5830, lng: -111.6556, pass: 'Ikon', site: 'https://www.snowbird.com' },
+  { key: 'brighton', name: 'Brighton', area: 'Big Cottonwood', lat: 40.5980, lng: -111.5832, pass: 'Ikon', note: 'Night skiing', site: 'https://www.brightonresort.com' },
+  { key: 'solitude', name: 'Solitude', area: 'Big Cottonwood', lat: 40.6199, lng: -111.5919, pass: 'Ikon', site: 'https://www.solitudemountain.com' },
+  { key: 'parkcity', name: 'Park City Mountain', area: 'Park City', lat: 40.6514, lng: -111.5080, pass: 'Epic', site: 'https://www.parkcitymountain.com' },
+  { key: 'deervalley', name: 'Deer Valley', area: 'Park City', lat: 40.6374, lng: -111.4783, pass: 'Ikon', note: 'Skiers only', site: 'https://www.deervalley.com' },
+  { key: 'woodward', name: 'Woodward Park City', area: 'Park City', lat: 40.7543, lng: -111.5764, note: 'Night skiing', site: 'https://www.woodwardparkcity.com' },
+  { key: 'snowbasin', name: 'Snowbasin', area: 'Ogden Valley', lat: 41.2160, lng: -111.8569, site: 'https://www.snowbasin.com' },
+  { key: 'powmow', name: 'Powder Mountain', area: 'Ogden Valley', lat: 41.3790, lng: -111.7807, site: 'https://powmow.com' },
+  { key: 'nordic', name: 'Nordic Valley', area: 'Ogden Valley', lat: 41.3101, lng: -111.8645, note: 'Night skiing', site: 'https://www.nordicvalley.ski' },
+  { key: 'sundance', name: 'Sundance', area: 'Provo Canyon', lat: 40.3934, lng: -111.5885, note: 'Night skiing', site: 'https://www.sundanceresort.com' },
+];
+const SKI_DAYS = [['1-2', '1–2 days'], ['3-5', '3–5 days'], ['6+', '6+ days']];
+const SKI_WHERE = [['cottonwoods', 'Alta, Snowbird, Brighton, Solitude'], ['parkcity', 'Park City, Deer Valley'], ['mix', 'A mix']];
+// Pass or day tickets? The same advice as the app (lib/visitors.js skiAdvice).
+function skiAdvice(days, where) {
+  const out = [];
+  if (days === '1-2') {
+    out.push({ icon: '🎟️', text: 'Day tickets. Buy them online before you go: the ticket window is usually the most expensive way to buy, and weekdays cost less than weekends and holidays.', tab: 'deals' });
+  } else if (days === '3-5') {
+    out.push({ icon: '🎟️', text: 'A multi-day ticket costs less per day than single days.', tab: 'deals' });
+    if (where !== 'parkcity') out.push({ icon: '🎫', text: 'Mountain Collective gives 2 days each at Alta, Snowbird and Snowbasin (plus a third day at one) and half off extra days, with no blackout dates.', tab: 'guide' });
+  } else if (days === '6+') {
+    if (where === 'parkcity') out.push({ icon: '🎫', text: 'An Epic Pass is unlimited at Park City Mountain with no blackout dates. Deer Valley is on the Ikon Pass.', tab: 'guide' });
+    else out.push({ icon: '🎫', text: 'An Ikon Pass covers Solitude, Brighton, Deer Valley, Snowbird, Alta and Snowbasin, and Ikon holders ride the UTA ski buses free.', tab: 'guide' });
+    out.push({ icon: '🗓️', text: 'Big passes usually stop selling early in the season. If yours is off sale, compare multi-day tickets.', tab: 'deals' });
+  }
+  if (where === 'cottonwoods' || where === 'mix') out.push({ icon: '🚌', text: 'Skip canyon traffic: UTA ski buses run from valley park & rides. Driving? Weekend parking reservations and the traction law apply.', tab: 'guide' });
+  if (where === 'parkcity') out.push({ icon: '🚌', text: 'Park City’s free buses link Main Street with both resorts.', tab: 'guide' });
+  if (where !== 'parkcity') out.push({ icon: '⛷️', text: 'Alta is skiers only (no snowboards); so is Deer Valley.', tab: null });
+  out.push({ icon: '🎓', text: 'New to it, or bringing kids? Book lessons and rentals ahead for holiday weeks: they fill up.', tab: 'lessons' });
+  return out;
+}
+// Where each piece of advice sends you: the app's Ski tabs, as links to their sources.
+function adviceLink(a, where) {
+  if (a.tab === 'deals') return { label: 'How to get the best ticket price (Ski Utah)', url: SU.tickets };
+  if (a.tab === 'lessons') return { label: 'Book with the resort', url: '#resorts' };
+  if (a.tab !== 'guide') return null;
+  if (a.icon === '🚌') return where === 'parkcity' ? { label: 'Park City bus routes', url: PC_BUS } : { label: 'UTA ski buses', url: UTA_SKI };
+  return { label: 'Compare passes (Ski Utah)', url: SU.passes };
+}
+
+// ---------------------------------------------------------------- getting around and good to know
+const AROUND = [
+  { key: 'airport', icon: '✈️', title: 'From the airport', text: 'TRAX’s Green Line runs from the airport to downtown Salt Lake.', url: 'https://www.rideuta.com', link: 'UTA trains and buses' },
+  { key: 'frontrunner', icon: '🚆', title: 'FrontRunner', text: 'Commuter trains link Ogden, Salt Lake and Provo.', url: 'https://www.rideuta.com', link: 'UTA schedules' },
+  { key: 'skibus', icon: '🚌', title: 'Ski buses', text: 'UTA ski buses run up the canyons from valley park & rides and TRAX/FrontRunner stations: $5 each way ($2.50 reduced fare), free for Ikon and Alta, Snowbird, Solitude and Brighton season passholders. Pay with a contactless card or phone; drivers don’t make change.', url: UTA_SKI, link: 'UTA ski service' },
+  { key: 'parkcity', icon: '🆓', title: 'Park City buses are free', text: 'Park City Transit serves Main Street, Kimball Junction, Deer Valley and Park City Mountain, free.', url: PC_BUS, link: 'Park City routes' },
+  { key: 'ridetime', icon: '⏱️', title: 'When’s the next bus?', text: 'Text the Stop ID on the bus stop sign to 882-882 for the next three departures.', url: 'https://www.rideuta.com/Rider-Tools/Ride-Time', link: 'UTA Ride Time' },
+  { key: 'parking', icon: '🅿️', title: 'Driving to ski', text: 'Most canyon resorts need a parking reservation on weekends and holidays. Carpools of 3 or 4 park free or first at several resorts.', url: SU.parking, link: 'Ski Utah parking guide' },
+];
+// lib/visitors.js TIPS (getting around has its own section above).
+const TIPS = [
+  { key: 'alcohol', icon: '🍷', title: 'Drinks', text: 'Bars and restaurants serve beer, wine and cocktails (21+). Grocery stores sell beer up to 5% alcohol; wine and liquor are sold only at state liquor stores, which close Sundays and holidays.', url: 'https://abs.utah.gov' },
+  { key: 'canyon', icon: '🚗', title: 'Canyon driving', text: 'When UDOT turns on the traction law in the Cottonwoods, cars need snow tires, 4WD/AWD or chains. Check the roads before you drive up.', url: 'https://cottonwoodcanyons.udot.utah.gov/traction-law/' },
+  { key: 'altitude', icon: '⛰️', title: 'Altitude and sun', text: 'Salt Lake sits at about 4,200 feet and the ski resorts climb past 10,000. Drink extra water, go easy the first day and wear sunscreen, even in winter.', url: null },
+  { key: 'air', icon: '🌫️', title: 'Winter air', text: 'Winter inversions can trap smog in the valley for days, while the mountains are often above it. Check the air before outdoor plans.', url: 'https://air.utah.gov' },
+  { key: 'backcountry', icon: '🏔️', title: 'Beyond the ropes', text: 'Leaving a resort’s boundary or skinning up? Read the Utah Avalanche Center forecast and carry a beacon, shovel and probe.', url: 'https://utahavalanchecenter.org' },
+  { key: 'sundance', icon: '🎬', title: 'Sundance', text: 'The Sundance Film Festival moves to Boulder, Colorado, starting in 2027.', url: 'https://www.sundance.org' },
+];
+
+// ---------------------------------------------------------------- time (Salt Lake)
+const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }));
+const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const addDays = (ds, n) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+const NOW = utahNow();
+const TODAY = iso(NOW), TOMORROW = addDays(TODAY, 1);
+const NOW_MIN = NOW.getHours() * 60 + NOW.getMinutes();
+const dowOf = ds => new Date(ds + 'T12:00:00').getDay();
+const dayWord = ds => ds === TODAY ? 'Today' : ds === TOMORROW ? 'Tomorrow' : new Date(ds + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+const shortDay = ds => ds === TODAY ? 'Today' : ds === TOMORROW ? 'Tomorrow' : new Date(ds + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+const t12 = t => { if (!t) return ''; const [h, m] = String(t).split(':').map(Number); return `${((h + 11) % 12) + 1}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
+const asOfText = new Date(AS_OF + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+
+// ---------------------------------------------------------------- where you're staying
+const params = new URLSearchParams(location.search);
+const HOTEL_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const inUtah = (lat, lng) => Number.isFinite(lat) && Number.isFinite(lng) && lat > 36.9 && lat < 42.1 && lng > -114.1 && lng < -108.9;
+const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+const SAVED = 'powhour.visit_base'; // the same key as the app's visitor page
+const savedBase = () => { try { const k = localStorage.getItem(SAVED); return BASE[k] ? k : null; } catch { return null; } };
+const saveBase = k => { try { localStorage.setItem(SAVED, k); } catch {} };
+
+const state = {
+  stay: null,      // { kind: 'hotel'|'base'|'spot', name, lat, lng, area }
+  hotel: null, missingHotel: false,
+  days: 7, skiDays: '1-2', skiWhere: 'cottonwoods',
+  today: null, events: null, weekly: null, errs: { today: false, events: false, weekly: false }, loading: false,
+  shown: { tonight: 6, week: 12, walk: 6, free: 6 },
+};
+const areaOf = s => (BASE[s.area] ? s.area : (nearestBase(s) || BASE.downtown).key);
+
+async function loadHotels() {
+  try {
+    const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(6000) : undefined;
+    const r = await fetch('hotels.json', { signal, cache: 'no-cache' });
+    if (!r.ok) return [];
+    const j = await r.json();
+    return Array.isArray(j && j.hotels) ? j.hotels : [];
+  } catch { return []; }
+}
+async function pickStay() {
+  const h = (params.get('h') || '').trim().toLowerCase();
+  if (h) {
+    const hotel = HOTEL_KEY.test(h) ? (await loadHotels()).find(x => x && String(x.key).toLowerCase() === h) : null;
+    if (hotel && inUtah(Number(hotel.lat), Number(hotel.lng))) {
+      state.hotel = hotel;
+      return { kind: 'hotel', name: clip(hotel.name, 60) || 'your hotel', lat: Number(hotel.lat), lng: Number(hotel.lng), area: hotel.area };
+    }
+    state.missingHotel = true;
+  }
+  const lat = Number(params.get('lat')), lng = Number(params.get('lng'));
+  if (params.has('lat') && inUtah(lat, lng)) return { kind: 'spot', name: clip(params.get('name'), 60) || 'where you’re staying', lat, lng };
+  const k = BASE[params.get('stay')] ? params.get('stay') : savedBase() || 'downtown';
+  return baseStay(k);
+}
+const baseStay = k => ({ kind: 'base', key: k, name: BASE[k].name, lat: BASE[k].lat, lng: BASE[k].lng, area: k });
+
+// ---------------------------------------------------------------- listings
+async function rpc(fn, body) {
+  const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined;
+  const r = await fetch(API + 'rpc/' + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
+  const j = await r.json().catch(() => null);
+  if (!r.ok) throw new Error((j && j.message) || 'Something went wrong');
+  return Array.isArray(j) ? j : [];
+}
+// One shape for both calls' rows.
+function norm(r) {
+  const b = r.businesses || {};
+  return {
+    id: String(r.deal_id || r.id || ''), title: r.title || '', place: r.business_name || b.name || '', category: r.category || b.category || '',
+    tags: (r.category_tags || []).map(t => String(t).toLowerCase()), type: r.deal_type, days: (r.recurring_days || []).map(Number),
+    from: r.valid_from || null, until: r.valid_until || null, start: r.start_time || null, end: r.end_time || null,
+    price: r.price_info || '', dist: r.distance_m == null ? null : Number(r.distance_m),
+    lat: r.latitude == null ? null : Number(r.latitude), lng: r.longitude == null ? null : Number(r.longitude), description: r.description || '',
+  };
+}
+// Never offered to a guest as something to do: gyms, spas, catering and order-ahead meals, rewards programs (as start.html).
+const HEALTH = /\b(gym|workout|fitness|personal train|crossfit|pilates|yoga|barre|bootcamp|orangetheory|f45|spin class|massages?|spa|med ?spa|facials?|wellness|chiropract\w*|acupuncture|cryotherapy|botox)\b/i;
+const CATERING = /thanksgiving|catering|caterer|holiday (dinner|meal|feast|buffet)|pre-?order|to[- ]?go|take[- ]?out|party (trays?|platters?)|family meal pack/i;
+function good(d) {
+  if (!d.id || !d.title) return false;
+  if (HEALTH.test(`${d.title} ${d.place}`) || HEALTH.test(d.category)) return false;
+  if (CATERING.test(d.title) || CATERING.test(d.description)) return false;
+  return !d.tags.includes('loyalty') && !d.tags.includes('catering');
+}
+// lib/config.js isFree.
+const FREE_PRICE = /^\s*(free( (admission|entry|event|show|concert|pool|to (play|attend|watch|enter)|and open to (the|all)( public)?))?|no cover( charge)?)\s*[.!]?\s*$/i;
+const isFree = d => d.tags.includes('free') || FREE_PRICE.test(d.price);
+const isEvent = d => d.type === 'limited_run' || d.type === 'flash';
+const pastMidnight = d => (d.start ? mins(d.end) <= mins(d.start) : mins(d.end) < 300);
+// Already over today (it ended, or started 2+ hours ago with no end time).
+function overToday(d) {
+  if (d.end) return !pastMidnight(d) && NOW_MIN > mins(d.end);
+  return !!d.start && isEvent(d) && NOW_MIN - mins(d.start) > 120;
+}
+function onNow(d) {
+  if (!d.start) return false;
+  const s = mins(d.start);
+  if (s > NOW_MIN) return false;
+  return d.end ? pastMidnight(d) || NOW_MIN < mins(d.end) : NOW_MIN - s <= 120;
+}
+// The first day in [lo, hi] it happens on, or null.
+function dayIn(d, lo, hi) {
+  // An event with no end date is on its one day.
+  const until = isEvent(d) ? d.until || d.from : d.until;
+  const a = d.from && d.from > lo ? d.from : lo;
+  const b = until && until < hi ? until : hi;
+  for (let day = a, n = 0; day <= b && n < 20; day = addDays(day, 1), n++) {
+    if (d.days.length && d.days.length < 7 && !d.days.includes(dowOf(day)) && (d.type === 'recurring' || (d.until && d.until !== d.from))) continue;
+    if (day === TODAY && overToday(d)) continue;
+    return day;
+  }
+  return null;
+}
+const keyOf = d => `${d.title.toLowerCase().replace(/[^a-z0-9]/g, '')}|${d.place.toLowerCase()}`;
+const dedupe = rows => { const seen = new Set(); return rows.filter(r => { const k = keyOf(r.d || r) + (r.date ? '|' + r.date : ''); if (seen.has(k)) return false; seen.add(k); return true; }); };
+const byTime = (a, b) => (a.date || '').localeCompare(b.date || '') || (a.d.start ? mins(a.d.start) : 1e4) - (b.d.start ? mins(b.d.start) : 1e4) || (a.d.dist ?? 1e9) - (b.d.dist ?? 1e9);
+
+function tonightRows() {
+  if (!state.today) return null;
+  const rows = state.today.filter(d => good(d) && !overToday(d) && (d.start || isEvent(d))).map(d => ({ d, date: TODAY, now: onNow(d) }));
+  return dedupe(rows).sort((a, b) => (b.now - a.now) || byTime(a, b));
+}
+function walkRows() {
+  if (!state.today) return null;
+  const rows = state.today.filter(d => good(d) && !isEvent(d) && d.dist != null && d.dist <= 1609 && !overToday(d)).map(d => ({ d, date: TODAY, now: onNow(d) }));
+  const seen = new Set();
+  return rows.sort((a, b) => a.d.dist - b.d.dist || byTime(a, b)).filter(r => { const k = r.d.place.toLowerCase() || r.d.id; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+const lastDay = () => addDays(TODAY, state.days);
+function weekRows() {
+  if (!state.events) return null;
+  const rows = state.events.filter(d => good(d) && isEvent(d)).map(d => ({ d, date: dayIn(d, TOMORROW, lastDay()) })).filter(r => r.date);
+  return dedupe(rows).sort(byTime);
+}
+function freeRows() {
+  if (!state.today && !state.events && !state.weekly) return null;
+  const near = d => d.dist == null || d.dist <= 16093;
+  const rows = [
+    ...(state.today || []).filter(d => good(d) && isFree(d) && !overToday(d)).map(d => ({ d, date: TODAY })),
+    ...[...(state.events || []), ...(state.weekly || [])].filter(d => good(d) && isFree(d) && near(d)).map(d => ({ d, date: dayIn(d, TODAY, lastDay()) })).filter(r => r.date),
+  ];
+  return dedupe(rows.sort(byTime));
+}
+
+async function loadListings() {
+  const at = { in_lat: state.stay.lat, in_lng: state.stay.lng };
+  const key = `${at.in_lat},${at.in_lng}`;
+  state.loadKey = key; state.loading = true;
+  state.today = state.events = state.weekly = null; state.errs = { today: false, events: false, weekly: false };
+  renderListings();
+  const get = (name, fn, body) => rpc(fn, { ...at, ...body }).then(rows => rows.map(norm)).catch(() => { state.errs[name] = true; return null; });
+  const [today, events, weekly] = await Promise.all([
+    get('today', 'deals_near_v3', { in_radius_m: 8000 }),
+    get('events', 'deals_around', { in_radius_m: 48280, in_kind: 'events' }),
+    get('weekly', 'deals_around', { in_radius_m: 16093, in_kind: 'weekly' }),
+  ]);
+  if (state.loadKey !== key) return; // moved to another area meanwhile
+  Object.assign(state, { today, events, weekly, loading: false });
+  renderListings();
+}
+
+// ---------------------------------------------------------------- markup
+const fromWord = () => (state.stay.kind === 'hotel' ? 'from the hotel' : state.stay.kind === 'spot' ? 'away' : `from ${BASE[state.stay.key].short}`);
+const milesText = m => m == null ? '' : m < 160 ? 'right here' : `${(m / 1609.34).toFixed(m < 16093 ? 1 : 0)} mi`;
+const walkMin = m => Math.max(1, Math.round((m * 1.25) / 80)); // straight line plus a quarter for streets, at 3 mph
+const timeText = d => d.start ? `${t12(d.start)}${d.end ? '–' + t12(d.end) : ''}` : '';
+const mapsUrl = (d, walk) => d.lat != null && d.lng != null
+  ? `https://www.google.com/maps/dir/?api=1&destination=${d.lat},${d.lng}${walk ? '&travelmode=walking' : ''}`
+  : d.place ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(d.place)}` : '';
+
+function itemHtml(r, { walk = false, cal = false, day = false } = {}) {
+  const d = r.d;
+  const when = r.now ? `On now${d.end ? ' · until ' + t12(d.end) : ''}` : [day ? shortDay(r.date) : '', timeText(d) || (walk ? 'All day' : '')].filter(Boolean).join(' · ');
+  const far = walk && d.dist != null ? `${walkMin(d.dist)} min walk` : milesText(d.dist);
+  const meta = [d.place && d.place !== d.title ? d.place : '', d.price && !isFree(d) ? clip(d.price, 40) : '', far].filter(Boolean).join(' · ');
+  const maps = mapsUrl(d, walk);
+  return `<div class="item">
+    <a class="main" href="deal.html?d=${encodeURIComponent(d.id)}" data-act>
+      ${when ? `<span class="when${r.now ? ' now' : ''}">${esc(when)}</span>` : ''}
+      <span class="t">${esc(d.title)}${isFree(d) ? '<span class="tag">Free</span>' : ''}</span>
+      ${meta ? `<span class="m">${esc(meta)}</span>` : ''}
+    </a>
+    <div class="acts">
+      ${maps ? `<a href="${esc(maps)}" target="_blank" rel="noopener" data-act>📍 Directions</a>` : ''}
+      ${cal ? `<a href="${ICS}?deal=${encodeURIComponent(d.id)}" target="_blank" rel="noopener" data-act>🗓️ Add to calendar</a>` : ''}
+    </div>
+  </div>`;
+}
+const skeleton = n => Array.from({ length: n }, () => '<div class="skel" aria-hidden="true"></div>').join('');
+const errorHtml = '<p class="empty"><span class="err">Couldn’t load what’s on.</span> <button class="linkbtn" type="button" data-retry>Try again</button></p>';
+function listHtml(name, rows, failed, opts, empty) {
+  if (!rows) return failed ? errorHtml : skeleton(3);
+  if (!rows.length) return `<p class="empty">${empty}</p>`;
+  const n = state.shown[name];
+  let html = '', lastDate = null;
+  for (const r of rows.slice(0, n)) {
+    if (opts.group && r.date !== lastDate) { html += `<h3>${esc(dayWord(r.date))}</h3>`; lastDate = r.date; }
+    html += itemHtml(r, opts);
+  }
+  if (rows.length > n) html += `<button class="more" type="button" data-more="${name}">Show ${Math.min(rows.length - n, 12)} more</button>`;
+  return html;
+}
+const dayChips = () => `<div class="chips" role="group" aria-label="How long are you here?">${STAYS.map(([n, label]) => `<button class="chip" type="button" data-days="${n}" aria-pressed="${state.days === n}">${esc(label)}</button>`).join('')}</div>`;
+
+function renderHead() {
+  const s = state.stay, h = state.hotel;
+  const head = document.getElementById('head');
+  if (s.kind === 'hotel') {
+    const phone = h.phone ? String(h.phone).replace(/[^0-9+]/g, '') : '';
+    head.innerHTML = `<p class="eyebrow">Your Salt Lake companion</p>
+      <h1>Welcome, guests of ${esc(s.name)}${h.demo ? '<span class="badge" title="A sample page, not a real hotel">Sample</span>' : ''}</h1>
+      ${h.welcome ? `<p class="sub">${esc(clip(h.welcome, 240))}</p>` : ''}
+      ${h.address || phone ? `<p class="hotelline">${esc(clip(h.address, 80))}${h.address && phone ? ' · ' : ''}${phone ? `<a href="tel:${esc(phone)}">Call the front desk</a>` : ''}</p>` : ''}`;
+    document.title = `${s.name} guests · Your Salt Lake companion`;
+  } else {
+    const chips = BASES.map(b => `<button class="chip" type="button" data-base="${b.key}" aria-pressed="${s.kind === 'base' && s.key === b.key}">${esc(b.short)}</button>`).join('')
+      + (s.kind === 'spot' ? `<button class="chip" type="button" aria-pressed="true" disabled>📍 ${esc(s.name)}</button>` : '');
+    head.innerHTML = `<p class="eyebrow">Your Salt Lake companion</p>
+      <h1>${s.kind === 'spot' ? `Near ${esc(s.name)}` : 'What’s good tonight?'}</h1>
+      <p class="sub">What’s on tonight near where you’re staying, happy hours you can walk to, ski tips and what locals know. Free, no app or account.</p>
+      ${state.missingHotel ? '<p class="notice" role="status">We couldn’t find that hotel’s page, so here’s what’s on near where you pick. Ask the front desk for a fresh link.</p>' : ''}
+      <p class="lbl" id="where-lbl">Where are you staying?</p>
+      <div class="chips" role="group" aria-labelledby="where-lbl">${chips}</div>`;
+  }
+  const jumps = [['picks', '⭐ Front desk picks', !!(h && (h.picks || []).length)], ['tonight', '🌙 Tonight', true], ['week', '📅 This week', true], ['walk', '🚶 Walk to it', true],
+    ['free', '🆓 Free', true], ['ski', '⛷️ Ski', skiSeason()], ['around', '🚆 Getting around', true], ['know', '💡 Good to know', true]];
+  document.getElementById('jump').innerHTML = jumps.filter(j => j[2]).map(([id, label]) => `<a href="#${id}">${esc(label)}</a>`).join('');
+  const plan = document.getElementById('plan');
+  plan.href = `start.html?${new URLSearchParams({ lat: s.lat.toFixed(5), lng: s.lng.toFixed(5), near: s.kind === 'base' ? BASE[s.key].name : s.name })}`;
+}
+
+function renderPicks() {
+  const el = document.getElementById('picks');
+  const picks = ((state.hotel && state.hotel.picks) || []).filter(p => p && p.title).slice(0, 8);
+  el.hidden = !picks.length;
+  if (!picks.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<h2>⭐ Front desk picks</h2><p class="sub">What the people at ${esc(state.stay.name)} send guests to.</p>` + picks.map(p => {
+    const dealId = UUID.test(String(p.deal || '')) ? String(p.deal).toLowerCase() : '';
+    const offer = !dealId && p.deal ? clip(p.deal, 80) : '';
+    const url = https(p.url);
+    const href = dealId ? `deal.html?d=${dealId}` : url;
+    const inner = `<span class="t">${esc(clip(p.title, 80))}</span>${p.note ? `<span class="note">${esc(clip(p.note, 240))}</span>` : ''}${offer ? `<span class="offer">🏷️ ${esc(offer)}</span>` : ''}`;
+    const maps = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${p.title} ${state.hotel.address || 'Salt Lake City'}`.slice(0, 120))}`;
+    return `<div class="item">${href ? `<a class="main" href="${esc(href)}"${dealId ? '' : ' target="_blank" rel="noopener"'} data-act>${inner}</a>` : `<div class="main static">${inner}</div>`}
+      <div class="acts"><a href="${esc(maps)}" target="_blank" rel="noopener" data-act>📍 Directions</a>${dealId && url ? `<a href="${esc(url)}" target="_blank" rel="noopener" data-act>🌐 Website</a>` : ''}</div></div>`;
+  }).join('');
+}
+
+function renderListings() {
+  const s = state.stay;
+  const tn = tonightRows(), wk = weekRows(), wl = walkRows(), fr = freeRows();
+  const nearWord = s.kind === 'hotel' ? 'the hotel' : s.kind === 'spot' ? esc(s.name) : esc(BASE[s.key].short);
+  document.getElementById('tonight').innerHTML = `<h2>🌙 Tonight</h2><p class="sub">On now and later today within about 5 miles of ${nearWord}, soonest first.</p>`
+    + listHtml('tonight', tn, state.errs.today, {}, 'Nothing else listed for today nearby. See what’s on this week, or the free things below.');
+  document.getElementById('week').innerHTML = `<h2>📅 This week</h2><p class="sub">Shows, games, markets and other one-time events within 30 miles.</p>${dayChips()}<div style="margin-top:10px"></div>`
+    + listHtml('week', wk, state.errs.events, { group: true, cal: true }, 'No events listed for those days yet. Try a longer stretch.');
+  document.getElementById('walk').innerHTML = `<h2>🚶 Walk to it</h2><p class="sub">Today’s specials and happy hours within about a mile, nearest first.</p>`
+    + listHtml('walk', wl, state.errs.today, { walk: true }, 'No specials listed within a mile today. Tonight’s list has more a short ride away.');
+  const freeFailed = state.errs.today && state.errs.events && state.errs.weekly;
+  document.getElementById('free').innerHTML = `<h2>🆓 Free things</h2><p class="sub">Free events and things to do within 10 miles, ${state.days === 3 ? 'the next 3 days' : state.days === 7 ? 'this week' : 'the next two weeks'}.</p>`
+    + listHtml('free', fr, freeFailed, { day: true, cal: true }, 'Nothing free listed nearby for those days yet.');
+}
+
+// Where guests in each area usually ski.
+const skiWhereFor = area => (area === 'parkcity' ? 'parkcity' : area === 'ogden' || area === 'provo' ? 'mix' : 'cottonwoods');
+const skiSeason = () => { const m = NOW.getMonth() + 1; return m >= 11 || m <= 4; };
+function renderSki() {
+  const el = document.getElementById('ski');
+  el.hidden = !skiSeason();
+  if (el.hidden) return;
+  // The resorts for where you'll ski, nearest first (a mix: the nearest six).
+  const want = { cottonwoods: /Cottonwood/, parkcity: /^Park City$/ }[state.skiWhere];
+  const near = RESORTS.map(r => ({ ...r, mi: milesBetween(state.stay, r) })).filter(r => (want ? want.test(r.area) : r.mi <= 60)).sort((a, b) => a.mi - b.mi).slice(0, 6);
+  const advice = skiAdvice(state.skiDays, state.skiWhere);
+  el.innerHTML = `<h2>⛷️ Skiing: pass or tickets?</h2><p class="sub">Tell us how many days and where, and here’s what usually costs least.</p>
+    <p class="lbl" id="ski-days">How many ski days?</p>
+    <div class="chips" role="group" aria-labelledby="ski-days">${SKI_DAYS.map(([k, l]) => `<button class="chip" type="button" data-skidays="${k}" aria-pressed="${state.skiDays === k}">${esc(l)}</button>`).join('')}</div>
+    <p class="lbl" id="ski-where">Where?</p>
+    <div class="chips" role="group" aria-labelledby="ski-where">${SKI_WHERE.map(([k, l]) => `<button class="chip" type="button" data-skiwhere="${k}" aria-pressed="${state.skiWhere === k}">${esc(l)}</button>`).join('')}</div>
+    <ul class="advice" id="advice">${advice.map(a => { const l = adviceLink(a, state.skiWhere); return `<li><span class="i" aria-hidden="true">${a.icon}</span><span>${esc(a.text)}${l ? `<br><a href="${esc(l.url)}"${l.url[0] === '#' ? '' : ' target="_blank" rel="noopener"'} data-act>${esc(l.label)}</a>` : ''}</span></li>`; }).join('')}</ul>
+    ${near.length ? `<h3 id="resorts">Resorts: tickets, lessons, snow report</h3><div class="tip resorts">${near.map(r => `<a href="${esc(r.site)}" target="_blank" rel="noopener" data-act><span><b>${esc(r.name)}</b><span class="small">${esc([r.area, r.pass ? r.pass + ' Pass' : '', r.note].filter(Boolean).join(' · '))}</span></span><span class="m">${Math.round(r.mi)} mi</span></a>`).join('')}</div>` : ''}
+    <p class="small" id="ski-src">Checked ${esc(asOfText)} against <a href="${SU.passes}" target="_blank" rel="noopener">Ski Utah’s pass guide</a>, <a href="${SU.parking}" target="_blank" rel="noopener">parking guide</a> and <a href="${SU.bus}" target="_blank" rel="noopener">ski bus guide</a>. Prices and rules change: check the resort before you buy.</p>`;
+}
+function renderAround() {
+  const pcFirst = areaOf(state.stay) === 'parkcity';
+  const items = pcFirst ? [...AROUND.filter(a => a.key === 'parkcity'), ...AROUND.filter(a => a.key !== 'parkcity')] : AROUND;
+  document.getElementById('around').innerHTML = `<h2>🚆 Getting around</h2><p class="sub">Trains, buses and getting up the canyons, from the official sources.</p>`
+    + items.map(a => `<div class="tip" data-around="${a.key}"><b>${a.icon} ${esc(a.title)}</b><p>${esc(a.text)}</p><a class="src" href="${esc(a.url)}" target="_blank" rel="noopener" data-act>${esc(a.link)} ↗</a></div>`).join('');
+  document.getElementById('know').innerHTML = `<h2>💡 Good to know</h2><p class="sub">What visitors ask the front desk most.</p>`
+    + TIPS.map(t => { const u = https(t.url); return `<div class="tip" data-tip="${t.key}"><b>${t.icon} ${esc(t.title)}</b><p>${esc(t.text)}</p>${u ? `<a class="src" href="${esc(u)}" target="_blank" rel="noopener" data-act>Source: ${esc(new URL(u).hostname.replace(/^www\./, ''))} ↗</a>` : ''}</div>`; }).join('');
+}
+function renderAll() { renderHead(); renderPicks(); renderListings(); renderSki(); renderAround(); }
+
+// ---------------------------------------------------------------- the app, once the guest has done something
+const ACTED = 'powhour.visitActed';
+function acted() {
+  try { sessionStorage.setItem(ACTED, '1'); } catch {}
+  showAppLine();
+}
+function showAppLine() {
+  const el = document.getElementById('appline');
+  if (el.innerHTML || !window.PH || !PH.appLine) return;
+  el.innerHTML = PH.appLine('In town a few days? Save things and get a heads-up before they start.');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('button, a');
+  if (!t) return;
+  if (t.dataset.base) { const k = t.dataset.base; state.stay = baseStay(k); state.missingHotel = false; saveBase(k); state.skiWhere = skiWhereFor(k);
+    history.replaceState(null, '', `?stay=${k}${location.hash}`); renderAll(); loadListings(); acted(); return; }
+  if (t.dataset.days) { state.days = Number(t.dataset.days); state.shown.week = 12; state.shown.free = 6; renderListings(); acted(); return; }
+  if (t.dataset.skidays) { state.skiDays = t.dataset.skidays; renderSki(); acted(); return; }
+  if (t.dataset.skiwhere) { state.skiWhere = t.dataset.skiwhere; renderSki(); acted(); return; }
+  if (t.dataset.more) { state.shown[t.dataset.more] += 12; renderListings(); return; }
+  if (t.hasAttribute('data-retry')) { loadListings(); return; }
+  if (t.hasAttribute('data-act') || t.id === 'plan') acted();
+});
+
+(async function start() {
+  state.stay = await pickStay();
+  const area = areaOf(state.stay);
+  state.skiWhere = skiWhereFor(area);
+  renderAll();
+  try { if (sessionStorage.getItem(ACTED)) showAppLine(); } catch {}
+  loadListings();
+})();
+</script>
+<script src="app-links.js"></script>
+</body>
+</html>

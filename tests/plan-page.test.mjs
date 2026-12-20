@@ -208,6 +208,15 @@ describe('voting and answering', () => {
       assert.equal(m.p_status, 'maybe'); assert.equal(m.p_down, false);
     });
   });
+
+  test('saying you’re in gets confetti and a cheer; the plan stays simple (no pop-up)', async () => {
+    await withPlan(dinnerDrinks(), { name: 'Sam' }, async t => {
+      await t.page.click('[data-rsvp="in"]');
+      await t.page.waitForSelector('.ph-toast');
+      assert.equal(await t.text('.ph-toast'), 'You’re in! 🙌 Your friends can see it.');
+      assert.equal(await count(t, '.ph-sheet'), 0);
+    });
+  });
 });
 
 describe('names', () => {

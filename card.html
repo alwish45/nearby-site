@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Guest QR card · PowHour</title>
+<meta name="description" content="Print a free QR card for hotel rooms and the front desk: guests scan for tonight’s events, happy hours nearby, ski tips and local know-how.">
+<meta property="og:title" content="A free QR card for your guests">
+<meta property="og:description" content="Guests scan for tonight’s events, happy hours nearby, ski tips and local know-how. Free, no app needed.">
+<meta property="og:url" content="https://alwish45.github.io/nearby-site/card.html">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-visit.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style id="page-size">@page { size: 4in 6in; margin: 0; }</style>
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  .controls { max-width:560px; margin:0 auto; padding:20px 16px 8px; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--accent); }
+  h1 { font-size:26px; letter-spacing:-0.4px; margin:14px 0 4px; }
+  .sub { color:var(--muted); margin:0 0 12px; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 12px; }
+  .chip { font:inherit; font-size:15px; border:1.5px solid var(--line); background:#fff; color:inherit; border-radius:999px; padding:8px 14px; cursor:pointer; min-height:44px; }
+  .chip[aria-pressed=true] { border-color:var(--ink); background:var(--ink); color:#fff; }
+  .btn { display:block; width:100%; font:inherit; font-weight:800; font-size:17px; border:0; border-radius:14px; padding:14px; background:var(--fill); color:#fff; cursor:pointer; text-align:center; text-decoration:none; }
+  .notice { background:#fff4d6; border:1px solid #f1d58c; border-radius:12px; padding:10px 12px; font-size:15px; margin:0 0 12px; }
+  .small { font-size:14px; color:var(--muted); }
+  .small a { color:var(--fill); font-weight:700; }
+  button:focus-visible, a:focus-visible { outline:3px solid #2d6cdf; outline-offset:2px; }
+  .stage { display:flex; justify-content:center; padding:12px 0 40px; }
+
+  /* The printed sheet, sized in inches. On screen it's scaled to fit (zoom, set by the script). */
+  .sheet { flex:none; background:#fff; color:var(--ink); box-shadow:0 10px 30px rgba(14,26,43,.14); overflow:hidden; position:relative; }
+  .sheet.card { width:4in; height:6in; }
+  .sheet.tent { width:8.5in; height:11in; }
+  .panel { position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; height:100%; padding:.32in .3in .26in; }
+  .panel .band { position:absolute; left:0; right:0; top:0; height:.12in; background:var(--accent); }
+  .panel .brand { font-weight:900; font-size:15pt; letter-spacing:-.4px; }
+  .panel .brand span { color:var(--accent); }
+  .panel .for { font-size:10pt; font-weight:800; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); margin-top:.1in; }
+  .panel .hname { font-size:17pt; font-weight:900; line-height:1.1; letter-spacing:-.3px; overflow-wrap:anywhere; }
+  .panel .sample { display:inline-block; font-size:8pt; font-weight:800; letter-spacing:1px; color:#7a5300; background:#fff4d6; border:1px solid #f1d58c; border-radius:99px; padding:1px 8px; margin-top:4px; }
+  .panel .head { font-size:22pt; font-weight:900; letter-spacing:-.6px; line-height:1.05; margin:.14in 0 .06in; }
+  .panel .pitch { font-size:11pt; line-height:1.35; color:#26364b; margin:0; max-width:3.2in; }
+  .panel .qr { width:2.2in; height:2.2in; margin:.16in auto .08in; }
+  .panel .qr svg { width:100%; height:100%; display:block; }
+  .panel .url { font-size:7.5pt; color:var(--muted); font-family:ui-monospace, Menlo, monospace; overflow-wrap:anywhere; }
+  .panel .free { margin-top:auto; font-size:9pt; font-weight:800; color:var(--fill); }
+  /* Table tent: a letter sheet folded across the middle; the top half is upside down so both sides read standing. */
+  .tent .panel { height:5.5in; flex-direction:row; align-items:center; text-align:left; gap:.35in; padding:.4in .55in; }
+  .tent .panel.top { transform:rotate(180deg); }
+  .tent .panel .words { flex:1; min-width:0; }
+  .tent .panel .head { font-size:30pt; }
+  .tent .panel .pitch { font-size:14pt; max-width:none; }
+  .tent .panel .hname { font-size:22pt; }
+  .tent .panel .qrbox { flex:none; text-align:center; }
+  .tent .panel .qr { width:3in; height:3in; margin:0 0 .08in; }
+  .tent .panel .free { margin-top:.14in; font-size:11pt; }
+  .tent .fold { position:absolute; left:0; right:0; top:5.5in; border-top:1px dashed #c3cedb; }
+  .tent .fold span { position:absolute; right:.2in; top:-.09in; background:#fff; padding:0 4px; font-size:7pt; color:#9aa7b6; }
+  @media print {
+    body { background:#fff; }
+    .controls { display:none; }
+    .stage { padding:0; display:block; }
+    .sheet { box-shadow:none; zoom:1 !important; }
+    .sheet, .panel .band, .panel .sample { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<div class="controls">
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <h1>Print a QR card for guests</h1>
+  <p class="sub" id="who">Guests scan it for tonight’s events, happy hours nearby, ski tips and local know-how. Free, no app or account.</p>
+  <p class="notice" id="notice" hidden></p>
+  <div class="chips" role="group" aria-label="Card size">
+    <button class="chip" type="button" data-format="card" aria-pressed="true">4×6 card</button>
+    <button class="chip" type="button" data-format="tent" aria-pressed="false">Table tent (letter, folded)</button>
+  </div>
+  <button class="btn" type="button" id="print">🖨️ Print</button>
+  <p class="small" id="how">Print at actual size (100%) on card stock. Scan it with your phone once before you print a stack: it opens <a id="target" href="visit.html" target="_blank" rel="noopener">your guest page</a>.</p>
+</div>
+<div class="stage"><div class="sheet card" id="sheet"></div></div>
+<script src="vendor/qrcode.js"></script>
+<script>
+// A printable card for hotel rooms and the front desk (hotels.html explains
+// it): card.html?h=KEY for a hotel in hotels.json, or card.html?stay=parkcity
+// for an area. The QR opens visit.html for that hotel or area. Drawn here with
+// vendor/qrcode.js; no QR service is called.
+const SITE_URL = 'https://alwish45.github.io/nearby-site/';
+// LATER: once powhour.com is served by Cloudflare Pages (DEPLOY_PREVIEWS.md)
+// and /v/KEY answers there, set USE_SHORT = true. Cards then point at
+// powhour.com/v/KEY: shorter, so a simpler QR that scans more easily.
+const USE_SHORT = false;
+const SHORT = 'https://powhour.com';
+const BASES = { downtown: 'Downtown Salt Lake', parkcity: 'Park City', cottonwood: 'Cottonwood Heights and Sandy', ogden: 'Ogden', provo: 'Provo and Orem' };
+const PITCH = 'Scan for tonight’s events, happy hours nearby, ski tips and local know-how. Free, no app needed.';
+const HOTEL_KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+const params = new URLSearchParams(location.search);
+let format = params.get('format') === 'tent' ? 'tent' : 'card';
+let card = null; // { name, demo, url }
+
+// The guest page this card opens.
+function targetUrl(hotelKey, stay) {
+  if (hotelKey) return USE_SHORT ? `${SHORT}/v/${encodeURIComponent(hotelKey)}` : `${SITE_URL}visit.html?h=${encodeURIComponent(hotelKey)}`;
+  return USE_SHORT ? `${SHORT}/visit?stay=${stay}` : `${SITE_URL}visit.html?stay=${stay}`;
+}
+function qrSvg(text) {
+  const qr = qrcode(0, 'M');
+  qr.addData(text);
+  qr.make();
+  return qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true, alt: 'QR code', title: 'Scan to open the guest page' });
+}
+
+async function hotelFor(key) {
+  if (!HOTEL_KEY.test(key)) return null;
+  try {
+    const r = await fetch('hotels.json', { cache: 'no-cache' });
+    const j = r.ok ? await r.json() : null;
+    return ((j && j.hotels) || []).find(h => h && String(h.key).toLowerCase() === key) || null;
+  } catch { return null; }
+}
+
+function panel(cls) {
+  const shown = card.url.replace(/^https:\/\//, '');
+  const who = card.hotel
+    ? `<div class="for">Guests of</div><div class="hname">${esc(card.name)}</div>${card.demo ? '<div class="sample">SAMPLE</div>' : ''}`
+    : `<div class="for">Staying in</div><div class="hname">${esc(card.name)}</div>`;
+  const words = `<div class="brand">Pow<span>Hour</span></div>${who}<div class="head">What’s good tonight?</div><p class="pitch">${esc(PITCH)}</p>`;
+  const code = `<div class="qr" data-url="${esc(card.url)}">${qrSvg(card.url)}</div><div class="url">${esc(shown)}</div>`;
+  if (format === 'tent') return `<div class="panel ${cls}"><div class="band"></div><div class="words">${words}<div class="free">Free · No app · No account</div></div><div class="qrbox">${code}</div></div>`;
+  return `<div class="panel"><div class="band"></div>${words}${code}<div class="free">Free · No app · No account</div></div>`;
+}
+function render() {
+  const sheet = document.getElementById('sheet');
+  sheet.className = `sheet ${format}`;
+  sheet.innerHTML = format === 'tent' ? `${panel('top')}<div class="fold" aria-hidden="true"><span>fold</span></div>${panel('bottom')}` : panel('');
+  document.getElementById('page-size').textContent = format === 'tent' ? '@page { size: letter portrait; margin: 0; }' : '@page { size: 4in 6in; margin: 0; }';
+  document.querySelectorAll('[data-format]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.format === format)));
+  fit();
+}
+// Scale the sheet to the screen (printing uses its real size).
+function fit() {
+  const sheet = document.getElementById('sheet');
+  sheet.style.zoom = '';
+  const w = sheet.offsetWidth, room = Math.min(document.documentElement.clientWidth - 24, 900);
+  if (w > room) sheet.style.zoom = String(Math.floor((room / w) * 100) / 100);
+}
+
+document.querySelectorAll('[data-format]').forEach(b => b.addEventListener('click', () => { format = b.dataset.format; render(); }));
+document.getElementById('print').addEventListener('click', () => window.print());
+addEventListener('resize', fit);
+
+(async function start() {
+  const key = (params.get('h') || '').trim().toLowerCase();
+  const stay = BASES[params.get('stay')] ? params.get('stay') : 'downtown';
+  const hotel = key ? await hotelFor(key) : null;
+  if (hotel) {
+    card = { hotel: true, name: clip(hotel.name, 60), demo: !!hotel.demo, url: targetUrl(String(hotel.key).toLowerCase(), null) };
+    document.getElementById('who').textContent = `For ${card.name}: guests scan it for tonight’s events, happy hours nearby, ski tips and local know-how. Free, no app or account.`;
+    document.title = `${card.name} guest QR card · PowHour`;
+  } else {
+    card = { hotel: false, name: BASES[stay], demo: false, url: targetUrl(null, stay) };
+    if (key) {
+      const n = document.getElementById('notice');
+      n.hidden = false;
+      n.textContent = 'We couldn’t find that hotel, so this card opens the area page instead. Email support@powhour.com to set up your hotel’s page.';
+    }
+  }
+  document.getElementById('target').href = card.url;
+  render();
+})();
+</script>
+</body>
+</html>

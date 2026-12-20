@@ -1,0 +1,36 @@
+{
+  "updated": "2026-12-20",
+  "hotels": [
+    {
+      "key": "demo",
+      "name": "Sample Hotel",
+      "demo": true,
+      "area": "downtown",
+      "lat": 40.7608,
+      "lng": -111.891,
+      "address": "Downtown Salt Lake City",
+      "phone": null,
+      "welcome": "This is a sample of what your guests see when they scan: tonight's events and happy hours nearby, ski tips and local know-how.",
+      "picks": [
+        {
+          "title": "Natural History Museum of Utah",
+          "note": "Dinosaurs, gems and a view over the whole valley from the top floor. Best on a clear morning.",
+          "deal": null,
+          "url": "https://nhmu.utah.edu/visit/hours"
+        },
+        {
+          "title": "Utah Museum of Fine Arts",
+          "note": "A quiet afternoon on the University of Utah campus. Check the site for free days.",
+          "deal": null,
+          "url": "https://umfa.utah.edu/visit/"
+        },
+        {
+          "title": "Red Butte Garden",
+          "note": "Trails and gardens at the foot of the mountains, a short drive from downtown.",
+          "deal": null,
+          "url": "https://www.redbuttegarden.org/plan-your-garden-visit/general-info"
+        }
+      ]
+    }
+  ]
+}

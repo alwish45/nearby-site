@@ -1,0 +1,168 @@
+// The moment after a guest does the thing (says they're in, joins a group,
+// starts a plan): a burst of confetti, a small "you're in" sheet with the next
+// useful step (add to calendar, send it to a friend) and, once in a while on a
+// phone that can install it, the app. Used by vote.html, event.html,
+// group.html, deal.html, newsletter.html, start.html and flyer.html.
+//
+// Load it in <body>, before the page's own script. It reads app-links.js's
+// window.powhourStore only when a sheet opens, so app-links.js can come later.
+(function () {
+  const PH = (window.PH = window.PH || {});
+  const ua = navigator.userAgent;
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  PH.apple = () => /iPhone|iPad|iPod|Macintosh/i.test(ua);
+  PH.phone = () => /iPhone|iPad|iPod|Android/i.test(ua);
+  const store = () => (window.powhourStore ? window.powhourStore() : { installable: false, href: null });
+
+  const css = document.createElement('style');
+  css.textContent = `
+    .ph-toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#0e1a2b; color:#fff; font-weight:800; padding:10px 18px; border-radius:999px; z-index:90; font-size:15px; max-width:calc(100% - 32px); text-align:center; }
+    .ph-over { position:fixed; inset:0; background:rgba(14,26,43,.45); display:flex; align-items:flex-end; justify-content:center; z-index:80; animation:ph-fade .15s ease-out; }
+    .ph-sheet { background:#f5f8fc; color:#0e1a2b; width:100%; max-width:560px; max-height:90vh; overflow:auto; border-radius:20px 20px 0 0; padding:6px 18px calc(22px + env(safe-area-inset-bottom)); text-align:center; animation:ph-up .22s ease-out; overscroll-behavior:contain; }
+    .ph-grab { padding:6px 0 4px; cursor:grab; touch-action:none; } .ph-grab div { width:42px; height:5px; border-radius:3px; background:#c3cedb; margin:0 auto; }
+    .ph-x { position:absolute; right:10px; top:8px; width:40px; height:40px; border:0; border-radius:20px; background:transparent; color:#5a687b; font:inherit; font-size:18px; cursor:pointer; }
+    .ph-sheet .ph-big { font-size:52px; line-height:1; margin:6px 0 4px; }
+    .ph-sheet h2 { font-size:24px; margin:4px 0; letter-spacing:-.3px; }
+    .ph-sheet p { color:#5a687b; margin:4px 0 14px; }
+    .ph-btn { display:block; width:100%; box-sizing:border-box; font:inherit; font-weight:800; font-size:16px; border:0; border-radius:14px; padding:14px; margin:8px 0 0; text-align:center; text-decoration:none; cursor:pointer; background:#fff; color:#0e1a2b; border:1.5px solid #d6dfe9; }
+    .ph-btn.main { background:#a8321f; color:#fff; border-color:#a8321f; }
+    .ph-app { margin-top:16px; padding-top:14px; border-top:1px solid #e2e9f1; }
+    .ph-app p { font-size:14px; margin:0 0 4px; }
+    .ph-app .ph-btn { background:#0e1a2b; color:#fff; border-color:#0e1a2b; }
+    .ph-small { display:inline-block; margin-top:12px; font-size:14px; color:#5a687b; }
+    .ph-open { display:block; text-align:center; margin:14px 0 0; font-size:14px; color:#5a687b; }
+    .ph-open a { color:#0e1a2b; font-weight:700; }
+    @keyframes ph-up { from { transform:translateY(40px); opacity:.6 } to { transform:none; opacity:1 } }
+    @keyframes ph-fade { from { opacity:0 } to { opacity:1 } }
+    @media (prefers-reduced-motion: reduce) { .ph-over, .ph-sheet { animation:none; } }`;
+  document.head.appendChild(css);
+
+  PH.toast = function (msg) {
+    document.querySelector('.ph-toast')?.remove();
+    const t = document.createElement('div'); t.className = 'ph-toast'; t.setAttribute('role', 'status'); t.textContent = msg;
+    document.body.appendChild(t); setTimeout(() => t.remove(), 2600);
+  };
+
+  // Confetti in PowHour colors. Counted in frames, not by the clock, so a
+  // frozen clock (tests) still ends it. Nothing for reduced motion.
+  PH.confetti = function () {
+    try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; } catch {}
+    const c = document.createElement('canvas');
+    c.className = 'ph-confetti'; c.setAttribute('aria-hidden', 'true');
+    c.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:95';
+    document.body.appendChild(c);
+    const w = (c.width = innerWidth), h = (c.height = innerHeight), ctx = c.getContext('2d');
+    if (!ctx) { c.remove(); return; }
+    const colors = ['#c93f2a', '#0e1a2b', '#f5b400', '#2d6cdf', '#1e7a46', '#f8dcd5'];
+    const bits = Array.from({ length: 120 }, () => ({ x: w / 2 + (Math.random() - 0.5) * w * 0.3, y: h * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
+      r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.4, s: 5 + Math.random() * 6, col: colors[Math.floor(Math.random() * colors.length)] }));
+    let frame = 0;
+    (function tick() {
+      frame++;
+      ctx.clearRect(0, 0, w, h);
+      for (const b of bits) {
+        b.vy += 0.35; b.vx *= 0.99; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+        ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.globalAlpha = Math.max(0, 1 - frame / 110);
+        ctx.fillStyle = b.col; ctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); ctx.restore();
+      }
+      if (frame < 110) requestAnimationFrame(tick); else c.remove();
+    })();
+  };
+
+  // Share a link: the phone's share sheet, else copy it.
+  PH.share = async function ({ title, text, url }) {
+    try { if (navigator.share) { await navigator.share({ title, text, url }); return 'shared'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+    try { await navigator.clipboard.writeText(text ? `${text} ${url}` : url); PH.toast('Link copied'); return 'copied'; }
+    catch { prompt('Copy this link', url); return 'prompted'; }
+  };
+
+  // "Have the app? Open it there": small, and only where it can work. A phone
+  // without the app gets an error from nearby:// links, so this is never the
+  // main button; Android has no app until Google Play is live.
+  PH.openAppLink = function (deepLink, id = 'openapp') {
+    if (!PH.phone()) return '';
+    const s = store();
+    if (s.android && !s.installable) return '';
+    return `<p class="ph-open">Have the PowHour app? <a id="${esc(id)}" href="${esc(deepLink)}">Open in the PowHour app</a></p>`;
+  };
+
+  // One quiet line under something you just did: "Get a heads-up when it's set. Get PowHour, free".
+  PH.appLine = function (why) {
+    const s = store();
+    if (!s.installable || !s.href) return '';
+    return `<p class="ph-open">${esc(why)} <a href="${esc(s.href)}">Get PowHour, free</a></p>`;
+  };
+
+  // The app, at most once every 10 days per phone, and only where it can be installed.
+  const PITCH_KEY = 'powhour.appPitchAt';
+  function pitchHtml(why) {
+    const s = store();
+    if (!s.installable || !s.href) return '';
+    let last = 0; try { last = Number(localStorage.getItem(PITCH_KEY)) || 0; } catch {}
+    if (Date.now() - last < 10 * 864e5 && last <= Date.now()) return '';
+    try { localStorage.setItem(PITCH_KEY, String(Date.now())); } catch {}
+    return `<div class="ph-app"><p>${esc(why || 'Get a heads-up when plans change, and find what’s on tonight.')}</p>
+      <a class="ph-btn" href="${esc(s.href)}" id="ph-get">📱 Get PowHour, free</a></div>`;
+  }
+
+  // The "you're in" sheet. actions: [{ label, href, onClick, main }].
+  // app: why the app helps here ('' for no pitch).
+  let open = null;
+  PH.celebrate = function ({ emoji = '🎉', title, body = '', actions = [], app = '', confetti = true } = {}) {
+    PH.close();
+    if (confetti) PH.confetti();
+    const over = document.createElement('div');
+    over.className = 'ph-over';
+    over.innerHTML = `<div class="ph-sheet" role="dialog" aria-modal="true" aria-labelledby="ph-t" style="position:relative">
+      <div class="ph-grab" aria-hidden="true"><div></div></div>
+      <button class="ph-x" type="button" data-ph-close aria-label="Close">✕</button>
+      <div class="ph-big" aria-hidden="true">${esc(emoji)}</div>
+      <h2 id="ph-t">${esc(title)}</h2>
+      ${body ? `<p>${esc(body)}</p>` : ''}
+      ${actions.map((a, i) => a.href
+        ? `<a class="ph-btn${a.main ? ' main' : ''}" data-ph-i="${i}" href="${esc(a.href)}"${a.newTab ? ' target="_blank" rel="noopener"' : ''}>${esc(a.label)}</a>`
+        : `<button class="ph-btn${a.main ? ' main' : ''}" type="button" data-ph-i="${i}">${esc(a.label)}</button>`).join('')}
+      ${app === false ? '' : pitchHtml(app)}
+      <button class="ph-small" type="button" data-ph-close style="background:none;border:0;font:inherit;cursor:pointer;text-decoration:underline">Done</button></div>`;
+    document.body.appendChild(over);
+    const sheet = over.querySelector('.ph-sheet');
+    const s = { over, sheet, dragged: false };
+    open = s;
+    over.addEventListener('click', e => {
+      const b = e.target.closest('[data-ph-i]');
+      if (b) { const a = actions[Number(b.dataset.phI)]; if (a && a.onClick) { e.preventDefault(); a.onClick(); } if (a && a.close !== false && !a.href) PH.close(); return; }
+      if (e.target.closest('[data-ph-close]') || (e.target === over && !s.dragged)) PH.close();
+      s.dragged = false;
+    });
+    over.addEventListener('keydown', e => { if (e.key === 'Escape') PH.close(); });
+    swipeDown(s);
+    setTimeout(() => (sheet.querySelector('.ph-btn') || sheet.querySelector('[data-ph-close]')).focus({ preventScroll: true }), 50);
+    return s;
+  };
+  PH.close = function () { if (open) { open.over.remove(); open = null; } };
+
+  // Every pop-up closes with a swipe down (from the grab bar, or anywhere while scrolled to the top).
+  function swipeDown(s) {
+    const sheet = s.sheet;
+    let y0 = null, dy = 0, f0 = 0;
+    const start = (y, target) => {
+      if (sheet.scrollTop > 0 && !target.closest('.ph-grab')) return false;
+      y0 = y; dy = 0; f0 = performance.now(); sheet.style.transition = 'none'; return true;
+    };
+    const move = (y, ev) => {
+      if (y0 == null) return;
+      dy = Math.max(0, y - y0);
+      if (dy > 0) { sheet.style.transform = `translateY(${dy}px)`; if (dy > 6) s.dragged = true; if (ev.cancelable) ev.preventDefault(); }
+    };
+    const end = () => {
+      if (y0 == null) return;
+      const fast = dy > 40 && dy / Math.max(1, performance.now() - f0) > 0.6;
+      y0 = null; sheet.style.transition = 'transform .18s ease-out';
+      if (dy > 90 || fast) { sheet.style.transform = 'translateY(110%)'; setTimeout(PH.close, 170); } else sheet.style.transform = '';
+    };
+    sheet.addEventListener('touchstart', e => { if (e.touches.length === 1) start(e.touches[0].clientY, e.target); }, { passive: true });
+    sheet.addEventListener('touchmove', e => move(e.touches[0].clientY, e), { passive: false });
+    sheet.addEventListener('touchend', end);
+    sheet.addEventListener('touchcancel', end);
+  }
+})();

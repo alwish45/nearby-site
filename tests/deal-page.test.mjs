@@ -40,17 +40,27 @@ async function open(rows, { id = ID, ua = 'Mozilla/5.0 (Linux; Android 14; Pixel
   return { text, errors, openVisible, links };
 }
 
-test('shows the deal, the place, when it is on, and an Open in app button on a phone', async () => {
-  const { text, errors, openVisible } = await open([deal()]);
+test('shows the deal, the place, when it is on, and what to do next', async () => {
+  const { text, errors, openVisible, links } = await open([deal()]);
   assert.deepEqual(errors, []);
   assert.match(text, /Trivia Wednesday 8pm/);
   assert.match(text, /Quarters/);
   assert.match(text, /Wed · 8pm–11pm/);
   assert.match(text, /Free/);
   assert.match(text, /Directions/);
-  assert.ok(openVisible);
-  // Not on Google Play yet: Android gets a note instead of the App Store.
+  assert.match(text, /Send to a friend/);
+  assert.match(text, /Plan a night here with friends/);
+  // Add to calendar: the ics edge function, for this deal.
+  assert.deepEqual(links.filter(([t]) => /calendar/.test(t)).map(([, h]) => h), [`https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics?deal=${ID}`]);
+  // No app on Android yet: no Open in app link (it would do nothing), and a note instead of the App Store.
+  assert.equal(openVisible, false);
   assert.match(text, /Coming soon to Android/);
+});
+
+test('on an iPhone, people who have the app can open it there (a small link, not the main button)', async () => {
+  const { openVisible, links } = await open([deal()], { ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' });
+  assert.ok(openVisible);
+  assert.deepEqual(links.filter(([t]) => /Open in the PowHour app/.test(t)).map(([, h]) => h), [`nearby://deal/${ID}`]);
 });
 
 test('a one-day event shows its date; an every-day offer says so', async () => {

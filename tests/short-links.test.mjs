@@ -1,4 +1,4 @@
-// Short links (404.html): /p/CODE, /e/CODE, /g/CODE, /d/ID and /start go on
+// Short links (404.html): /p/CODE, /e/CODE, /g/CODE, /d/ID, /m/ID, /v/HOTEL, /start and /visit go on
 // to the real pages, on powhour.com and on GitHub Pages under /nearby-site.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -42,12 +42,19 @@ test('short links on powhour.com go to the full pages, keeping the #section', as
   assert.equal((await landing('https://alwish45.github.io/nearby-site/newsletters')).where, 'https://alwish45.github.io/nearby-site/newsletter.html');
   assert.equal((await landing('https://powhour.com/guide')).where, 'https://powhour.com/guide.html');
   assert.equal((await landing(`https://powhour.com/d/${ID}`)).where, `https://powhour.com/deal.html?d=${ID}`);
+  assert.equal((await landing(`https://powhour.com/m/${ID.toUpperCase()}`)).where, `https://powhour.com/menu.html?b=${ID}`);
+  assert.equal((await landing(`https://alwish45.github.io/nearby-site/m/${ID}/`)).where, `https://alwish45.github.io/nearby-site/menu.html?b=${ID}`);
   assert.equal((await landing(`https://powhour.com/start?d=${ID}`)).where, `https://powhour.com/start.html?d=${ID}`);
+  assert.equal((await landing('https://powhour.com/v/Demo')).where, 'https://powhour.com/visit.html?h=demo');
+  assert.equal((await landing('https://powhour.com/v/grand-hotel/')).where, 'https://powhour.com/visit.html?h=grand-hotel');
+  assert.equal((await landing('https://powhour.com/visit?stay=parkcity')).where, 'https://powhour.com/visit.html?stay=parkcity');
+  assert.equal((await landing('https://powhour.com/hotels')).where, 'https://powhour.com/hotels.html');
 });
 
 test('the same short links work on GitHub Pages under /nearby-site', async () => {
   assert.equal((await landing('https://alwish45.github.io/nearby-site/p/abc1234')).where, 'https://alwish45.github.io/nearby-site/vote.html?p=abc1234');
   assert.equal((await landing('https://alwish45.github.io/nearby-site/groups')).where, 'https://alwish45.github.io/nearby-site/group.html');
+  assert.equal((await landing('https://alwish45.github.io/nearby-site/v/demo')).where, 'https://alwish45.github.io/nearby-site/visit.html?h=demo');
 });
 
 test('anything else shows a friendly not-found page with the right links', async () => {
@@ -59,4 +66,6 @@ test('anything else shows a friendly not-found page with the right links', async
   assert.equal(b.start, '/nearby-site/start.html');
   // Not a way to send people to other sites.
   assert.equal((await landing('https://powhour.com//evil.example.com/p/abc1234')).where, null);
+  assert.equal((await landing('https://powhour.com/v/-x')).where, null);
+  assert.equal((await landing('https://powhour.com/m/not-a-uuid')).where, null);
 });

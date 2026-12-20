@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex">
 <title>You’re invited · PowHour</title>
 <meta property="og:url" content="https://alwish45.github.io/nearby-site/event.html">
-<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-event.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta property="og:title" content="You’re invited 🎉">
-<meta property="og:description" content="See the details and say if you can make it. No app or account needed.">
+<meta property="og:title" content="You’re invited 🎉 Tap to RSVP">
+<meta property="og:description" content="When, where and who’s going. Tap Going, Maybe or Can’t go: takes 10 seconds, no app or account.">
 <meta name="description" content="See the details and say if you can make it. No app or account needed.">
 <style>
   :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
@@ -55,6 +55,7 @@
   .fromhost b { color:#7a5a12; }
   .fromhost p { margin:6px 0 0; white-space:pre-wrap; }
   .small { font-size:14px; color:var(--muted); }
+  .qrline a { color:var(--muted); font-weight:700; }
   .actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
   .cta { display:block; text-align:center; background:var(--fill); color:#fff; text-decoration:none; font-weight:800; padding:14px; border-radius:14px; margin-top:24px; }
   .err { color:#b91c1c; font-weight:700; margin-top:8px; }
@@ -66,9 +67,11 @@
 <body>
 <main>
   <a class="logo" href="index.html">Pow<span>Hour</span></a>
-  <div id="app"><h1>Loading…</h1></div>
-  <a class="cta" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Host your own on PowHour</a>
+  <div id="app"><p class="sub" style="margin-top:18px">🎟️ Opening your invite…</p></div>
+  <a class="cta" id="getapp" href="start.html" style="background:#fff;color:var(--ink);border:1.5px solid var(--line)">Plan your own night out: free, no download</a>
+  <p class="small" style="text-align:center">Hosting a party, dinner or book club? <a href="https://apps.apple.com/us/app/id6812937568" style="color:inherit;font-weight:700">Get the PowHour app</a></p>
 </main>
+<script src="share-kit.js"></script>
 <script>
 // A hosted event on PowHour (scripts/add_events.sql in the app repo):
 // guests see the details and answer Going / Maybe / Can't go, no app or account.
@@ -139,6 +142,10 @@ function over(e) {
   if (e.end) { end = new Date(start); const [eh, em] = e.end.split(':').map(Number); end.setHours(eh, em, 0, 0); if (end <= start) end.setDate(end.getDate() + 1); }
   return utahNow() > end;
 }
+// Apple devices: the event as a calendar file (the ics edge function; a private
+// address stays out), which Calendar offers to add. Everyone else: Google Calendar.
+const ICS = 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics';
+const calHref = e => (/iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent) ? `${ICS}?event=${encodeURIComponent(code)}` : calLink(e));
 // Google Calendar: the real start (12:30am is the next calendar day), to the end time when there is one.
 function calLink(e) {
   const pad = n => String(n).padStart(2, '0'), [y, mo, d] = startDay(e).split('-').map(Number), [h, mi] = e.start.split(':').map(Number);
@@ -158,7 +165,6 @@ function render() {
   const e = ev.event || {}, c = COVERS[e.cover] || COVERS.confetti, done = over(e), host = !!ev.is_organizer, h = ev.heads || {};
   const notDenver = Intl.DateTimeFormat().resolvedOptions().timeZone !== 'America/Denver';
   const album = safeLink(e.album);
-  const phone = /iPhone|iPad|Android/i.test(navigator.userAgent);
   const place = e.place || {};
   const list = Array.isArray(ev.guests) ? ev.guests.filter(g => g.status !== 'out' || host) : null;
   document.title = `${ev.title || 'An event'} · PowHour`;
@@ -175,13 +181,8 @@ function render() {
     ${e.host ? `<p class="small">Hosted by ${esc(e.host)}</p>` : ''}
     ${bookHtml(e)}
     ${e.note ? `<p class="note">${esc(e.note)}</p>` : ''}
-    ${fromHostHtml(ev)}
-    <div class="actions">
-      ${!ev.cancelled ? `<a class="ghost" href="${esc(calLink(e))}" target="_blank" rel="noopener">🗓️ Add to calendar</a>` : ''}
-      ${(place.address || place.business) && !e.address_hidden ? `<a class="ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address || place.business)}" target="_blank" rel="noopener">🧭 Directions</a>` : ''}
-      ${phone ? `<a class="ghost" id="openapp" href="nearby://event/${esc(code)}">📱 Open in the PowHour app</a>` : ''}
-    </div>
-    ${!ev.cancelled && !done ? `<div class="card" id="step-rsvp"><h2>Are you going?</h2>
+    ${!ev.cancelled && !done ? `<div class="card" id="step-rsvp"><h2>${{ in: '✅ You’re going', maybe: '🤔 You’re a maybe', out: '😕 You can’t make it' }[ev.my_rsvp] || 'Are you going?'}</h2>
+      ${ev.my_rsvp ? '<p class="small" style="margin:0">Tap another answer to change it.</p>' : ''}
       <label for="name">Your name</label><input type="text" id="name" maxlength="30" value="${esc(myName)}" placeholder="Your name">
       ${Number(e.plus_ones) > 0 ? `<label>Bringing anyone?</label><div class="step"><button aria-label="Fewer guests" onclick="setGuests(-1)">−</button><b id="gcount">${guests ? '+' + guests : 'just me'}</b><button aria-label="More guests" onclick="setGuests(1)">＋</button></div>` : ''}
       ${e.question ? `<label for="answer">${esc(e.question)}</label><input type="text" id="answer" maxlength="200" value="${esc(answer)}" placeholder="Only the host sees your answer">` : ''}
@@ -189,6 +190,11 @@ function render() {
       ${ev.full && ev.my_rsvp !== 'in' ? '<p class="small">This event is full.</p>' : ''}
       ${error ? `<p class="err">${esc(error)}</p>` : ''}
     </div>` : ''}
+    ${fromHostHtml(ev)}
+    <div class="actions">
+      ${!ev.cancelled ? `<a class="ghost" href="${esc(calHref(e))}" target="_blank" rel="noopener">🗓️ Add to calendar</a>` : ''}
+      ${(place.address || place.business) && !e.address_hidden ? `<a class="ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address || place.business)}" target="_blank" rel="noopener">🧭 Directions</a>` : ''}
+    </div>
     <div class="card" id="step-guests"><h2>${h.heads || 0} going${h.maybe ? ` · ${h.maybe} maybe` : ''}${e.max_guests ? ` · ${Math.max(e.max_guests - (h.heads || 0), 0)} spots left` : ''}</h2>
       ${list ? list.map(g => `<div class="guest">${g.status === 'in' ? '🙌' : g.status === 'maybe' ? '🤔' : '😕'} ${esc(g.name)}${g.guests ? ' +' + Number(g.guests) : ''}${g.mine ? ' (you)' : ''}${host && g.answer ? `<div class="small">“${esc(g.answer)}”</div>` : ''}</div>`).join('') || '<p class="small">No answers yet.</p>'
         : '<p class="small">The host keeps the guest list private.</p>'}</div>
@@ -205,7 +211,9 @@ function render() {
       ${(ev.comments || []).slice(-20).map(n => `<div class="guest"><b>${esc(n.name)}</b> ${esc(n.body)}</div>`).join('') || '<p class="small">No comments yet.</p>'}
       ${!ev.cancelled ? `<div class="row" style="margin-top:10px"><input type="text" id="note" maxlength="300" placeholder="Add a comment" aria-label="Add a comment"><button class="btn" onclick="addNote()">Post</button></div>` : ''}
       ${noteErr ? `<p class="err">${esc(noteErr)}</p>` : ''}</div>
-    ${host ? '<p class="small">You’re a host. Open PowHour on your phone to edit the event, message guests or cancel it.</p>' : ''}`;
+    ${host ? '<p class="small">You’re a host. Open PowHour on your phone to edit the event, message guests or cancel it.</p>' : ''}
+    ${!ev.cancelled && !done ? `<p class="small qrline"><a id="qrcode" href="${esc(`qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?e=${code}`, t: String(ev.title || '').slice(0, 70), k: 'event' })}`)}">🔳 Print a QR code for this invite</a></p>` : ''}
+    ${(window.PH ? PH.openAppLink : () => '')(`nearby://event/${code}`)}`;
 }
 
 // The host's last few messages ("📣 …" activity lines), newest first: guests
@@ -224,10 +232,26 @@ async function answerRsvp(status) {
   if (!n.trim()) { error = 'Add your name so the host knows who’s coming.'; render(); return; }
   if (LINK.test(a)) { error = 'Leave links out of your answer.'; render(); return; }
   saving = true; answer = a;
+  const before = ev.my_rsvp;
   guests = Math.min(Math.max(guests, 0), Number((ev.event || {}).plus_ones) || 0); // never more +1s than the event allows
-  try { saveName(n.trim()); ev = await rpc('rsvp_event', { p_code: code, p_voter_key: me, p_status: status, p_name: n.trim(), p_guests: status === 'in' ? guests : 0, p_answer: a.trim() || null }); }
+  let ok = false;
+  try { saveName(n.trim()); ev = await rpc('rsvp_event', { p_code: code, p_voter_key: me, p_status: status, p_name: n.trim(), p_guests: status === 'in' ? guests : 0, p_answer: a.trim() || null }); ok = true; }
   catch (e) { error = /full|extra guest|cancelled|links/i.test(e.message) ? e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.' : 'Couldn’t save that. Try again.'; }
   finally { saving = false; render(); }
+  if (ok && ev && ev.my_rsvp !== before) afterRsvp(ev.my_rsvp);
+}
+// What happens next: going gets confetti, the calendar and directions; the others a quiet thank-you.
+function afterRsvp(status) {
+  if (!window.PH) return;
+  const e = ev.event || {};
+  if (status === 'in') {
+    const place = e.place || {};
+    const maps = (place.address || place.business) && !e.address_hidden ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address || place.business)}` : null;
+    PH.celebrate({ emoji: '🙌', title: 'You’re going!', body: `${ev.title || 'The event'} · ${whenText(e)}. The host can see you’re coming.`,
+      actions: [{ label: '🗓️ Add it to my calendar', href: calHref(e), main: true, newTab: true }, ...(maps ? [{ label: '🧭 Directions', href: maps, newTab: true }] : [])],
+      app: 'See what else is on around Salt Lake, and host your own.' });
+  } else if (status === 'maybe') PH.toast('Got it: you’re a maybe. Change it any time.');
+  else if (status === 'out') PH.toast('Thanks for letting the host know.');
 }
 async function addBring() {
   const it = ((document.getElementById('bring') || {}).value || '').trim();

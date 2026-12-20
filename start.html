@@ -70,6 +70,7 @@
   <footer>PowHour: plans for Salt Lake, free. Friends vote and RSVP from the link, no app or account needed.</footer>
 </main>
 <div class="bar" id="bar" hidden><div><button class="btn" id="send" type="button" disabled>Pick a place</button><div class="why" id="why"></div></div></div>
+<script src="share-kit.js"></script>
 <script>
 const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
@@ -140,9 +141,17 @@ const CATERING = /thanksgiving|catering|caterer|holiday (dinner|meal|feast|buffe
 const params = new URLSearchParams(location.search);
 const startDay = (() => { const d = params.get('day') || ''; return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= TODAY && d <= addDays(TODAY, 60) ? d : TODAY; })();
 const startKind = KINDS.some(k => k[0] === params.get('for')) ? params.get('for') : 'place';
+// Near a given spot instead of downtown: visit.html's "Plan with your group" sends
+// ?lat=40.76&lng=-111.89&near=Sample%20Hotel. Only spots in Utah; anything else starts downtown.
+const startAt = (() => {
+  const lat = Number(params.get('lat')), lng = Number(params.get('lng'));
+  if (!params.has('lat') || !params.has('lng') || !(lat > 36.9 && lat < 42.1 && lng > -114.1 && lng < -108.9)) return DOWNTOWN;
+  const near = (params.get('near') || '').replace(/[\u0000-\u001f]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);
+  return { lat, lng, label: near || 'where you’re staying' };
+})();
 const state = {
   title: '', kind: startKind, day: startDay, time: KINDS.find(k => k[0] === startKind)[3], picked: [], q: '',
-  at: DOWNTOWN, list: null, listKey: '', loadErr: false, ownOpen: false, busy: false, err: '', done: null, shown: 12,
+  at: startAt, list: null, listKey: '', loadErr: false, ownOpen: false, busy: false, err: '', done: null, shown: 12,
 };
 // Past tonight's start, a plan for today starts on the next half hour instead.
 function fixTime() {
@@ -339,7 +348,7 @@ function locate() {
   navigator.geolocation.getCurrentPosition(pos => {
     state.at = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'you' };
     state.picked = state.picked.filter(p => p.own); state.err = ''; render(); loadPlaces();
-  }, () => { state.err = 'Couldn’t get your location, so places are near downtown Salt Lake.'; render(); }, { timeout: 10000, maximumAge: 300000 });
+  }, () => { state.err = `Couldn’t get your location, so places are near ${state.at.label}.`; render(); }, { timeout: 10000, maximumAge: 300000 });
 }
 
 async function send() {
@@ -355,7 +364,8 @@ async function send() {
     const code = await rpc('create_poll_parts', { p_parts: [part], p_title: title, p_creator_key: me, p_creator_push: null, p_day: state.day });
     if (!code) throw new Error('no code');
     rememberPlan(code, title);
-    state.done = { code, title };
+    state.done = { code, title, names: [...new Set(state.picked.map(placeName).filter(Boolean))], day: state.day, time: state.time };
+    if (window.PH) PH.confetti();
   } catch (e) {
     const m = String(e.message || '');
     state.err = /too many/.test(m) ? 'You started a lot of plans. Try again in a bit.'
@@ -373,9 +383,19 @@ function rememberPlan(code, title) {
 }
 
 const planUrl = code => new URL(`vote.html?p=${encodeURIComponent(code)}`, location.href).href;
+// What the group gets: "Saturday crew · Saturday, Dec 19 7:30pm / Taco Spot or Jazz Bar? 🗳️ / Vote and say if you're in (no app needed): <link>".
+// Naming the places gets more friends to tap.
+function inviteText({ title, names = [], day, time }) {
+  // The title already says the day ("Saturday crew", "Tonight: …"): just the time.
+  const wk = new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' });
+  const named = new RegExp(`\\b${wk}`, 'i').test(title) || (day === TODAY && /\b(today|tonight)\b/i.test(title)) || (day === addDays(TODAY, 1) && /\btomorrow\b/i.test(title));
+  const when = [named ? '' : dayWord(day), t12(time)].filter(Boolean).join(' ');
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}? 🗳️` : names[0] ? `📍 ${names[0]}` : '';
+  return [`${title}${when ? ` · ${when}` : ''}`, list, `${names.length > 1 ? 'Vote and say if you’re in' : 'Say if you’re in'} (no app needed):`].filter(Boolean).join('\n');
+}
 function renderDone() {
   const { code, title } = state.done, url = planUrl(code);
-  const text = `${title}\nVote and RSVP here, no app needed: ${url}`;
+  const msg = inviteText(state.done), text = `${msg} ${url}`;
   app.innerHTML = `
     <h1>✅ Your plan is ready</h1>
     <p class="sub">Send this link to your group. They vote and RSVP from it, no app or account needed.</p>
@@ -389,7 +409,7 @@ function renderDone() {
     <p class="note" style="margin-top:16px">You can change or close the plan from this browser. <button class="linkbtn" type="button" id="again">Start another plan</button></p>`;
   renderBar();
   document.getElementById('share').addEventListener('click', async () => {
-    try { if (navigator.share) { await navigator.share({ title, text: `${title}\nVote and RSVP here, no app needed:`, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { if (navigator.share) { await navigator.share({ title, text: msg, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
     copy(url);
   });
   document.getElementById('copy').addEventListener('click', () => copy(url));
