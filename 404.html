@@ -23,6 +23,7 @@
     [/^\/(start|plan|new)\/?$/i, function () { return 'start.html' + location.search; }],
     [/^\/groups\/?$/i, function () { return 'group.html'; }],
     [/^\/newsletters\/?$/i, function () { return 'newsletter.html'; }],
+    [/^\/guide\/?$/i, function () { return 'guide.html'; }],
   ];
   for (var i = 0; i < routes.length; i++) {
     var m = routes[i][0].exec(path);

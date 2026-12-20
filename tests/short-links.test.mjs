@@ -40,6 +40,7 @@ test('short links on powhour.com go to the full pages, keeping the #section', as
   assert.equal((await landing('https://powhour.com/g/grp2345678/')).where, 'https://powhour.com/group.html?c=grp2345678');
   assert.equal((await landing('https://powhour.com/n/news234567')).where, 'https://powhour.com/newsletter.html?n=news234567');
   assert.equal((await landing('https://alwish45.github.io/nearby-site/newsletters')).where, 'https://alwish45.github.io/nearby-site/newsletter.html');
+  assert.equal((await landing('https://powhour.com/guide')).where, 'https://powhour.com/guide.html');
   assert.equal((await landing(`https://powhour.com/d/${ID}`)).where, `https://powhour.com/deal.html?d=${ID}`);
   assert.equal((await landing(`https://powhour.com/start?d=${ID}`)).where, `https://powhour.com/start.html?d=${ID}`);
 });

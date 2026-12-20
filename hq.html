@@ -252,7 +252,7 @@ const EDGE_FUNCTIONS = [
 ];
 
 const S = { email: '', tab: 'overview', ov: null, tasks: null, auto: [], showDone: false, area: 'all', partners: null, pkind: 'all', pq: '',
-  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue', flyers: null, ffilter: 'pending', teams: null, tmfilter: 'reported', letters: null, nlfilter: 'queue' };
+  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue', flyers: null, ffilter: 'pending', teams: null, tmfilter: 'reported', letters: null, nlfilter: 'queue', sources: null, lsfilter: 'queue' };
 const $ = id => document.getElementById(id);
 let db = null;
 
@@ -453,6 +453,7 @@ async function loadGroups() {
   const [fl, tm, nl] = await Promise.all([rpc('hq_flyers', { p_filter: S.ffilter }).catch(() => null), rpc('hq_team_calls', { p_filter: S.tmfilter }).catch(() => null),
     rpc('hq_newsletters', { p_filter: S.nlfilter }).catch(() => null)]);
   S.letters = Array.isArray(nl) ? nl : [];
+  S.sources = await rpc('hq_local_sources', { p_filter: S.lsfilter }).catch(() => null);
   S.groups = g || { groups: [], claims: [], totals: {} };
   S.casting = Array.isArray(c) ? c : [];
   S.flyers = Array.isArray(fl) ? fl : [];
@@ -840,6 +841,7 @@ function renderGroups() {
     ${flyerSection()}
     ${teamSection()}
     ${letterSection()}
+    ${sourceSection()}
     ${castingSection()}`;
 }
 
@@ -959,6 +961,35 @@ function letterCard(n) {
     <input type="text" id="nlnote-${code}" placeholder="Note for the writer (shown to them if you turn it down)" maxlength="300" value="${esc(n.review_note || '')}" style="margin-top:8px">
     <div class="acts">${n.listing !== 'listed' || n.reported_hidden_at ? btn('list', 'List it', 'btn sm') : ''}${n.listing === 'pending' || n.listing === 'listed' ? btn('reject', 'Don’t list') : ''}
       ${n.hidden_at ? btn('unhide', 'Unhide') : btn('hide', 'Hide everywhere', 'ghost sm danger')}</div></div>`;
+}
+
+// The local guide (scripts/add_local_sources.sql): sources people suggest
+// wait here; the monthly link check puts sources that stopped answering
+// under Broken (off the guide until they answer again or you hide them).
+const LSTATUS = { listed: 'green', pending: 'amber', broken: 'red', rejected: '', hidden: 'dark' };
+const LS_CATS = ['news', 'food', 'arts', 'events', 'outdoors', 'weather_safety', 'civic', 'neighborhood', 'family', 'culture', 'business', 'sports', 'podcast', 'radio_tv', 'newsletter', 'student'];
+const LS_AREAS = ['Salt Lake', 'Park City', 'Ogden', 'Davis', 'Utah County', 'Tooele', 'Heber', 'Statewide'];
+function sourceSection() {
+  const list = Array.isArray(S.sources) ? S.sources : [];
+  const filters = [['queue', 'Suggested'], ['broken', 'Broken'], ['listed', 'Listed'], ['all', 'All']];
+  return `<h2 style="margin-top:28px">🧭 Local guide</h2>
+    <p class="small">Local papers, magazines, podcasts, calendars and official info, shown in the app and on guide.html. List real local sources; check the link opens and the description is fair. No prices or claims we haven’t seen.</p>
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.lsfilter === k ? ' on' : ''}" data-act="lsfilter" data-f="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(sourceCard).join('') : `<div class="card empty"><b>${S.lsfilter === 'queue' ? 'No suggestions waiting' : 'None here'}</b>Sources people suggest in the app or on the website show up here.</div>`}`;
+}
+function sourceCard(x) {
+  const id = Number(x.id);
+  const btn = (action, text, cls = 'ghost sm') => `<button class="${cls}" data-act="lsreview" data-id="${id}" data-action="${action}">${text}</button>`;
+  const opt = (list, v) => list.map(o => `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+  return `<div class="card"><b>${esc(x.name)}</b> <span class="badge ${LSTATUS[x.status] || ''}">${esc(x.status)}</span>
+    <div class="tiny">${safeUrl(x.url) ? extLink(x.url, x.url + ' ↗') : esc(x.url)} · ${esc(x.origin)} · added ${esc(ago(x.created_at))}
+      ${x.checked_at ? ` · last check ${esc(ago(x.checked_at))}: ${x.check_status ? num(x.check_status) : 'no answer'}${x.check_fails ? ` (${num(x.check_fails)} failed in a row)` : ''}` : ''}</div>
+    ${x.note ? `<p class="small pre" style="margin:6px 0">Note: ${esc(x.note)}</p>` : ''}${x.contact ? `<div class="tiny">Contact: ${esc(x.contact)}</div>` : ''}
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">
+      <input type="text" id="ls-name-${id}" value="${esc(x.name)}" maxlength="80" style="flex:2;min-width:160px">
+      <select id="ls-cat-${id}">${opt(LS_CATS, x.category)}</select><select id="ls-area-${id}">${opt(LS_AREAS, x.area)}</select></div>
+    <input type="text" id="ls-about-${id}" value="${esc(x.about || '')}" maxlength="160" placeholder="What readers get (one plain sentence)" style="margin-top:6px">
+    <div class="acts">${x.status !== 'listed' ? btn('list', 'Save & list', 'btn sm') : btn('save', 'Save')}${x.status === 'pending' ? btn('reject', 'Don’t list') : ''}${x.status !== 'hidden' ? btn('hide', 'Hide', 'ghost sm danger') : ''}</div></div>`;
 }
 
 // Casting calls posted from the app wait here for a look (scripts/add_casting.sql in deal-finder-v2).
@@ -1160,6 +1191,14 @@ const ACTIONS = {
     });
   },
   tmfilter: (d, b) => run(b, async () => { S.tmfilter = d.f; await loadGroups(); renderGroups(); }),
+  lsfilter: (d, b) => run(b, async () => { S.lsfilter = d.f; await loadGroups(); renderGroups(); }),
+  lsreview: (d, b) => run(b, async () => {
+    const id = d.id;
+    const fields = { name: $('ls-name-' + id)?.value.trim(), category: $('ls-cat-' + id)?.value, area: $('ls-area-' + id)?.value, about: $('ls-about-' + id)?.value.trim() };
+    await rpc('hq_local_source_review', { p_id: Number(id), p_action: d.action, p_fields: d.action === 'hide' || d.action === 'reject' ? null : fields, p_note: null });
+    toast({ list: 'Listed', save: 'Saved', reject: 'Not listed', hide: 'Hidden' }[d.action] || 'Done');
+    await loadGroups(); renderGroups(); refreshSoon();
+  }),
   nlfilter: (d, b) => run(b, async () => { S.nlfilter = d.f; await loadGroups(); renderGroups(); }),
   nlreview: (d, b) => {
     if (d.action === 'hide' && !confirm('Hide this newsletter everywhere? Subscribers lose it too.')) return;
