@@ -165,3 +165,10 @@ test('the confirm and unsubscribe links from the emails work, then show the news
   assert.equal(bad.state.calls.filter(c => c.fn === 'newsletter-email').length, 0);
   await bad.context.close();
 });
+
+test('a newsletter with no issues yet says it can come by email as well as in the app', async () => {
+  const { page, context } = await open('?n=crew123456', { get_newsletter: () => ({ ...CREW, issues: 0, issues_list: [] }) });
+  await page.getByRole('heading', { name: 'The Monday Crew' }).waitFor();
+  assert.equal((await page.textContent('.empty')).trim(), 'No issues yet. Subscribe in the app or by email above to get the first one.');
+  await context.close();
+});

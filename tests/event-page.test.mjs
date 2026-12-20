@@ -125,14 +125,14 @@ const lateEvent = (date, over = {}) => makeEvent({ event: { ...makeEvent().event
 test('a 12:30am start reads as that night and goes on the next calendar day', async () => {
   const t = await openEvent(lateEvent('2026-11-28'));
   assert.match(await t.page.locator('.when').innerText(), /^Saturday night, Nov 28 · 12:30am–2am$/);
-  const href = await t.page.locator('a', { hasText: 'Add to calendar' }).getAttribute('href');
+  const href = await t.page.locator('.actions a', { hasText: 'Google Calendar' }).getAttribute('href');
   assert.match(href, /dates=20261129T003000\/20261129T020000&ctz=America\/Denver/);
   await t.close();
 });
 
 test('calendar runs to the end time, past midnight too', async () => {
   const t = await openEvent(makeEvent()); // Sat 7pm–1am
-  const href = await t.page.locator('a', { hasText: 'Add to calendar' }).getAttribute('href');
+  const href = await t.page.locator('.actions a', { hasText: 'Google Calendar' }).getAttribute('href');
   assert.match(href, /dates=20261128T190000\/20261129T010000/);
   await t.close();
 });
@@ -265,9 +265,10 @@ test('saying Going celebrates and offers the calendar (Apple Calendar on an iPho
   await t.close();
 });
 
-test('on a computer, Add to calendar opens Google Calendar; Maybe gets a quiet note, not confetti', async () => {
+test('on a computer: Google Calendar and the calendar file for Outlook and others; Maybe gets a quiet note, not confetti', async () => {
   const t = await openEvent(makeEvent(), { rsvp_event: (b, s) => ({ ...s.ev, my_rsvp: b.p_status }) });
-  assert.match(await t.page.locator('a', { hasText: 'Add to calendar' }).getAttribute('href'), /^https:\/\/calendar\.google\.com\//);
+  assert.match(await t.page.locator('.actions a', { hasText: 'Google Calendar' }).getAttribute('href'), /^https:\/\/calendar\.google\.com\//);
+  assert.equal(await t.page.locator('.actions a', { hasText: 'Outlook / other (.ics)' }).getAttribute('href'), 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics?event=ev12345');
   await t.page.fill('#name', 'Lee');
   await t.page.click('#step-rsvp .rsvp button:nth-child(2)');
   await t.page.waitForSelector('.ph-toast');

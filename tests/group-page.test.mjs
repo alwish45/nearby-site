@@ -111,6 +111,26 @@ test('joining sends the name and key without the app; then You’re in, and Leav
   await t.close();
 });
 
+test('a member can get updates by email when the group has a newsletter; without one, nothing promises updates', async () => {
+  const member = makeGroup({ me: { id: 5, name: 'Lee', role: 'member', push: false }, roster: [] });
+  let t = await openGroup('?c=grp2345678', { group_newsletters: () => [{ code: 'shrcnews01', name: 'SHRC News' }] }, { group: member });
+  await t.page.waitForSelector('#nl-email');
+  assert.equal(await t.page.getAttribute('#nl-email', 'href'), 'newsletter.html?n=shrcnews01');
+  assert.match(await t.page.locator('#nl-email').innerText(), /Get updates by email/);
+  await t.close();
+  t = await openGroup('?c=grp2345678', { group_newsletters: () => [] }, { group: member });
+  await t.waitCall('group_newsletters');
+  await t.page.waitForTimeout(100);
+  assert.equal(await t.page.locator('#nl-email').count(), 0);
+  await t.close();
+  // Not a member yet: says what joining gets, without promising to reach them.
+  t = await openGroup('?c=grp2345678');
+  const what = await t.page.locator('.what').innerText();
+  assert.doesNotMatch(what, /hear about/);
+  assert.match(what, /see its meetups and RSVP/);
+  await t.close();
+});
+
 test('organizers post, delete posts, edit the group and change roles', async () => {
   const roster = [{ id: 1, name: 'Alex', role: 'organizer', mine: true }, { id: 2, name: 'Pat', role: 'member', mine: false }];
   const t = await openGroup('?c=grp2345678', {

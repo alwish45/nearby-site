@@ -143,9 +143,12 @@ function over(e) {
   return utahNow() > end;
 }
 // Apple devices: the event as a calendar file (the ics edge function; a private
-// address stays out), which Calendar offers to add. Everyone else: Google Calendar.
+// address stays out), which Calendar offers to add. Everyone else: Google Calendar,
+// with the same file next to it for Outlook and other calendars.
 const ICS = 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics';
-const calHref = e => (/iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent) ? `${ICS}?event=${encodeURIComponent(code)}` : calLink(e));
+const isApple = () => /iPhone|iPad|iPod|Macintosh/i.test(navigator.userAgent);
+const icsHref = () => `${ICS}?event=${encodeURIComponent(code)}`;
+const calHref = e => (isApple() ? icsHref() : calLink(e));
 // Google Calendar: the real start (12:30am is the next calendar day), to the end time when there is one.
 function calLink(e) {
   const pad = n => String(n).padStart(2, '0'), [y, mo, d] = startDay(e).split('-').map(Number), [h, mi] = e.start.split(':').map(Number);
@@ -192,7 +195,8 @@ function render() {
     </div>` : ''}
     ${fromHostHtml(ev)}
     <div class="actions">
-      ${!ev.cancelled ? `<a class="ghost" href="${esc(calHref(e))}" target="_blank" rel="noopener">🗓️ Add to calendar</a>` : ''}
+      ${ev.cancelled ? '' : isApple() ? `<a class="ghost" href="${esc(icsHref())}" target="_blank" rel="noopener">🗓️ Add to calendar</a>`
+        : `<a class="ghost" href="${esc(calLink(e))}" target="_blank" rel="noopener">🗓️ Google Calendar</a><a class="ghost" href="${esc(icsHref())}" target="_blank" rel="noopener">🗓️ Outlook / other (.ics)</a>`}
       ${(place.address || place.business) && !e.address_hidden ? `<a class="ghost" href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.address || place.business)}" target="_blank" rel="noopener">🧭 Directions</a>` : ''}
     </div>
     <div class="card" id="step-guests"><h2>${h.heads || 0} going${h.maybe ? ` · ${h.maybe} maybe` : ''}${e.max_guests ? ` · ${Math.max(e.max_guests - (h.heads || 0), 0)} spots left` : ''}</h2>

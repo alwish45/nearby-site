@@ -110,7 +110,12 @@ describe('page loads', () => {
       assert.match(await t.page.locator('.opt[data-i="0"]').getAttribute('class'), /dim/);
       assert.equal(await count(t, '#fab'), 0);
       assert.equal(await count(t, '#lockin'), 0);
-      assert.equal(await count(t, '.calbtn'), 2);
+      assert.equal(await count(t, '.calbtn'), 3);
+      // Outlook.com for personal accounts and Outlook on the web for work (Microsoft 365) ones, same entry.
+      const cal = await t.page.locator('.calbtn').evaluateAll(as => as.map(a => [a.textContent, a.href]));
+      assert.deepEqual(cal.map(c => c[0]), ['📅 Google', '📅 Outlook.com', '📅 Outlook (work)']);
+      assert.match(cal[1][1], /^https:\/\/outlook\.live\.com\/calendar\/0\/action\/compose\?/);
+      assert.equal(cal[2][1], cal[1][1].replace('https://outlook.live.com/', 'https://outlook.office.com/'));
     });
   });
 
@@ -206,6 +211,18 @@ describe('voting and answering', () => {
     });
   });
 
+  test('a full plan (100 people) says so for votes and answers, and who to ask', async () => {
+    const full = () => fail('this vote is full');
+    await withPlan(makePoll({ options: [opt(), opt()] }), { name: 'Sam', rpc: { toggle_vote: full } }, async t => {
+      await t.page.click('.opt[data-i="0"]');
+      assert.equal(await t.waitDialog(), 'This plan is full (100 people). Ask the organizer.');
+    });
+    await withPlan(dinnerDrinks(), { name: 'Sam', rpc: { set_down: full } }, async t => {
+      await t.page.click('[data-rsvp="in"]');
+      assert.equal(await t.waitDialog(), 'This plan is full (100 people). Ask the organizer.');
+    });
+  });
+
   test('RSVP buttons call set_down with the status, and tapping again clears it', async () => {
     await withPlan(dinnerDrinks(), { name: 'Sam' }, async t => {
       await t.page.click('[data-rsvp="in"]');
@@ -224,7 +241,7 @@ describe('voting and answering', () => {
     await withPlan(dinnerDrinks(), { name: 'Sam' }, async t => {
       await t.page.click('[data-rsvp="in"]');
       await t.page.waitForSelector('.ph-toast');
-      assert.equal(await t.text('.ph-toast'), 'You’re in! 🙌 Your friends can see it.');
+      assert.equal(await t.text('.ph-toast'), 'You’re in! 🙌 The group can see it.');
       assert.equal(await count(t, '.ph-sheet'), 0);
     });
   });
@@ -242,6 +259,23 @@ describe('names', () => {
       assert.equal(await t.page.evaluate(() => localStorage.getItem('nearby.name')), 'Ana');
       await t.page.waitForSelector('.voting-as');
       assert.equal(await t.text('.voting-as'), 'Voting as Ana · Change');
+    });
+  });
+
+  test('the name box asks for a full name (two Sams can tell themselves apart)', async () => {
+    await withPlan(makePoll({ options: [opt(), opt()] }), async t => {
+      await t.page.click('.opt[data-i="0"]');
+      await t.page.waitForSelector('#askname-in');
+      assert.equal(await t.page.getAttribute('#askname-in', 'placeholder'), 'Your name (e.g. Sam R.)');
+      assert.equal(await t.page.getAttribute('#askname-in', 'autocomplete'), 'name');
+    });
+  });
+
+  test('“who’s planning” leaves out people who said they can’t make it', async () => {
+    const poll = makePoll({ options: [opt(), opt()], counts: [2, 0], voters: [{ name: 'Ann', option: 0 }, { name: 'Bo', option: 0 }],
+      rsvp: { in: ['Cy'], maybe: [], out: ['Bo', 'Dee'] } });
+    await withPlan(poll, { name: 'Sam' }, async t => {
+      assert.equal(await t.text('.people .m'), 'Ann and Cy are planning');
     });
   });
 
@@ -270,7 +304,7 @@ describe('names', () => {
   test('joined without a name: the "Someone" card, one name box, and Save calls set_poll_name', async () => {
     const poll = makePoll({ options: [opt(), opt()], my_votes: [0], counts: [1, 0], voters: [{ name: 'Someone', option: 0 }], voter_count: 1 });
     await withPlan(poll, async t => {
-      assert.match(await t.text('.namecard'), /Friends see you as “Someone”/);
+      assert.match(await t.text('.namecard'), /Others see you as “Someone”/);
       assert.equal(await count(t, '#name'), 1, 'only one name box on the page');
       await t.page.fill('.namecard #name', 'Lee');
       await t.page.click('#savename');
@@ -419,7 +453,7 @@ describe('add something to the plan', () => {
         p_stop_name: 'Bowling', p_stop_time: '20:30', p_main_name: null, p_main_time: null });
       assert.equal(t.calls('add_poll_time').length, 0);
       await t.page.waitForSelector('.toast');
-      assert.equal(await t.text('.toast'), 'Added at 8:30pm · friends can vote on it');
+      assert.equal(await t.text('.toast'), 'Added at 8:30pm · others can vote on it');
       assert.equal(await count(t, '.night-row'), 3);
     });
   });
@@ -517,7 +551,7 @@ describe('suggest another place for a stop', () => {
       await t.page.click('#when-ok');
       assert.deepEqual(await t.waitCall('add_poll_option'), { p_code: CODE, p_voter_key: VOTER, p_deal_id: id, p_name: 'Sam', p_part: 0 });
       await t.page.waitForSelector('.toast');
-      assert.equal(await t.text('.toast'), 'Added to 5:30pm · friends can vote on it');
+      assert.equal(await t.text('.toast'), 'Added to 5:30pm · others can vote on it');
     });
   });
 
@@ -769,14 +803,14 @@ describe('organizers', () => {
     };
     await withPlan(dinnerDrinks({ counts: [2, 1, 0] }), { name: 'Sam' }, async t => {
       assert.equal(await count(t, '#invitemore'), 0);
-      assert.match(await t.text('#invitebox'), /Invite a friend/);
+      assert.match(await t.text('#invitebox'), /Invite someone/);
       const text = await shared(t);
       assert.match(text, /^Sam invited you$/m);
       assert.match(text, /Vote, suggest a place or another time \(no app needed\): .*vote\.html\?p=test123$/);
     });
     // Locked in: "Send the plan to a friend", with just the picks.
     await withPlan(dinnerDrinks({ final: { parts: [0, 2], day: FRI } }), async t => {
-      assert.match(await t.text('#invitefriend'), /Send the plan to a friend/);
+      assert.match(await t.text('#invitefriend'), /Send the plan to someone/);
       const text = await shared(t);
       assert.doesNotMatch(text, /\(vote\)|invited you/);
       assert.match(text, /Say if you’re in \(no app needed\)/);
@@ -787,6 +821,21 @@ describe('organizers', () => {
       assert.equal(await count(t, '#invitebox'), 0);
     });
     await withPlan(dinnerDrinks({ closed: true }), async t => assert.equal(await count(t, '#invitebox'), 0));
+  });
+
+  test('locking in says plainly who gets told, then opens the share sheet to send the plan', async () => {
+    await withPlan(dinnerDrinks({ counts: [2, 1, 0], is_organizer: true }), async t => {
+      assert.match(await t.text('.lockbox'), /People with the app get a notification\. Send the plan to the group so everyone knows\./);
+      assert.doesNotMatch(await t.text('.lockbox'), /tells everyone/);
+      await t.page.evaluate(() => { window.__shared = []; navigator.share = async d => { window.__shared.push(d.text); }; });
+      await t.page.click('#lockin');
+      await t.waitCall('lock_poll');
+      await t.page.waitForFunction(() => window.__shared.length === 1);
+      const [text] = await t.page.evaluate(() => window.__shared);
+      assert.match(text, /^Friday night/);
+      assert.match(text, /Say if you’re in \(no app needed\): .*\?p=test123$/);
+      assert.equal(await t.text('.toast'), 'It’s set · send it to the group so everyone knows');
+    });
   });
 
   test('"⭐ Also organizing" names the co-organizers, even before anyone answers', async () => {
@@ -803,7 +852,7 @@ describe('organizers', () => {
       await t.page.click('#lockin');
       const b = await t.waitCall('lock_poll');
       assert.deepEqual(b, { p_code: CODE, p_creator_key: VOTER, p_final: { parts: [0, 2], day: FRI } });
-      assert.equal(t.state.dialogs.at(-1).message, 'Lock it in? Voting stops and everyone is told the plan.');
+      assert.equal(t.state.dialogs.at(-1).message, 'Lock it in? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.');
       await t.page.waitForSelector('.final');
       assert.equal(await count(t, '#unlockbtn'), 1);
       assert.equal(await count(t, '#lockin'), 0);
@@ -1054,6 +1103,18 @@ describe('comments', () => {
       const b = await t.waitCall('add_poll_comment');
       assert.equal(b.p_body, 'Can we do 8:30?'); assert.equal(b.p_part, 1);
     });
+  });
+
+  test('the 200-note cap says so; the per-minute limit still says to wait', async () => {
+    for (const [msg, want] of [['this vote has too many comments', 'This plan has reached its 200-note limit.'],
+      ['too many comments; try again in a few minutes', 'That’s a lot of comments. Try again in a few minutes.']]) {
+      await withPlan(dinnerDrinks(), { name: 'Sam', rpc: { add_poll_comment: () => fail(msg) } }, async t => {
+        await t.page.click('[data-thread="1"]');
+        await t.page.fill('#note-1', 'hi');
+        await t.page.click('[data-postpart="1"]');
+        assert.equal(await t.waitDialog(), want);
+      });
+    }
   });
 
   test('deleting your own note asks first', async () => {
@@ -1390,6 +1451,7 @@ describe('the hangout', () => {
   test('the photo picker still works after the page refreshes while it’s open', async () => {
     const rpc = { add_poll_photo: (b, s) => { s.poll.photos = [{ id: '00000000-0000-4000-8000-000000000009', path: b.p_path, name: b.p_name, caption: null, at: NOW, mine: true }]; return s.poll; } };
     await withPlan(hang(), { name: 'Kai', rpc }, async t => {
+      await t.page.click('#hangopen');
       const chooser = t.page.waitForEvent('filechooser');
       await t.page.click('#photoadd');
       const fc = await chooser;
@@ -1421,6 +1483,23 @@ describe('the hangout', () => {
       await t.page.waitForFunction(() => document.getElementById('hangout').getBoundingClientRect().top < 50
         || (scrollY > 0 && scrollY + innerHeight >= document.documentElement.scrollHeight - 2));
       assert.equal(await count(t, '.game'), 0);
+    });
+  });
+
+  test('folded into a small “Photos & game” button until it’s opened or has photos or scores', async () => {
+    await withPlan(hang(), { name: 'Kai' }, async t => {
+      assert.equal(await t.text('#hangopen'), '🎉 Photos & game ›');
+      assert.equal(await count(t, '#playdash'), 0);
+      assert.equal(await count(t, '#photoadd'), 0);
+      await t.page.click('#hangopen');
+      await t.page.waitForSelector('#playdash');
+      assert.equal(await count(t, '#photoadd'), 1);
+      await t.page.evaluate(() => render());
+      assert.equal(await count(t, '#playdash'), 1, 'stays open across redraws');
+    });
+    await withPlan(hang({ photos: [ph(1)] }), { name: 'Kai' }, async t => {
+      assert.equal(await count(t, '#hangopen'), 0);
+      assert.equal(await count(t, '.pthumb'), 1);
     });
   });
 

@@ -160,7 +160,7 @@ async function showOne() {
           <div class="more">${esc(preview(i.body))}</div></summary>
         <div class="body">${linkify(i.body)}</div>
         <button class="linkbtn" type="button" data-report="${Number(i.id)}">Report this issue</button></details>`).join('')
-      : '<p class="empty">No issues yet. Subscribe in the app to get the first one.</p>'}</div>
+      : '<p class="empty">No issues yet. Subscribe in the app or by email above to get the first one.</p>'}</div>
     <p style="text-align:center"><button class="linkbtn" type="button" data-report="">Report this newsletter</button> · <a class="linkbtn" id="qrcode" href="${esc(`qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?n=${n.code || code}`, t: String(n.name || '').slice(0, 70), k: 'newsletter' })}`)}">QR code</a> · <a class="linkbtn" href="newsletter.html">More local newsletters</a></p>`;
   document.getElementById('mailform').onsubmit = async e => {
     e.preventDefault();

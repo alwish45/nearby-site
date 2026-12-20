@@ -91,8 +91,8 @@
   .hopbetween { font-size:13px; font-weight:700; color:#5a687b; text-align:center; margin:2px 0 6px; }
   .dayhead { font-size:22px; font-weight:900; margin:26px 0 10px; padding:10px 14px; text-align:left; background:var(--win); border-left:6px solid var(--accent); border-radius:12px; }
   .dayhead .wx { font-size:14px; font-weight:600; margin:2px 0 0; color:var(--muted); }
-  .calrow { display:flex; gap:8px; margin-top:12px; }
-  .calbtn { flex:1; text-align:center; border:1.5px solid #d6dfe9; background:#fff; border-radius:12px; padding:11px 6px; font-weight:800; color:#0e1a2b; text-decoration:none; font-size:15px; }
+  .calrow { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  .calbtn { flex:1 1 0; min-width:96px; text-align:center; border:1.5px solid #d6dfe9; background:#fff; border-radius:12px; padding:11px 6px; font-weight:800; color:#0e1a2b; text-decoration:none; font-size:15px; }
   .whenrow { display:flex; align-items:center; justify-content:center; gap:18px; margin:6px 0 4px; }
   .whenstep { width:48px; height:48px; border-radius:24px; border:1.5px solid #d6dfe9; background:#fff; font-size:26px; font-weight:800; cursor:pointer; }
   .whentime { font-size:34px; font-weight:900; color:#c93f2a; min-width:140px; text-align:center; letter-spacing:-1px; }
@@ -384,7 +384,7 @@ let shownSig = '', shownParts = [];
 function render() {
   shownSig = stopSig(poll); shownParts = (poll && poll.parts) || [];
   if (!poll && loadFailed) { app.innerHTML = '<h1>Couldn’t load the plan</h1><p class="sub">Check your connection. We’ll keep trying every few seconds.</p><button class="linkbtn" onclick="load()">Try again now</button>'; return; }
-  if (!poll) { app.innerHTML = '<h1>Plan not found</h1><p class="sub">The link may be incomplete. Ask your friend to send it again.</p>'; return; }
+  if (!poll) { app.innerHTML = '<h1>Plan not found</h1><p class="sub">The link may be incomplete. Ask the person who sent it to send it again.</p>'; return; }
   // Typing your own stop or a search when the nearby list arrives: keep typing there after the redraw.
   const act = document.activeElement, keep = act && ['owntitle', 'ownplace', 'find'].includes(act.id) ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
   const total = poll.counts.reduce((a, b) => a + b, 0);
@@ -441,23 +441,23 @@ function render() {
   const rsvpShown = rsvpOn && (go >= 0 || parted || !!final || invite);
   app.innerHTML = `
     <h1>${esc(poll.title || (invite ? 'Who’s in?' : 'Where should we go?'))}</h1>
-    ${!isOrg() && !poll.closed ? '<p class="who" style="text-align:left;margin:-6px 0 6px">A friend is planning something on PowHour and wants your say.</p>' : ''}
+    ${!isOrg() && !poll.closed ? '<p class="who" style="text-align:left;margin:-6px 0 6px">You’re invited to have your say on this plan.</p>' : ''}
     ${notUtahZone() ? '<p class="who" style="text-align:left;margin:0 0 8px">🕐 Times are Utah time (MT).</p>' : ''}
     ${peopleHtml()}
     ${activityHtml()}
     ${hangbarHtml(fullyClosed)}
-    ${isOrg() && !poll.closed && !poll.final ? '<button class="downbtn" id="invitemore" style="margin:4px 0 12px">📣 Send the link to friends</button>' : ''}
+    ${isOrg() && !poll.closed && !poll.final ? '<button class="downbtn" id="invitemore" style="margin:4px 0 12px">📣 Send the link to the group</button>' : ''}
     <p class="sub">${invite
       ? (poll.closed ? 'This invite has closed.' : rsvpShown ? 'Tap “I’m in” if you’re coming. No app needed.' : 'Tap “I’m down” if you’re in. No app needed.')
       : `${poll.closed ? 'This vote has closed.' : final ? 'The plan is set. Say if you’re in below.' : (poll.parts || []).length ? 'Tick the times you can make and vote on places. No app needed.' : multi ? (voted ? 'Thanks! Tap any others you’d be happy with, or tap again to undo.' : 'Tap every one you’d be happy with. No app needed.') : voted ? 'Thanks for voting! Tap another to change it.' : 'Tap your favorite. No app needed.'} ${people ? `· ${people} ${people === 1 ? 'person' : 'people'} voted` : ''}`}</p>
     ${pastDay ? `<p class="off" style="text-align:left">This was for ${esc(day(planDayOf()))}.</p>` : ''}
     ${!poll.closed && !final && poll.closes_at && !(planDayOf() && isoDay(new Date(new Date(poll.closes_at).toLocaleString('en-US', { timeZone: 'America/Denver' }))) > planDayOf()) ? `<p class="who" style="text-align:left;margin:-4px 0 8px">Voting closes ${esc(new Date(poll.closes_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/Denver' }))}</p>` : ''}
     ${(() => { if (joined && !poll.my_name && savedName && !nameFilled) { nameFilled = true; saveName(); } return ''; })()}
-    ${nameCard ? `<div class="namecard"><div class="t">👋 ${askName ? 'What’s your name?' : 'Friends see you as “Someone”'}</div><div class="m">${askName ? 'So your friends know who voted and who’s in.' : 'Add your name so they know it’s you who’s in and voted.'}</div>
-      <div class="namerow"><input id="name" maxlength="30" autocomplete="given-name" placeholder="Your first name" value="${esc(savedName)}"><button id="savename">Save</button></div></div>`
+    ${nameCard ? `<div class="namecard"><div class="t">👋 ${askName ? 'What’s your name?' : 'Others see you as “Someone”'}</div><div class="m">${askName ? 'So the group knows who voted and who’s in.' : 'Add your name so they know it’s you who’s in and voted.'}</div>
+      <div class="namerow"><input id="name" maxlength="30" autocomplete="name" placeholder="Your name (e.g. Sam R.)" value="${esc(savedName)}"><button id="savename">Save</button></div></div>`
       : !poll.closed && savedName ? `<p class="voting-as">Voting as <b>${esc(savedName)}</b> · <button id="chname">Change</button></p>` : ''}
     ${parted ? nightHtml(final ? final.parts : partWin, people, !!final, pastDay) : ''}
-    ${isOrg() && !final && !poll.closed && poll.options.length ? `<div class="lockbox"><button class="lockbtn" id="lockin">🔒 Lock it in</button><div class="who" style="margin:6px 0 0">When the group has decided: makes it the final plan (the winning place at each time, and the day and times most can make), stops the voting and tells everyone.</div></div>` : ''}
+    ${isOrg() && !final && !poll.closed && poll.options.length ? `<div class="lockbox"><button class="lockbtn" id="lockin">🔒 Lock it in</button><div class="who" style="margin:6px 0 0">When the group has decided: makes it the final plan (the winning place at each time, and the day and times most can make) and stops the voting. People with the app get a notification. Send the plan to the group so everyone knows.</div></div>` : ''}
     ${isPotluckPoll() ? bringHtml(fullyClosed) : ''}
     ${poll.options.length ? showPlanHtml(fullyClosed) : ''}
     ${parted && rsvpShown ? rsvpHtml(final, fullyClosed) : ''}
@@ -510,7 +510,7 @@ function render() {
       <div class="m">${(poll.down || []).length ? esc(poll.down.join(', ')) : parted ? 'Tap if you’re in for the night.' : `Tap if you’re in for ${esc(poll.options[go].business || 'the winner')}.`}</div>
       <button class="downbtn ${poll.i_am_down ? 'on' : ''}" id="downbtn" ${fullyClosed ? 'disabled' : ''}>${poll.i_am_down ? '✓ You’re down (tap to undo)' : 'I’m down 🙌'}</button>
     </div>` : ''}
-    ${!poll.closed && !(isOrg() && !final) ? `<div class="box" id="invitebox"><h2>📣 Know someone who’d come?</h2><p class="m" style="margin:0">Send them the link. ${final ? 'They’ll see the plan and can say they’re in.' : 'They can vote, suggest a place and say they’re in, like you.'} No app needed.</p><button class="downbtn" id="invitefriend">${final ? 'Send the plan to a friend' : 'Invite a friend'}</button></div>` : ''}
+    ${!poll.closed && !(isOrg() && !final) ? `<div class="box" id="invitebox"><h2>📣 Know someone who’d come?</h2><p class="m" style="margin:0">Send them the link. ${final ? 'They’ll see the plan and can say they’re in.' : 'They can vote, suggest a place and say they’re in, like you.'} No app needed.</p><button class="downbtn" id="invitefriend">${final ? 'Send the plan to someone' : 'Invite someone'}</button></div>` : ''}
     ${hangoutHtml(fullyClosed)}
     ${notesHtml(nameCard || savedName ? null : '', typedNote)}
     ${stopHtml()}
@@ -1019,7 +1019,7 @@ async function toggleTime(i) {
   return once(async () => {
     const n = myName(); if (n) nameAsk = false;
     try { poll = await rpc('toggle_time', { p_code: code, p_voter_key: me, p_index: i, p_name: n }); render(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /plan is set/.test(e.message) ? 'The plan is set, so the day can’t change now.' : "Couldn't save that. Try again."); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /plan is set/.test(e.message) ? 'The plan is set, so the day can’t change now.' : /full/.test(e.message) ? 'This plan is full (100 people). Ask the organizer.' : "Couldn't save that. Try again."); }
   });
 }
 function addTime() {
@@ -1334,7 +1334,7 @@ function notesHtml(name, typed) {
   const rows = list.map(noteRow).join('');
   return `<div class="box"><h2>💬 Notes for the whole plan${list.length ? ' · ' + list.length : ''}</h2>
     ${list.length ? rows : '<p class="m" style="margin:0 0 8px">Anything the group should know? “I can only do after 7”, “Sapa needs a reservation”…</p>'}
-    ${open ? `${name === '' ? '<input id="name" maxlength="30" placeholder="Your name (so friends know who wrote it)" style="margin:8px 0 0">' : ''}
+    ${open ? `${name === '' ? '<input id="name" maxlength="30" placeholder="Your name (so the group knows who wrote it)" style="margin:8px 0 0">' : ''}
       <textarea id="note" maxlength="300" rows="2" placeholder="Add a note">${esc(typed)}</textarea>
       <button class="downbtn" id="postnote" style="margin-top:6px">Post</button>` : ''}
     ${open ? textsHtml() : ''}
@@ -1368,7 +1368,7 @@ async function postNote(part = null) {
     poll = await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: myName(), p_body: body, ...(part == null ? {} : { p_part: part }) });
     el.value = ''; if (part != null) { delete threadTyped[part]; delete threadAbout[part]; threadOpen.delete(part); } lastWrite = Date.now();
   }
-  catch (e) { alert(/too many/.test(e.message) ? 'That’s a lot of comments. Try again in a few minutes.' : /closed/.test(e.message) ? 'This vote has closed.' : "Couldn't post that. Try again."); }
+  catch (e) { alert(/has too many comments/.test(e.message) ? 'This plan has reached its 200-note limit.' : /too many/.test(e.message) ? 'That’s a lot of comments. Try again in a few minutes.' : /closed/.test(e.message) ? 'This vote has closed.' : "Couldn't post that. Try again."); }
   saving = false;
   render();
 }
@@ -1476,7 +1476,7 @@ function askBring(src, from, to) {
     const draw = () => {
       box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="bring-t">
         <div class="t" id="bring-t">Bring over to ${esc(longDay(to))}</div>
-        <div class="m">From ${esc(longDay(from))}. Same times and places; friends vote on ${esc(wday(to))}'s on their own.</div>
+        <div class="m">From ${esc(longDay(from))}. Same times and places; people vote on ${esc(wday(to))}'s on their own.</div>
         <div style="margin-top:10px">${src.map(({ p, pi }) => `<button class="opt ${on.has(pi) ? 'mine' : ''}" data-bpi="${pi}" aria-pressed="${on.has(pi)}" style="margin-bottom:6px"><span class="row"><span class="grow">
           <div class="t">${on.has(pi) ? '✓ ' : ''}${p.time ? esc(t12(p.time)) + ' · ' : ''}${esc(p.name)}</div>
           <div class="m">${esc(poll.options.filter(o => o.part === pi).map(placeName).join(', '))}</div></span></span></button>`).join('')}</div>
@@ -1631,7 +1631,7 @@ async function addOwn(own) {
     if ((poll.parts || []).length && !(await stopsUnchanged())) return;
     return once(async () => { try {
       poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), ...(pick.vote ? {} : { p_part: pick.part }), p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng });
-      clearOwn(); adding = false; stopOpen = false; render(); toast('Added · friends can vote on it'); }
+      clearOwn(); adding = false; stopOpen = false; render(); toast('Added · others can vote on it'); }
     catch (e) { alert(/part is full/.test(e.message) ? 'That stop already has 6 places.' : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is set, so it can’t change now.' : "Couldn't add that. Try again."); } });
   }
   if (isStop(addPart)) return addStop(null, addPart, own);
@@ -1710,7 +1710,7 @@ function stopHtml() {
   if (!suggestOn() || !poll.can_add || poll.final || poll.closed || parts.length >= 6) return '';
   if (!(stopOpen && adding && addPart === 'any')) return `<button class="suggest" id="stopopen">＋ Add something to the plan</button>`;
   return `<div class="box" id="step-addstop"><h2>＋ Add something to ${addDay ? esc(longDay(addDay)) : 'the plan'}</h2>
-    <div class="m" style="margin-bottom:10px">Pick a place below or add your own, then choose when: at the same time as a stop (friends vote between them) or a time of its own.</div>
+    <div class="m" style="margin-bottom:10px">Pick a place below or add your own, then choose when: at the same time as a stop (people vote between them) or a time of its own.</div>
     ${'part_times' in poll ? ownHtml(true) : ''}${picksHtml()}
     <button class="linkbtn" id="stopclose" style="margin-top:8px">Close</button></div>`;
 }
@@ -1756,7 +1756,7 @@ function addStop(id, where, own = null, at = null, onDate = null) {
     if (at) { adding = false; stopOpen = false; addDay = null; }
     else if (n) { addPart = where === 'before' ? 0 : n - 1; stopOpen = false; } else adding = false;
     clearOwn(); render(); loadInfo(); if (adding) loadNearby();
-    if (at) toast(`Added at ${t12(at)} · friends can vote on it`); }
+    if (at) toast(`Added at ${t12(at)} · others can vote on it`); }
   catch (e) { alert(/could not find the function/i.test(e.message) ? 'Adding a stop before or after isn’t switched on yet.' : /\d parts/.test(e.message) ? `This plan already has ${(poll.parts || []).length} stops.` : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is set, so it can’t change now.' : "Couldn't add that. Try again."); } });
 }
 // A short note at the bottom ("Added to 7pm").
@@ -1839,7 +1839,7 @@ async function addOption(id) {
   return once(async () => { try { const args = { p_code: code, p_voter_key: me, p_deal_id: id, p_name: myName() };
     if ((poll.parts || []).length) args.p_part = target;
     poll = await rpc('add_poll_option', args); if (!poll.can_add) adding = false; render(); loadInfo();
-    const at = (poll.parts || [])[target]?.time; toast(at ? `Added to ${t12(at)} · friends can vote on it` : 'Added · friends can vote on it'); }
+    const at = (poll.parts || [])[target]?.time; toast(at ? `Added to ${t12(at)} · others can vote on it` : 'Added · others can vote on it'); }
   catch (e) { alert(/part is full/.test(e.message) ? 'That stop already has 6 places.' : /full/.test(e.message) ? 'This vote is full.' : "Couldn't add that. Try again."); } });
 }
 function setHow(how) {
@@ -1859,10 +1859,10 @@ function askNameFirst() {
     box.className = 'askname';
     box.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="askname-t">
       <div class="t" id="askname-t">👋 First, what’s your name?</div>
-      <div class="m">So friends see who voted. You only need to do this once.</div>
-      <input id="askname-in" maxlength="30" autocomplete="given-name" placeholder="Your first name">
+      <div class="m">So the group sees who voted. You only need to do this once.</div>
+      <input id="askname-in" maxlength="30" autocomplete="name" placeholder="Your name (e.g. Sam R.)">
       <button class="downbtn" id="askname-ok">Save</button>
-      <button class="linkbtn" id="askname-skip" style="display:block;margin:10px auto 0">Not now · friends will see “Someone”</button></div>`;
+      <button class="linkbtn" id="askname-skip" style="display:block;margin:10px auto 0">Not now · others will see “Someone”</button></div>`;
     document.body.appendChild(box);
     const input = box.querySelector('#askname-in');
     setTimeout(() => input.focus(), 50);
@@ -1896,7 +1896,7 @@ async function vote(i) {
     catch (e) { if (!/could not find the function/i.test(e.message)) throw e; poll = await rpc('cast_vote', args); }
     render();
   }
-  catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : "Couldn't save your vote. Try again."); }
+  catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (100 people). Ask the organizer.' : "Couldn't save your vote. Try again."); }
   finally { saving = false; lastWrite = Date.now(); }
 }
 
@@ -1904,7 +1904,7 @@ function setDown(on) { return once(() => setDownNow(on)); }
 async function setDownNow(on) {
   const was = !!poll.i_am_down;
   try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: on, p_name: myName() }); render(); if (on && !was) cheerIn(); }
-  catch { alert("Couldn't save that. Try again."); }
+  catch (e) { alert(/full/.test(e.message) ? 'This plan is full (100 people). Ask the organizer.' : "Couldn't save that. Try again."); }
 }
 
 // The date a plan is "today" for: until 4am it's still last night.
@@ -1923,7 +1923,7 @@ function saveName() {
 function cheerIn() {
   if (!window.PH) return;
   PH.confetti();
-  PH.toast(poll.final ? 'You’re in! 🙌 See you there.' : 'You’re in! 🙌 Your friends can see it.');
+  PH.toast(poll.final ? 'You’re in! 🙌 See you there.' : 'You’re in! 🙌 The group can see it.');
 }
 // In / Maybe / Can't make it (tap your answer again to take it back).
 async function setRsvp(st) {
@@ -1934,7 +1934,7 @@ async function setRsvp(st) {
     const next = cur === st ? null : st;
     if (nameAsk && myName()) nameAsk = false;
     try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); if (next === 'in' && cur !== 'in') cheerIn(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : "Couldn't save that. Try again."); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (100 people). Ask the organizer.' : "Couldn't save that. Try again."); }
   });
 }
 // Potlucks: "Who's bringing what" (scripts/add_potluck.sql in the app repo).
@@ -2140,12 +2140,18 @@ function burst(ev, emoji, count = 1) {
   }
 }
 
-// The hangout box: the photo wall and the game.
+// The hangout box: the photo wall and the game. Folded into a small button
+// until someone opens it, unless it already has photos or scores (or the
+// app's link points at it), so it doesn't fill every plan, a work one too.
+let hangOpen = false;
 function hangoutHtml(fullyClosed) {
   if (!('photos' in poll)) return '';
   const photos = poll.photos || [], shown = photosAll ? photos : photos.slice(0, 9);
   const canAdd = !fullyClosed && photos.length < 60;
   const board = (poll.scores || []).filter(s => s.game === 'dash');
+  if (!(hangOpen || photos.length || board.length || /^#hangout/.test(location.hash))) {
+    return '<div id="hangout" style="margin:12px 0"><button class="chip" id="hangopen" aria-expanded="false">🎉 Photos &amp; game ›</button></div>';
+  }
   const mineS = board.find(s => s.mine);
   const medal = k => ['🥇', '🥈', '🥉'][k] || `${k + 1}.`;
   return `<div class="box hangout" id="hangout"><h2>🎉 The hangout</h2>
@@ -2177,6 +2183,7 @@ function photoInput() {
 const toHangout = () => document.getElementById('hangout')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 function bindHangout() {
   if ('photos' in poll) photoInput();
+  document.getElementById('hangopen')?.addEventListener('click', () => { hangOpen = true; render(); });
   document.getElementById('photomore')?.addEventListener('click', () => { photosAll = !photosAll; render(); });
   app.querySelectorAll('[data-photo]').forEach(b => b.addEventListener('click', () => openPhoto(Number(b.dataset.photo))));
   document.getElementById('photoadd')?.addEventListener('click', () => photoInput().click());
@@ -2245,6 +2252,7 @@ async function pickPhotos(files) {
     }
     lastWrite = Date.now();
     close();
+    if (done) hangOpen = true;
     render();
     if (done) { toast(done === 1 ? '📸 Posted' : `📸 Posted ${done} photos`); document.getElementById('hangout')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     if (failed) alert(done ? `${failed} didn’t post. Try those again.` : "Couldn't post that. Check your signal and try again.");
@@ -2370,10 +2378,15 @@ function playDash() {
 }
 
 function peopleHtml() {
-  const names = [];
-  const add = n => { const t = String(n || '').trim(); if (t && t !== 'Someone' && !names.includes(t)) names.push(t); };
+  // The answers carry names only (no per-person key), so two people with the
+  // same name count once here. Someone who said they can't make it isn't
+  // planning, even if they voted earlier (unless that name also said in or maybe).
+  const names = [], r = poll.rsvp || {};
+  const going = new Set([...(r.in || []), ...(r.maybe || [])].map(n => String(n || '').trim()));
+  const cant = new Set((r.out || []).map(n => String(n || '').trim()).filter(n => !going.has(n)));
+  const add = n => { const t = String(n || '').trim(); if (t && t !== 'Someone' && !cant.has(t) && !names.includes(t)) names.push(t); };
   (poll.voters || []).forEach(v => add(v.name));
-  ['in', 'maybe', 'out'].forEach(k => ((poll.rsvp || {})[k] || []).forEach(add));
+  ['in', 'maybe'].forEach(k => (r[k] || []).forEach(add));
   (poll.time_voters || []).forEach(v => add(v.name));
   (poll.part_times || []).forEach(x => (x.names || []).forEach(add));
   (poll.comments || []).forEach(c => add(c.name));
@@ -2544,7 +2557,7 @@ async function lockIn(kept = null, chosen = null) {
       picks[stopKey(parts[pi])] = placeKey(poll.options[k]);
     }
     const others = [...new Set(parts.map(partDay))].filter(d => d !== win).map(wday).join(' and ');
-    if (!confirm(`Lock in ${wday(win)}'s plan? ${others}'s stops come out, voting stops and everyone is told the plan.`)) return;
+    if (!confirm(`Lock in ${wday(win)}'s plan? ${others}'s stops come out and voting stops. People with the app get a notification; send the plan to the group so everyone knows.`)) return;
     const drop = parts.map((q, pi) => (partDay(q) !== win ? pi : -1)).filter(pi => pi >= 0).sort((a, b) => b - a);
     try { for (const pi of drop) poll = await rpc('remove_poll_stop', { p_code: code, p_creator_key: me, p_part: pi }); }
     catch { alert("Couldn't take the other day's stops out. Try again."); render(); return; }
@@ -2586,8 +2599,8 @@ async function lockIn(kept = null, chosen = null) {
     else if (lead.length > 1) { const d = await askPick('Which day?', 'These days are tied. Pick one.', lead.map(i => ({ v: poll.times[i].day, label: longDay(poll.times[i].day) })), 'Use this day'); if (!d) return; final.day = d; }
   }
   if (!final.day && poll.plan_day) final.day = poll.plan_day;
-  if (!chosen && !confirm('Lock it in? Voting stops and everyone is told the plan.')) return; // a day's plan was confirmed already
-  await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: final }); render(); toast('It’s set · everyone’s been told'); }
+  if (!chosen && !confirm('Lock it in? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.')) return; // a day's plan was confirmed already
+  await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: final }); render(); toast('It’s set · send it to the group so everyone knows'); if (navigator.share) inviteMore(); }
     catch (e) {
       // A co-organizer made it final first: show their plan instead of replacing it.
       if (/already set/.test(e.message)) { try { poll = await rpc('get_poll', { p_code: code, p_voter_key: me }); render(); } catch {} alert('It’s already set. Have a look at the plan.'); return; }
@@ -2595,7 +2608,7 @@ async function lockIn(kept = null, chosen = null) {
     } });
 }
 async function unlock() {
-  if (!isOrg() || !confirm('Unlock the plan? Friends can vote and suggest again until it’s locked in.')) return;
+  if (!isOrg() || !confirm('Unlock the plan? People can vote and suggest again until it’s locked in.')) return;
   await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: null }); render(); } catch { alert("Couldn't unlock it. Try again."); } });
 }
 // A small sheet to pick one of a few (a day, or a place where it's tied).
@@ -2645,14 +2658,19 @@ function finalHtml(f) {
   const fday = f.day || poll.plan_day;
   return `<div class="final"><h2>✅ It’s set${when ? ' · ' + esc(when) : ''}</h2>${multiDay() ? [...new Set(poll.parts.map(partDay))].sort().filter(d => d >= isoDay(utahNow())).map(d => weatherHtml(d, false, wday(d))).join('') : fday && fday >= isoDay(utahNow()) ? weatherHtml(fday) : ''}${stops}
     ${(() => { const days = multiDay() ? [...new Set(poll.parts.map(partDay))].sort() : [null];
-      return days.map(d => { const l = planCalLinks(d); return l ? `${d ? `<div class="who" style="margin-top:10px">${esc(day(d))}</div>` : ''}<div class="calrow"${d ? ' style="margin-top:4px"' : ''}><a class="calbtn" href="${esc(l.google)}" target="_blank" rel="noopener">📅 Google Calendar</a><a class="calbtn" href="${esc(l.outlook)}" target="_blank" rel="noopener">📅 Outlook</a></div>` : ''; }).join(''); })()}
+      return days.map(d => { const l = planCalLinks(d); return l ? `${d ? `<div class="who" style="margin-top:10px">${esc(day(d))}</div>` : ''}<div class="calrow"${d ? ' style="margin-top:4px"' : ''}><a class="calbtn" href="${esc(l.google)}" target="_blank" rel="noopener">📅 Google</a><a class="calbtn" href="${esc(l.outlook)}" target="_blank" rel="noopener">📅 Outlook.com</a><a class="calbtn" href="${esc(l.outlookWork)}" target="_blank" rel="noopener">📅 Outlook (work)</a></div>` : ''; }).join(''); })()}
     <button class="downbtn" id="ics" style="margin-top:10px">📅 Apple / other calendar</button>${lateHtml(f)}
     ${isOrg() && !poll.closed ? `<button class="linkbtn" id="unlockbtn" style="display:block;margin:12px auto 0">🔓 Unlock to change the plan</button>${'rain_day' in poll && (fday || isoDay(utahNow())) >= isoDay(utahNow()) ? '<button class="linkbtn" id="rainplan" style="display:block;margin:8px auto 0">🌧️ Rain check: move it to another day</button>' : ''}` : ''}</div>`;
 }
 // Google / Outlook links for the set plan: one entry from the first stop to two
 // hours after the last, every stop in the notes (Utah time; Outlook takes the
-// times as the viewer's own zone).
+// times as the viewer's own zone). Outlook.com is personal accounts; work and
+// school (Microsoft 365) accounts use outlook.office.com with the same link.
 function planCalLinks(only = null) {
+  const l = planCalLinksBase(only);
+  return l && { ...l, outlookWork: l.outlook.replace('https://outlook.live.com/', 'https://outlook.office.com/') };
+}
+function planCalLinksBase(only) {
   const f = poll.final; if (!f) return null;
   const picks = Array.isArray(f.parts) ? f.parts : [f.option];
   const date = only || f.day || poll.plan_day || isoDay(utahNow());

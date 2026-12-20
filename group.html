@@ -280,7 +280,7 @@ function renderGroup() {
   const listingText = { listed: 'Listed in the PowHour directory.', pending: 'Waiting for review before it shows in the directory.', private: 'Private: only people with the link can find it.',
     rejected: 'Not approved for the directory. It still works for anyone with the link.', suggested: 'Suggested: not listed yet.' }[g.listing] || '';
   app.innerHTML = `
-    ${!mine ? '<p class="what">A group on PowHour. Join to hear about meetups: no app or account needed.</p>' : ''}
+    ${!mine ? '<p class="what">A group on PowHour. Join to see its meetups and RSVP: no app or account needed.</p>' : ''}
     <div class="cover"><div class="band"></div>
       <div class="icon">${esc(g.emoji || kEmoji)}</div><h1>${esc(g.name)}</h1>
       <div class="small" style="font-weight:700">${esc(kLabel)}${g.area ? ' · ' + esc(g.area) : ''}</div>
@@ -296,11 +296,12 @@ function renderGroup() {
     <div class="card" id="step-join">
       ${mine ? `<h2>✅ You’re in</h2>
         <p class="small" style="margin:0">${mine.name ? `Members see you as ${esc(mine.name)}. ` : ''}${org ? 'You’re an organizer.' : 'Come back to this page any time to see meetups and updates.'}</p>
+        ${mainNl && mainNl.code ? `<div class="actions"><a class="ghost" id="nl-email" href="newsletter.html?n=${encodeURIComponent(String(mainNl.code).replace(/[^a-z0-9]/gi, ''))}">📧 Get updates by email</a></div>` : ''}
         <div id="nudge-slot"></div>
         <div class="actions"><button class="ghost" onclick="shareGroup()">📤 Invite friends</button><button class="linkbtn" onclick="leave()">Leave group</button></div>
         ${org ? '' : (window.PH ? PH.openAppLink : () => '')(`nearby://group/${encodeURIComponent(g.code || code)}`)}`
       : `<h2>Join ${esc(g.name)}</h2>
-        <p class="small" style="margin:0">See meetups and updates. No app, account or fee.</p>
+        <p class="small" style="margin:0">See meetups and updates on this page${mainNl && mainNl.code ? ', or get them by email' : ''}. No app, account or fee.</p>
         <label for="jname">Your first name (optional)</label>
         <div class="row"><input type="text" id="jname" maxlength="40" autocomplete="given-name" value="${val('jname', myName)}" placeholder="First name"><button class="btn red" onclick="join()">Join</button></div>`}
       ${error ? `<p class="err">${esc(error)}</p>` : ''}
@@ -345,6 +346,16 @@ async function loadGroup(force = false) {
   try { g = await rpc('get_group', { p_code: code, p_key: me }); loadFailed = false; }
   catch { loadFailed = !g; }
   if (force || (!typing() && !sheetOpen)) renderGroup();
+  if (g && mainNl === undefined) loadMainNl();
+}
+// The group's main newsletter (its oldest, as group_main_newsletter in the
+// app's scripts): members without the app can get updates by email there.
+let mainNl; // undefined: not asked yet; null: none
+async function loadMainNl() {
+  mainNl = null;
+  try { const list = await rpc('group_newsletters', { p_code: code }); const n = Array.isArray(list) ? list.find(x => x && x.code) : null; mainNl = n ? { code: n.code, name: n.name } : null; }
+  catch { mainNl = null; }
+  if (mainNl && !typing() && !sheetOpen) renderGroup();
 }
 // Writes that return the group (get_group) as the database sees it now.
 async function act(fn, body, fallback, after) {
