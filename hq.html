@@ -207,7 +207,7 @@
 const SB_URL = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
 const SB_KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
 const TZ = 'America/Denver';
-const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups'], ['automations', 'Automations']];
+const TABS = [['overview', 'Overview'], ['tasks', 'Tasks'], ['pipeline', 'Pipeline'], ['inbox', 'Inbox'], ['groups', 'Groups & casting'], ['automations', 'Automations']];
 const AREAS = ['general', 'bizdev', 'support', 'ops', 'product', 'groups', 'content'];
 const STAGES = [['idea', 'Idea'], ['contacted', 'Contacted'], ['talking', 'Talking'], ['pilot', 'Pilot'], ['live', 'Live'], ['paused', 'Paused'], ['no', 'No']];
 const PKINDS = { hotel: '🏨', college: '🎓', school: '🏫', government: '🏛️', tourism: '🗺️', employer: '💼', venue: '🎤', shop: '🛍️', realtor: '🏡', group: '👥', media: '📰', other: '✨' };
@@ -252,7 +252,7 @@ const EDGE_FUNCTIONS = [
 ];
 
 const S = { email: '', tab: 'overview', ov: null, tasks: null, auto: [], showDone: false, area: 'all', partners: null, pkind: 'all', pq: '',
-  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null };
+  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue' };
 const $ = id => document.getElementById(id);
 let db = null;
 
@@ -448,8 +448,10 @@ async function loadTasks() { const r = await rpc('hq_tasks_list', { p_show_done:
 const loadPartners = async () => { S.partners = (await rpc('hq_partners_list')) || []; };
 const loadTickets = async () => { S.tickets = (await rpc('hq_tickets', { p_filter: S.tfilter })) || []; };
 async function loadGroups() {
-  const [g, k] = await Promise.all([rpc('hq_groups', { p_filter: S.gfilter }), S.kinds ? null : rpc('group_kinds').catch(() => null)]);
+  const [g, k, c] = await Promise.all([rpc('hq_groups', { p_filter: S.gfilter }), S.kinds ? null : rpc('group_kinds').catch(() => null),
+    rpc('hq_casting', { p_filter: S.cfilter }).catch(() => null)]);
   S.groups = g || { groups: [], claims: [], totals: {} };
+  S.casting = Array.isArray(c) ? c : [];
   if (!S.kinds) S.kinds = Array.isArray(k) && k.length ? k : GROUP_KINDS_FALLBACK;
 }
 // After a change: quietly refresh the counts and the task list behind it.
@@ -829,7 +831,37 @@ function renderGroups() {
         <div class="row" style="margin-top:6px"><input id="cnote-${esc(c.id)}" placeholder="Note (optional)" maxlength="300" style="flex:1 1 160px">
           <button class="btn sm" data-act="gclaim" data-id="${esc(c.id)}" data-ok="1">Approve</button><button class="ghost sm danger" data-act="gclaim" data-id="${esc(c.id)}" data-ok="0">Reject</button></div></div>`).join('')}</div>` : ''}
     <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.gfilter === k ? ' on' : ''}" data-act="gfilter" data-f="${k}">${t}</button>`).join('')}</div>
-    ${list.length ? list.map(groupCard).join('') : `<div class="card empty"><b>${S.gfilter === 'queue' ? 'The queue is empty' : 'No groups here'}</b>${S.gfilter === 'queue' ? 'New listing requests, suggestions and reported groups show up here.' : 'Seed the directory with “Add an existing group”.'}</div>`}`;
+    ${list.length ? list.map(groupCard).join('') : `<div class="card empty"><b>${S.gfilter === 'queue' ? 'The queue is empty' : 'No groups here'}</b>${S.gfilter === 'queue' ? 'New listing requests, suggestions and reported groups show up here.' : 'Seed the directory with “Add an existing group”.'}</div>`}
+    ${castingSection()}`;
+}
+
+// Casting calls posted from the app wait here for a look (scripts/add_casting.sql in deal-finder-v2).
+const CSTATUS = { listed: 'green', pending: 'amber', rejected: 'red' };
+function castingSection() {
+  const list = Array.isArray(S.casting) ? S.casting : [];
+  const filters = [['queue', 'Queue'], ['listed', 'Open now'], ['all', 'All']];
+  return `<h2 style="margin-top:28px">🎬 Casting calls</h2>
+    <p class="small">Check that it’s a real role, says how to apply, and doesn’t ask actors for money. Reject anything that charges to audition or sells photos or classes.</p>
+    <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.cfilter === k ? ' on' : ''}" data-act="cfilter" data-f="${k}">${t}</button>`).join('')}</div>
+    ${list.length ? list.map(castingCard).join('') : `<div class="card empty"><b>${S.cfilter === 'queue' ? 'No casting calls waiting' : 'None here'}</b>Calls posted in the app and reported ones show up here.</div>`}`;
+}
+function castingCard(c) {
+  const code = esc(c.code);
+  const btn = (action, text, cls = 'ghost sm') => `<button class="${cls}" data-act="creview" data-code="${code}" data-action="${action}">${text}</button>`;
+  return `<div class="card"><b>${esc(c.title)}</b>
+      <div class="small">${esc([label(c.kind || ''), c.project, c.company, c.pay, c.location].filter(Boolean).join(' · '))}</div>
+      <div class="row" style="margin-top:4px"><span class="badge ${CSTATUS[c.status] ?? ''}">${esc(label(c.status || '?'))}</span>${c.source === 'imported' ? `<span class="badge">${esc(c.source_name || 'imported')}</span>` : ''}
+        ${c.open ? '<span class="badge green">open</span>' : ''}${c.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${c.reported_hidden_at ? '<span class="badge red">hidden by reports</span>' : ''}</div>
+    ${c.roles ? `<p class="small pre" style="margin:6px 0">${esc(String(c.roles).slice(0, 600))}${String(c.roles).length > 600 ? '…' : ''}</p>` : ''}
+    ${c.how_to_apply ? `<p class="small pre" style="margin:4px 0">How to apply: ${esc(String(c.how_to_apply).slice(0, 400))}</p>` : ''}
+    <div class="tiny">${c.dates ? `${esc(c.dates)} · ` : ''}${c.deadline ? `apply by ${esc(fmtDay(c.deadline))} · ` : 'no deadline · '}posted ${esc(ago(c.created_at))}${c.reports ? ` · <span class="overdue">${num(c.reports)} reports</span>` : ''}</div>
+    <div class="row small" style="margin-top:6px">${extLink(c.apply_url, 'Apply link ↗')}${c.apply_email ? `<span>${esc(c.apply_email)}</span>` : ''}${extLink(c.source_url, 'Notice ↗')}</div>
+    ${c.review_note ? `<p class="tiny pre" style="margin:4px 0">📝 ${esc(String(c.review_note).slice(0, 300))}</p>` : ''}
+    <div class="row" style="margin-top:8px"><input id="cvnote-${code}" placeholder="Review note (optional)" maxlength="300" style="flex:1 1 160px"></div>
+    <div class="acts">
+      ${c.status !== 'listed' ? btn('list', 'Post it', 'btn sm') : ''}
+      ${c.status === 'pending' ? btn('reject', 'Reject', 'ghost sm danger') : ''}
+      ${c.hidden_at || c.reported_hidden_at ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}</div></div>`;
 }
 function groupCard(g) {
   const L = g.links && typeof g.links === 'object' ? g.links : {};
@@ -842,6 +874,7 @@ function groupCard(g) {
       <div class="row" style="margin-top:4px"><span class="badge ${LISTING[g.listing] ?? ''}">${esc(label(g.listing || '?'))}</span>${g.source && g.source !== 'organizer' && g.source !== g.listing ? `<span class="badge">${esc(g.source)}</span>` : ''}
         ${g.unclaimed ? '<span class="badge blue">unclaimed</span>' : ''}${g.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${g.reported_hidden_at ? '<span class="badge red">hidden by reports</span>' : ''}</div>
     ${g.about ? `<p class="small pre" style="margin:6px 0">${esc(String(g.about).slice(0, 400))}${String(g.about).length > 400 ? '…' : ''}</p>` : ''}
+    ${g.review_note ? `<p class="tiny pre" style="margin:4px 0">📝 ${esc(String(g.review_note).slice(0, 600))} ${extLink((String(g.review_note).match(/https:\/\/[^\s)]+/) || [])[0], 'Source ↗')}</p>` : ''}
     <div class="tiny">${num(g.members)} members · ${num(g.posts)} posts · ${num(g.events)} events${g.reports ? ` · <span class="overdue">${num(g.reports)} reports</span>` : ''} · added ${esc(ago(g.created_at))}
       ${g.lat != null && g.lng != null ? ` · ${esc(Number(g.lat).toFixed(4))}, ${esc(Number(g.lng).toFixed(4))}` : ' · no location'}</div>
     ${g.next_event ? `<div class="tiny">Next: ${esc(g.next_event.title || '')} · ${esc(fmtDay(g.next_event.date))}</div>` : ''}
@@ -978,6 +1011,15 @@ const ACTIONS = {
       const note = $('gnote-' + d.code)?.value.trim() || null;
       await rpc('hq_group_review', { p_code: d.code, p_action: d.action, p_note: note });
       toast({ list: 'Listed', reject: 'Rejected', hide: 'Hidden', unhide: 'Unhidden', private: 'Made private' }[d.action] || 'Done');
+      await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
+  cfilter: (d, b) => run(b, async () => { S.cfilter = d.f; await loadGroups(); renderGroups(); }),
+  creview: (d, b) => {
+    if (d.action === 'hide' && !confirm('Hide this casting call everywhere?')) return;
+    run(b, async () => {
+      await rpc('hq_casting_review', { p_code: d.code, p_action: d.action, p_note: $('cvnote-' + d.code)?.value.trim() || null });
+      toast({ list: 'Posted', reject: 'Rejected', hide: 'Hidden', unhide: 'Unhidden' }[d.action] || 'Done');
       await loadGroups(); renderGroups(); refreshSoon();
     });
   },
