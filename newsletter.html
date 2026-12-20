@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Newsletters · PowHour</title>
 <meta property="og:url" content="https://alwish45.github.io/nearby-site/newsletter.html">
-<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-newsletter.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta property="og:title" content="Newsletters · PowHour">
-<meta property="og:description" content="Local newsletters from groups, teams, neighborhoods and friends around Salt Lake. Subscribe free in PowHour, or start your own.">
+<meta property="og:title" content="A local newsletter for you 📰">
+<meta property="og:description" content="From groups, teams, neighborhoods and friends around Salt Lake. Read the latest issue right here, free.">
 <meta name="description" content="Local newsletters from groups, teams, neighborhoods and friends around Salt Lake. Subscribe free in PowHour, or start your own.">
 <style>
   :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
@@ -57,9 +57,10 @@
 <body>
 <main>
   <a class="logo" href="index.html">Pow<span>Hour</span></a>
-  <div id="app" aria-live="polite"><p class="meta">Loading…</p></div>
+  <div id="app" aria-live="polite"><p class="meta" style="margin-top:18px">📰 Loading…</p></div>
   <footer><a href="privacy.html">Privacy</a> · <a href="support.html">Help</a></footer>
 </main>
+<script src="share-kit.js"></script>
 <script>
 // Newsletters (scripts/add_newsletters.sql in the app repo). ?n=CODE is one
 // newsletter's page: what it's about and its issues, with "Subscribe in the
@@ -105,15 +106,26 @@ function linkify(text) {
 }
 const preview = (s, k = 160) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > k ? t.slice(0, k - 1) + '…' : t; };
 
+// Subscribing happens in the app. Android has no app yet: say so, and the issues are right here meanwhile.
 function appButtons(n) {
-  return `<a class="btn" href="${STORE}">📱 Subscribe free in the PowHour app</a>
-    <a class="ghost" href="nearby://newsletter/${encodeURIComponent(n.code)}">Open in the app</a>
-    <button class="ghost" type="button" id="share">📤 Share</button>`;
+  const s = window.powhourStore ? window.powhourStore() : {};
+  const sub = s.android && !s.installable
+    ? '<span class="btn" role="note" style="background:#4a586b;cursor:default">📱 Subscribing comes to Android soon</span>'
+    : `<a class="btn" href="${STORE}">📱 Subscribe free in the PowHour app</a>`;
+  return `${sub}
+    <button class="ghost" type="button" id="share">📤 Send to a friend</button>
+    ${(window.PH ? PH.openAppLink : () => '')(`nearby://newsletter/${encodeURIComponent(n.code)}`)}`;
 }
 
 async function showOne() {
   let n = null;
-  try { n = await rpc('get_newsletter', { p_code: code, p_key: voterKey() }); } catch {}
+  try { n = await rpc('get_newsletter', { p_code: code, p_key: voterKey() }); }
+  catch {
+    app.innerHTML = `<div class="card"><h1 style="font-size:22px">Couldn’t load this newsletter</h1>
+      <p class="sub">Check your connection and try again.</p><button class="btn" type="button" id="retry">Try again</button></div>`;
+    document.getElementById('retry').onclick = () => { app.innerHTML = '<p class="meta">📰 Loading…</p>'; showOne(); };
+    return;
+  }
   if (!n) {
     document.title = 'Newsletter not found · PowHour';
     app.innerHTML = `<div class="card"><h1 style="font-size:22px">This newsletter isn’t available</h1>
@@ -127,7 +139,7 @@ async function showOne() {
       ${n.about ? `<p class="sub">${esc(n.about)}</p>` : ''}
       <p class="meta">${esc([line(n), n.by ? `by ${n.by}` : null].filter(Boolean).join(' · '))}</p>
       ${appButtons(n)}
-      <p class="meta" style="margin-top:12px">Each new issue arrives as a notification on your phone. Free, and you can unsubscribe any time.</p></div>
+      <p class="meta" style="margin-top:12px">Each new issue arrives as a notification on your phone. Free, and you can unsubscribe any time. The latest issues are below.</p></div>
     <h2>${n.issues ? `Issues (${Number(n.issues)})` : 'Issues'}</h2>
     <div class="card">${list.length ? list.map((i, k) => `<details class="issue"${k === 0 ? ' open' : ''}>
         <summary><h3>${esc(i.title)}</h3><div class="meta">${esc([date(i.at), i.by].filter(Boolean).join(' · '))}</div>
@@ -136,10 +148,8 @@ async function showOne() {
         <button class="linkbtn" type="button" data-report="${Number(i.id)}">Report this issue</button></details>`).join('')
       : '<p class="empty">No issues yet. Subscribe in the app to get the first one.</p>'}</div>
     <p style="text-align:center"><button class="linkbtn" type="button" data-report="">Report this newsletter</button> · <a class="linkbtn" href="newsletter.html">More local newsletters</a></p>`;
-  document.getElementById('share').onclick = async () => {
-    const url = location.href.split('#')[0];
-    try { if (navigator.share) await navigator.share({ title: n.name, text: `${emoji(n)} ${n.name}: subscribe free in PowHour`, url }); else { await navigator.clipboard.writeText(url); alert('Link copied'); } } catch {}
-  };
+  document.getElementById('share').onclick = () => (window.PH ? PH.share : o => prompt('Copy this link', o.url))({ title: n.name,
+    text: `${emoji(n)} ${n.name}${list[0] ? `: the latest is “${list[0].title}”` : ''}. Read it free, no app needed:`, url: location.href.split('#')[0] });
   app.querySelectorAll('[data-report]').forEach(b => { b.onclick = async () => {
     const issue = b.dataset.report ? Number(b.dataset.report) : null;
     if (!confirm(issue ? 'Report this issue to PowHour?' : 'Report this newsletter to PowHour?')) return;
@@ -185,5 +195,6 @@ async function loadList() {
 
 if (code) showOne(); else showDirectory();
 </script>
+<script src="app-links.js"></script>
 </body>
 </html>

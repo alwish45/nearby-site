@@ -244,3 +244,34 @@ test('a private address with no place name says when it’s shared, not a bare p
   assert.match(await t.page.locator('#app').innerText(), /📍 Address shared once you RSVP Going/);
   await t.close();
 });
+
+test('saying Going celebrates and offers the calendar (Apple Calendar on an iPhone) and directions', async () => {
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+  const open = makeEvent({ event: { ...makeEvent().event, place: { title: 'Kilby Court', address: '741 S Kilby Ct' }, address_hidden: false, address_private: false } });
+  const t = await openEvent(open, { rsvp_event: (b, s) => ({ ...s.ev, my_rsvp: b.p_status }) }, { userAgent: IPHONE });
+  // The answer comes before the guest list, comments and the rest.
+  const order = await t.page.$$eval('#app > [id^="step-"]', els => els.map(e => e.id));
+  assert.equal(order[0], 'step-rsvp');
+  await t.page.fill('#name', 'Lee');
+  await t.page.click('#step-rsvp .rsvp button:first-child');
+  const sheet = t.page.locator('.ph-sheet');
+  await sheet.waitFor();
+  assert.match(await sheet.innerText(), /You’re going!/);
+  assert.equal(await sheet.locator('a', { hasText: 'Add it to my calendar' }).getAttribute('href'), 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics?event=ev12345');
+  assert.match(await sheet.locator('a', { hasText: 'Directions' }).getAttribute('href'), /741%20S%20Kilby%20Ct/);
+  assert.match(await t.page.locator('#step-rsvp h2').innerText(), /You’re going/);
+  await t.page.click('.ph-sheet [data-ph-close] >> nth=0');
+  assert.equal(await t.page.locator('.ph-sheet').count(), 0);
+  await t.close();
+});
+
+test('on a computer, Add to calendar opens Google Calendar; Maybe gets a quiet note, not confetti', async () => {
+  const t = await openEvent(makeEvent(), { rsvp_event: (b, s) => ({ ...s.ev, my_rsvp: b.p_status }) });
+  assert.match(await t.page.locator('a', { hasText: 'Add to calendar' }).getAttribute('href'), /^https:\/\/calendar\.google\.com\//);
+  await t.page.fill('#name', 'Lee');
+  await t.page.click('#step-rsvp .rsvp button:nth-child(2)');
+  await t.page.waitForSelector('.ph-toast');
+  assert.match(await t.page.locator('.ph-toast').innerText(), /you’re a maybe/);
+  assert.equal(await t.page.locator('.ph-sheet').count(), 0);
+  await t.close();
+});

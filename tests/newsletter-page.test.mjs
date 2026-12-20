@@ -23,9 +23,11 @@ const DIR = [
   { code: 'sugarhouse', name: 'Sugar House Weekly', topic: 'neighborhood', subscribers: 96, about: 'What’s on this weekend' },
 ];
 
-async function open(query = '', over = {}) {
+const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148';
+const ANDROID = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile';
+async function open(query = '', over = {}, ua = null) {
   const b = await getBrowser();
-  const context = await b.newContext({ viewport: { width: 390, height: 900 } });
+  const context = await b.newContext({ viewport: { width: 390, height: 900 }, ...(ua ? { userAgent: ua } : {}) });
   const page = await context.newPage();
   const state = { calls: [], errors: [] };
   page.on('pageerror', e => state.errors.push(String(e)));
@@ -45,7 +47,8 @@ async function open(query = '', over = {}) {
     const fn = u.pathname.split('/').pop(); let body = {}; try { body = JSON.parse(req.postData() || '{}'); } catch {}
     state.calls.push({ fn, body });
     const h = handlers[fn];
-    const res = h ? await h(body) : undefined;
+    let res;
+    try { res = h ? await h(body) : undefined; } catch { return route.abort(); } // a handler that throws: the connection fails
     return route.fulfill({ status: h ? 200 : 404, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(res ?? null) });
   });
   await page.goto(URL_ + query);
@@ -53,7 +56,7 @@ async function open(query = '', over = {}) {
 }
 
 test('a newsletter shows its issues, with safe links and a way into the app', async () => {
-  const { page, state, context } = await open('?n=CREW123456');
+  const { page, state, context } = await open('?n=CREW123456', {}, IPHONE);
   await page.getByRole('heading', { name: 'The Monday Crew' }).waitFor();
   assert.equal(await page.title(), 'The Monday Crew · PowHour');
   assert.deepEqual(state.calls.find(c => c.fn === 'get_newsletter').body, { p_code: 'crew123456', p_key: VOTER });
@@ -75,6 +78,25 @@ test('a newsletter shows its issues, with safe links and a way into the app', as
   await page.getByText('Reported. Thanks.').waitFor();
   assert.deepEqual(state.calls.find(c => c.fn === 'report_newsletter').body, { p_code: 'crew123456', p_key: VOTER, p_issue_id: 3, p_reason: 'web' });
   assert.deepEqual(state.errors, []);
+  await context.close();
+});
+
+test('on Android (no app yet) it says subscribing is coming, with no dead-end links', async () => {
+  const { page, state, context } = await open('?n=crew123456', {}, ANDROID);
+  await page.getByRole('heading', { name: 'The Monday Crew' }).waitFor();
+  assert.match(await page.textContent('.cover'), /Subscribing comes to Android soon/);
+  assert.equal(await page.locator('a[href^="nearby://"], a[href*="apps.apple.com"]').count(), 0);
+  assert.deepEqual(state.errors, []);
+  await context.close();
+});
+
+test('a connection problem offers to try again instead of saying the newsletter is gone', async () => {
+  let fail = true;
+  const { page, context } = await open('?n=crew123456', { get_newsletter: () => { if (fail) throw new Error('offline'); return CREW; } });
+  await page.getByText('Couldn’t load this newsletter').waitFor();
+  fail = false;
+  await page.click('#retry');
+  await page.getByRole('heading', { name: 'The Monday Crew' }).waitFor();
   await context.close();
 });
 

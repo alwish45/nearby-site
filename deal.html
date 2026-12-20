@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex">
 <title>A deal on PowHour</title>
 <meta property="og:url" content="https://alwish45.github.io/nearby-site/deal.html">
-<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-deal.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta property="og:title" content="Check out this deal 👀">
-<meta property="og:description" content="A local deal or event a friend found on PowHour.">
+<meta property="og:title" content="A friend sent you something to do 👀">
+<meta property="og:description" content="See when it’s on and where, then plan a night there with friends. Free, no app needed.">
 <meta name="description" content="A local deal or event a friend found on PowHour.">
 <style>
   :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
@@ -41,15 +41,18 @@
 <body>
 <main>
   <a class="logo" href="index.html">Pow<span>Hour</span></a>
-  <div id="app"><h1>Loading…</h1></div>
-  <a class="cta open" id="openapp" href="#" hidden>Open in the PowHour app</a>
-  <a class="cta" id="planhere" href="start.html" style="background:#a8321f">🗓️ Plan a night here with friends</a>
-  <a class="cta" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Find more deals near you on PowHour</a>
+  <div id="app"><p class="sub" style="margin-top:18px">👀 Loading what your friend sent…</p></div>
+  <a class="cta" id="planhere" href="start.html">🗓️ Plan a night here with friends</a>
+  <p class="small" style="text-align:center;margin:6px 0 0">Pick a time, text one link, friends vote and RSVP. No app needed.</p>
+  <a class="cta open" id="getapp" href="https://apps.apple.com/us/app/id6812937568">📱 Find more like this on PowHour</a>
   <p class="small">Happy hours, specials, live music and events from Ogden to Spanish Fork, Tooele to Heber. Nothing to buy or redeem.</p>
 </main>
+<script src="share-kit.js"></script>
 <script>
 const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+// "Add to calendar": the ics edge function makes a calendar file for the deal's next day.
+const ICS = 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics';
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const id = (new URLSearchParams(location.search).get('d') || '').toLowerCase().replace(/[^0-9a-f-]/g, '');
 // Start a plan with this place already in it (start.html).
@@ -107,15 +110,16 @@ async function load() {
     ${d.price_info ? `<p class="price">${esc(d.price_info)}</p>` : ''}
     ${d.description ? `<div class="card"><p class="desc">${esc(d.description)}</p></div>` : ''}
     <div class="actions">
+      ${over ? '' : `<a class="ghost" href="${ICS}?deal=${id}" target="_blank" rel="noopener">🗓️ Add to calendar</a>`}
+      <button class="ghost" type="button" id="sharedeal" style="font:inherit;font-weight:800;cursor:pointer">📤 Send to a friend</button>
       ${maps ? `<a class="ghost" href="${maps}" target="_blank" rel="noopener">📍 Directions</a>` : ''}
       ${b.phone ? `<a class="ghost" href="tel:${esc(b.phone.replace(/[^0-9+]/g, ''))}">📞 Call</a>` : ''}
       ${menu ? `<a class="ghost" href="${esc(menu)}" target="_blank" rel="noopener">🍽️ Menu</a>` : ''}
       ${site ? `<a class="ghost" href="${esc(site)}" target="_blank" rel="noopener">🌐 Website</a>` : ''}
-    </div>`;
-  if (/iPhone|iPad|Android/i.test(navigator.userAgent)) {
-    const o = document.getElementById('openapp');
-    o.href = `nearby://deal/${id}`; o.hidden = false;
-  }
+    </div>
+    ${(window.PH ? PH.openAppLink : () => '')(`nearby://deal/${id}`)}`;
+  document.getElementById('sharedeal').onclick = () => (window.PH ? PH.share : o => prompt('Copy this link', o.url))({ title: d.title,
+    text: `${d.title}${b.name ? ` at ${b.name}` : ''} 👀${whenText(d) && !over ? ` (${whenText(d)})` : ''}. Want to go?`, url: location.href.split('#')[0] });
 }
 load();
 </script>

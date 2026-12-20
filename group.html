@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Groups &amp; clubs around Salt Lake · PowHour</title>
 <meta property="og:url" content="https://alwish45.github.io/nearby-site/group.html">
-<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-group.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta property="og:title" content="Groups &amp; clubs around Salt Lake · PowHour">
-<meta property="og:description" content="Find run clubs, ski crews, book clubs and meetups around Salt Lake City, or start your own. Free for organizers. Members join from a link: no app, no account, no fees.">
+<meta property="og:title" content="Come join the group 👋">
+<meta property="og:description" content="Run clubs, ski crews, book clubs and meetups around Salt Lake. See when they meet and join in one tap: free, no app or account.">
 <meta name="description" content="Find run clubs, ski crews, book clubs and meetups around Salt Lake City, or start your own. Free for organizers. Members join from a link: no app, no account, no fees.">
 <style>
   :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
@@ -91,8 +91,9 @@
   <div id="app"><h1>Loading…</h1></div>
   <div id="appnudge" hidden><a class="ghost" href="https://apps.apple.com/us/app/id6812937568">📱 Get PowHour on the App Store for meetup reminders</a>
     <p class="small" style="margin:6px 0 0">Optional. You’re in either way.</p></div>
-  <a class="cta" id="getapp" href="https://apps.apple.com/us/app/id6812937568">Get PowHour on the App Store</a>
+  <a class="cta" id="getapp" href="https://apps.apple.com/us/app/id6812937568" style="background:#fff;color:var(--ink);border:1.5px solid var(--line)">Get PowHour on the App Store</a>
 </main>
+<script src="share-kit.js"></script>
 <script>
 // Groups on PowHour (scripts/add_groups.sql in the app repo): a group's page
 // (?c=CODE) where anyone with the link joins without the app or an account,
@@ -239,7 +240,9 @@ function confirmSheet(title, msg, okLabel) {
   });
 }
 async function share(name, url) {
-  const text = `Join ${name} on PowHour: ${url}`;
+  // "🏃 Wasatch Run Club · Tuesdays 6pm, Liberty Park. Join free, no app needed: <link>"
+  const sched = g && g.code && String(g.schedule || '').trim();
+  const text = `${g && g.code ? `${g.emoji || kindOf(g.kind)[0]} ` : ''}${name}${sched ? ` · ${sched.replace(/[.!?]+$/, '')}` : ''}. Join free, no app needed:`;
   try { if (navigator.share) { await navigator.share({ title: name, text, url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
   try { await navigator.clipboard.writeText(url); toast('Link copied'); }
   catch { prompt('Copy this link', url); }
@@ -294,7 +297,8 @@ function renderGroup() {
       ${mine ? `<h2>✅ You’re in</h2>
         <p class="small" style="margin:0">${mine.name ? `Members see you as ${esc(mine.name)}. ` : ''}${org ? 'You’re an organizer.' : 'Come back to this page any time to see meetups and updates.'}</p>
         <div id="nudge-slot"></div>
-        <div class="actions"><button class="ghost" onclick="shareGroup()">📤 Invite friends</button>${org ? '' : `<a class="ghost" href="nearby://group/${encodeURIComponent(g.code || code)}">📱 Open in the app</a>`}<button class="linkbtn" onclick="leave()">Leave group</button></div>`
+        <div class="actions"><button class="ghost" onclick="shareGroup()">📤 Invite friends</button><button class="linkbtn" onclick="leave()">Leave group</button></div>
+        ${org ? '' : (window.PH ? PH.openAppLink : () => '')(`nearby://group/${encodeURIComponent(g.code || code)}`)}`
       : `<h2>Join ${esc(g.name)}</h2>
         <p class="small" style="margin:0">See meetups and updates. No app, account or fee.</p>
         <label for="jname">Your first name (optional)</label>
@@ -366,7 +370,8 @@ async function orgLinkSheet() {
 async function acceptOrgLink(token) {
   try {
     g = await rpc('accept_group_invite', { p_code: code, p_key: me, p_token: token, p_name: myName || null, p_push: null }) || g;
-    toast('You’re an organizer of this group now');
+    if (window.PH) PH.confetti();
+    toast(g && g.name ? `🔑 You’re an organizer of ${g.name} now` : 'You’re an organizer of this group now');
   } catch (e) { error = say(e, 'That organizer link didn’t work. Ask for a new one.'); }
   history.replaceState(null, '', `group.html?c=${encodeURIComponent(code)}`);
   renderGroup();
@@ -375,7 +380,8 @@ async function join() {
   const n = field('jname');
   if (LINK.test(n)) { error = 'Leave links out of your name.'; renderGroup(); return; }
   if (n) saveName(n);
-  await act('join_group', { p_name: n || null, p_push: null }, 'Couldn’t join. Try again.', () => clearDrafts('jname'));
+  const ok = await act('join_group', { p_name: n || null, p_push: null }, 'Couldn’t join. Try again.', () => clearDrafts('jname'));
+  if (ok && g && g.me && window.PH) { PH.confetti(); PH.toast(`Welcome to ${g.name}! 🎉`); }
 }
 async function leave() {
   if (!(await confirmSheet(`Leave ${g.name}?`, 'You can join again any time from this link.', 'Leave group'))) return;

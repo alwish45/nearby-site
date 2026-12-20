@@ -6,14 +6,14 @@
 <meta name="robots" content="noindex">
 <title>You’re invited · PowHour</title>
 <meta property="og:url" content="https://alwish45.github.io/nearby-site/vote.html">
-<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share.png">
+<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-plan.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta property="og:title" content="You’re invited: help make the plan 🗓️">
-<meta property="og:description" content="See the plan, vote on places and times, or suggest your own. No app or account needed.">
+<meta property="og:title" content="You’re invited: vote on the plan 🗳️">
+<meta property="og:description" content="See the plan, tap the places and times that work, and say if you’re in. Takes 10 seconds, no app or account.">
 <meta name="description" content="See the plan, vote on places and times, or suggest your own. No app or account needed.">
 <style>
   :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; --soft:#fcece8; --win:#f8dcd5; }
@@ -217,6 +217,7 @@
   <a class="cta orange" id="getapp" href="start.html">Make your own plan, free, no download</a>
   <p class="note">Pick things happening nearby, invite your friends, settle it together and go. Free. Or <a href="https://apps.apple.com/us/app/id6812937568">get the app</a>.</p>
 </main>
+<script src="share-kit.js"></script>
 <script>
 // Friends vote here without the app or an account. Talks to the public
 // get_poll / cast_vote functions (scripts/add_growth_ui.sql) with PowHour's
@@ -515,7 +516,7 @@ function render() {
     ${stopHtml()}
     ${fabOn() ? '<button class="fab" id="fab" aria-label="Suggest a place or your own event">＋ Suggest or add an event</button>' : ''}
     ${go >= 0 && !final && poll.options[go].lat ? `<a class="cta" href="https://maps.google.com/?daddr=${poll.options[go].lat},${poll.options[go].lng}">Directions to ${invite ? '' : 'the leader: '}${esc(poll.options[go].business)}</a>` : ''}
-    ${/iPhone|iPad|Android/i.test(navigator.userAgent) ? `<a class="cta" style="background:#fff;color:#0e1a2b;border:1.5px solid #e2e9f1" href="nearby://vote?p=${code}">Open in the PowHour app</a>` : ''}`;
+    ${(window.PH ? PH.openAppLink : () => '')(`nearby://vote?p=${code}`)}`;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch {} } }
   // Only the places (data-i); time rows and the plan card share the .opt look.
   app.querySelectorAll('.opt[data-i]').forEach(b => b.addEventListener('click', () => vote(Number(b.dataset.i))));
@@ -1863,7 +1864,8 @@ async function vote(i) {
 
 function setDown(on) { return once(() => setDownNow(on)); }
 async function setDownNow(on) {
-  try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: on, p_name: myName() }); render(); }
+  const was = !!poll.i_am_down;
+  try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: on, p_name: myName() }); render(); if (on && !was) cheerIn(); }
   catch { alert("Couldn't save that. Try again."); }
 }
 
@@ -1879,6 +1881,12 @@ function saveName() {
   if (!known) { render(); return; }
   return once(async () => { try { poll = await rpc('set_poll_name', { p_code: code, p_voter_key: me, p_name: n }); } catch { /* older database */ } render(); });
 }
+// Saying you're in gets a little confetti (share-kit.js).
+function cheerIn() {
+  if (!window.PH) return;
+  PH.confetti();
+  PH.toast(poll.final ? 'You’re in! 🙌 See you there.' : 'You’re in! 🙌 Your friends can see it.');
+}
 // In / Maybe / Can't make it (tap your answer again to take it back).
 async function setRsvp(st) {
   if (!(await askNameFirst())) return;
@@ -1887,7 +1895,7 @@ async function setRsvp(st) {
     const cur = poll.my_rain_check ? null : poll.my_rsvp;
     const next = cur === st ? null : st;
     if (nameAsk && myName()) nameAsk = false;
-    try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); }
+    try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); if (next === 'in' && cur !== 'in') cheerIn(); }
     catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : "Couldn't save that. Try again."); }
   });
 }
@@ -1954,6 +1962,7 @@ function rsvpHtml(final, fullyClosed) {
     <div class="m">${esc(counts)}</div>
     ${r.in.length ? `<div class="who">🙌 ${esc(r.in.join(', '))}</div>` : ''}${r.maybe.length ? `<div class="who">🤔 ${esc(r.maybe.join(', '))}</div>` : ''}${cant.length ? `<div class="who">😕 ${esc(cant.join(', '))}</div>` : ''}${rains.length ? `<div class="who">🌧️ Rain check: ${esc(rains.join(', '))}</div>` : ''}
     <div class="rsvp">${[['in', '🙌 I’m in'], ['maybe', '🤔 Maybe'], ['out', '😕 Can’t']].map(([k, l]) => `<button data-rsvp="${k}" class="${mineR === k ? 'on' : ''}" aria-pressed="${mineR === k}" ${fullyClosed ? 'disabled' : ''}>${l}</button>`).join('')}</div>
+    ${mineR === 'in' && window.PH ? PH.appLine('Plan your own nights out.') : ''}
     ${'rain_checks' in poll ? `<div class="rsvp"><button id="raincheck" class="${poll.my_rain_check ? 'on' : ''}" aria-pressed="${!!poll.my_rain_check}" ${fullyClosed ? 'disabled' : ''}>${poll.my_rain_check ? '🌧️ Rain check taken (tap to undo)' : '🌧️ Rain check · up for another day'}</button></div>` : ''}</div>`;
 }
 async function setRainCheck() {
