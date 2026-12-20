@@ -123,3 +123,45 @@ test('the directory lists public newsletters, with search and topics', async () 
   assert.deepEqual(state.errors, []);
   await context.close();
 });
+
+test('get it by email: signs up, says to check the inbox, and explains errors', async () => {
+  let n = 0;
+  const { page, state, context } = await open('?n=crew123456', {
+    subscribe_newsletter_email: () => (n++ === 0 ? { status: 'check_email' } : { status: 'active' }),
+  });
+  await page.getByRole('heading', { name: 'The Monday Crew' }).waitFor();
+  await page.fill('#mailin', 'nope');
+  await page.click('#mailform button');
+  assert.match(await page.textContent('#mailmsg'), /doesn’t look like an email/);
+  assert.equal(state.calls.filter(c => c.fn === 'subscribe_newsletter_email').length, 0);
+  await page.fill('#mailin', 'ann@example.com');
+  await page.click('#mailform button');
+  await page.getByText('Check ann@example.com for a confirmation email').waitFor();
+  assert.deepEqual(state.calls.find(c => c.fn === 'subscribe_newsletter_email').body, { p_code: 'crew123456', p_email: 'ann@example.com', p_name: null });
+  await page.fill('#mailin', 'ann@example.com');
+  await page.click('#mailform button');
+  await page.getByText('You’re already on the email list').waitFor();
+  assert.deepEqual(state.errors, []);
+  await context.close();
+});
+
+test('the confirm and unsubscribe links from the emails work, then show the newsletter', async () => {
+  const TOK = 'a'.repeat(64);
+  const { page, state, context } = await open(`?n=crew123456&confirm=${TOK}`, {
+    'newsletter-email': b => (b.confirm_token ? { status: 'active', newsletter: 'The Monday Crew', code: 'crew123456' } : { newsletter: 'The Monday Crew', code: 'crew123456' }),
+  });
+  await page.getByText('You’re on the list').waitFor();
+  assert.deepEqual(state.calls.find(c => c.fn === 'newsletter-email').body, { confirm_token: TOK });
+  await page.getByRole('heading', { name: 'The Monday Crew' }).waitFor();
+  assert.ok(!page.url().includes('confirm='), 'the token leaves the address bar');
+  await context.close();
+  const u = await open(`?n=crew123456&unsub=${TOK}`, { 'newsletter-email': () => ({ newsletter: 'The Monday Crew', code: 'crew123456' }) });
+  await u.page.getByText('You’re unsubscribed').waitFor();
+  assert.deepEqual(u.state.calls.find(c => c.fn === 'newsletter-email').body, { unsubscribe_token: TOK });
+  await u.context.close();
+  // A made-up token isn't sent anywhere.
+  const bad = await open('?n=crew123456&unsub=<script>');
+  await bad.page.getByRole('heading', { name: 'The Monday Crew' }).waitFor();
+  assert.equal(bad.state.calls.filter(c => c.fn === 'newsletter-email').length, 0);
+  await bad.context.close();
+});

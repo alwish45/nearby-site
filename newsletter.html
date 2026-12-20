@@ -70,6 +70,11 @@
 const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/rpc/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
 const STORE = 'https://apps.apple.com/us/app/id6812937568';
+// Email: sign-ups, and the confirm / unsubscribe links from the emails
+// (?confirm=TOKEN, ?unsub=TOKEN), answered by the newsletter-email function.
+const MAIL_FN = 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/newsletter-email';
+const qs = new URLSearchParams(location.search);
+const mailToken = k => { const t = (qs.get(k) || '').toLowerCase(); return /^[a-f0-9]{32,80}$/.test(t) ? t : ''; };
 const code = (new URLSearchParams(location.search).get('n') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
 const app = document.getElementById('app');
 const TOPICS = [['friends', '👯', 'Friends'], ['family', '🏡', 'Family'], ['neighborhood', '🏘️', 'Neighborhood'], ['school', '🎓', 'School'],
@@ -139,7 +144,16 @@ async function showOne() {
       ${n.about ? `<p class="sub">${esc(n.about)}</p>` : ''}
       <p class="meta">${esc([line(n), n.by ? `by ${n.by}` : null].filter(Boolean).join(' · '))}</p>
       ${appButtons(n)}
-      <p class="meta" style="margin-top:12px">Each new issue arrives as a notification on your phone. Free, and you can unsubscribe any time. The latest issues are below.</p></div>
+      <p class="meta" style="margin-top:12px">Each new issue arrives as a notification on your phone. Free, and you can unsubscribe any time. The latest issues are below.</p>
+      <form id="mailform" style="margin-top:14px;text-align:left" novalidate>
+        <label for="mailin" style="font-weight:800;font-size:15px">📧 Or get it by email</label>
+        <div style="display:flex;gap:8px;margin-top:6px;flex-wrap:wrap">
+          <input id="mailin" type="email" autocomplete="email" required placeholder="you@example.com" maxlength="200"
+            style="flex:1 1 200px;min-height:48px;font:inherit;font-size:16px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px">
+          <button class="ghost" type="submit" style="margin:0;min-height:48px">Email me</button>
+        </div>
+        <p class="meta" id="mailmsg" role="status" style="margin-top:6px">We’ll send one email to confirm. Unsubscribe from any issue.</p>
+      </form></div>
     <h2>${n.issues ? `Issues (${Number(n.issues)})` : 'Issues'}</h2>
     <div class="card">${list.length ? list.map((i, k) => `<details class="issue"${k === 0 ? ' open' : ''}>
         <summary><h3>${esc(i.title)}</h3><div class="meta">${esc([date(i.at), i.by].filter(Boolean).join(' · '))}</div>
@@ -148,6 +162,21 @@ async function showOne() {
         <button class="linkbtn" type="button" data-report="${Number(i.id)}">Report this issue</button></details>`).join('')
       : '<p class="empty">No issues yet. Subscribe in the app to get the first one.</p>'}</div>
     <p style="text-align:center"><button class="linkbtn" type="button" data-report="">Report this newsletter</button> · <a class="linkbtn" id="qrcode" href="${esc(`qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?n=${n.code || code}`, t: String(n.name || '').slice(0, 70), k: 'newsletter' })}`)}">QR code</a> · <a class="linkbtn" href="newsletter.html">More local newsletters</a></p>`;
+  document.getElementById('mailform').onsubmit = async e => {
+    e.preventDefault();
+    const inp = document.getElementById('mailin'), msg = document.getElementById('mailmsg'), btn = e.target.querySelector('button');
+    const email = inp.value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email)) { msg.textContent = 'That doesn’t look like an email address.'; inp.focus(); return; }
+    btn.disabled = true; msg.textContent = 'Sending…';
+    try {
+      const r = await rpc('subscribe_newsletter_email', { p_code: n.code, p_email: email, p_name: null });
+      msg.textContent = r?.status === 'active' ? 'You’re already on the email list. 🎉' : `Check ${email} for a confirmation email (and your spam folder).`;
+      if (r?.status !== 'active') inp.value = '';
+    } catch (err) {
+      const m = String(err?.message || '');
+      msg.textContent = /look like|too many|confirmations|full|not found/i.test(m) ? m.charAt(0).toUpperCase() + m.slice(1) + '.' : 'Couldn’t sign you up. Try again in a moment.';
+    } finally { btn.disabled = false; }
+  };
   document.getElementById('share').onclick = () => (window.PH ? PH.share : o => prompt('Copy this link', o.url))({ title: n.name,
     text: `${emoji(n)} ${n.name}${list[0] ? `: the latest is “${list[0].title}”` : ''}. Read it free, no app needed:`, url: location.href.split('#')[0] });
   app.querySelectorAll('[data-report]').forEach(b => { b.onclick = async () => {
@@ -193,6 +222,28 @@ async function loadList() {
     : `<p class="empty">${q || topic ? 'Nothing matches yet.' : 'The directory is just getting started.'} Start one in the app, make it public, and it shows up here.</p>`;
 }
 
+// A link from an email: confirm the sign-up or unsubscribe, then show the newsletter.
+async function mailLink() {
+  const confirmTok = mailToken('confirm'), unsubTok = mailToken('unsub');
+  if (!confirmTok && !unsubTok) return;
+  const box = document.createElement('div'); box.className = 'card'; box.setAttribute('role', 'status');
+  box.innerHTML = `<p class="meta">${confirmTok ? 'Confirming…' : 'Unsubscribing…'}</p>`;
+  app.before(box);
+  try {
+    const r = await fetch(MAIL_FN, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(confirmTok ? { confirm_token: confirmTok } : { unsubscribe_token: unsubTok }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || 'failed');
+    box.innerHTML = confirmTok
+      ? (j.status === 'unsubscribed' ? `<h2 style="margin:0">You unsubscribed from ${esc(j.newsletter)}</h2><p class="sub">Sign up again below if you changed your mind.</p>`
+        : `<h2 style="margin:0">✅ You’re on the list</h2><p class="sub">New issues of ${esc(j.newsletter)} will come to your inbox.</p>`)
+      : `<h2 style="margin:0">You’re unsubscribed</h2><p class="sub">No more emails from ${esc(j.newsletter)}. Changed your mind? Sign up again below.</p>`;
+  } catch {
+    box.innerHTML = '<h2 style="margin:0">That link didn’t work</h2><p class="sub">It may be old. Reply to any issue and we’ll sort it out.</p>';
+  }
+  history.replaceState(null, '', `${location.pathname}?n=${encodeURIComponent(code)}`);
+}
+mailLink();
 if (code) showOne(); else showDirectory();
 </script>
 <script src="app-links.js"></script>
