@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "include": [
+    "/p/*",
+    "/e/*",
+    "/g/*",
+    "/d/*",
+    "/n/*",
+    "/vote",
+    "/vote.html",
+    "/event",
+    "/event.html",
+    "/group",
+    "/group.html",
+    "/deal",
+    "/deal.html",
+    "/newsletter",
+    "/newsletter.html"
+  ],
+  "exclude": []
+}

@@ -1,0 +1,7 @@
+# Cloudflare Pages only (DEPLOY_PREVIEWS.md); GitHub Pages ignores this file.
+# Short links to pages. /p/CODE, /e/CODE, /g/CODE, /d/ID and /n/CODE are
+# answered by functions/_middleware.js. /start and /guide work as they are.
+/plan          /start        302
+/new           /start        302
+/groups        /group        302
+/newsletters   /newsletter   302

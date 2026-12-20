@@ -1,0 +1,148 @@
+// Link previews for when powhour.com runs on Cloudflare Pages
+// (functions/_middleware.js, DEPLOY_PREVIEWS.md): which links get one, what
+// they say, and that the page served still works.
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve, dirname } from 'node:path';
+import { routeOf, PREVIEW, injectMeta, swapAddress, onRequest } from '../functions/_middleware.js';
+import { getBrowser, closeBrowser, SUPA_HOST, makePoll, opt } from './helpers.mjs';
+
+after(closeBrowser);
+const here = dirname(fileURLToPath(import.meta.url));
+const read = f => readFileSync(resolve(here, '..', f), 'utf8');
+const ID = '0b9d8f5e-1111-4a2b-9c3d-123456789abc';
+
+test('short and long links to plans, events, groups, deals and newsletters get a preview; nothing else does', () => {
+  assert.deepEqual(routeOf('https://powhour.com/p/K7M2X9QA4RTD'), { kind: 'plan', code: 'k7m2x9qa4rtd', page: 'vote', short: true });
+  assert.deepEqual(routeOf('https://powhour.com/vote.html?p=k7m2x9qa4rtd'), { kind: 'plan', code: 'k7m2x9qa4rtd', page: 'vote', short: false });
+  assert.deepEqual(routeOf('https://powhour.com/vote?p=k7m2x9qa4rtd'), { kind: 'plan', code: 'k7m2x9qa4rtd', page: 'vote', short: false });
+  assert.equal(routeOf('https://powhour.com/e/ev12345/').kind, 'event');
+  assert.equal(routeOf('https://powhour.com/group.html?c=grp2345678&org=abcdefgh12').kind, 'group');
+  assert.equal(routeOf(`https://powhour.com/d/${ID}`).kind, 'deal');
+  assert.equal(routeOf('https://powhour.com/n/news234567').kind, 'newsletter');
+  for (const u of ['https://powhour.com/', 'https://powhour.com/start', 'https://powhour.com/p/bad!code', 'https://powhour.com/d/notauuid',
+    'https://powhour.com/vote.html', 'https://powhour.com/group.html', 'https://powhour.com/img/share.png', 'https://powhour.com/p/abc/extra']) {
+    assert.equal(routeOf(u), null, u);
+  }
+});
+
+test('a plan’s preview says when, where and how many are going', () => {
+  const parts = [{ name: 'Dinner', time: '19:00' }, { name: 'Show', time: '21:00' }];
+  const options = [opt({ business: 'Red Iguana', part: 0 }), opt({ business: 'Pago', part: 0 }), opt({ business: 'Kilby Court', part: 1 })];
+  let p = PREVIEW.plan(makePoll({ title: 'Friday crew', plan_day: '2026-12-26', parts, options, rsvp: { in: ['Sam', 'Jo', 'Lee', 'Kai'], maybe: [], out: [] } }));
+  assert.equal(p.title, 'Friday crew 🗳️');
+  assert.equal(p.description, 'Sat, Dec 26 · 7pm · Red Iguana or Pago, then Kilby Court · 4 going. Tap to vote and say if you’re in, no app needed.');
+  // Set: the picked places, in order.
+  p = PREVIEW.plan(makePoll({ title: 'Friday crew', plan_day: '2026-12-26', parts, options, final: { parts: [0, 2] }, rsvp: { in: ['Sam'], maybe: [], out: [] } }));
+  assert.equal(p.title, 'Friday crew ✅');
+  assert.match(p.description, /^Sat, Dec 26 · 7pm · Red Iguana, then Kilby Court · 1 going\. It’s set\./);
+  // One place: an invite. Nothing to say yet: just the ask.
+  p = PREVIEW.plan(makePoll({ title: 'Tacos?', plan_day: null, options: [opt({ business: 'Taco Spot' })] }));
+  assert.equal(p.title, 'Tacos? 🙌');
+  assert.equal(p.description, 'Taco Spot. Tap to say if you’re in, no app needed.');
+});
+
+test('an event’s preview never shows a private address, and names no guests', () => {
+  const ev = { title: 'Sam turns 30', cancelled: false, heads: { heads: 5 }, guests: [{ name: 'Pat' }],
+    event: { kind: 'birthday', date: '2026-12-27', start: '19:00', place: { title: 'My place' }, address_hidden: true } };
+  const p = PREVIEW.event(ev);
+  assert.equal(p.title, 'You’re invited: Sam turns 30 🎂');
+  assert.equal(p.description, 'Sun, Dec 27 · 7pm · My place · 5 going. Tap Going, Maybe or Can’t go. No app needed.');
+  assert.doesNotMatch(p.description, /Pat/);
+  assert.match(PREVIEW.event({ ...ev, cancelled: true }).title, /^Cancelled: /);
+});
+
+test('group, deal and newsletter previews', () => {
+  assert.deepEqual(PREVIEW.group({ name: 'Wasatch Run Club', emoji: '🏃', schedule: 'Tuesdays 6pm, Liberty Park', area: 'Sugar House', members: 31, events: [{ date: '2026-12-22', start: '18:00' }] }), {
+    title: 'Join Wasatch Run Club 🏃',
+    description: 'Tuesdays 6pm, Liberty Park · Sugar House · 31 members · Next: Tue, Dec 22 6pm. Join free from the link, no app or account needed.',
+    image: 'img/share-group.png',
+  });
+  const d = PREVIEW.deal({ title: 'Trivia', price_info: 'Free', deal_type: 'recurring', recurring_days: [3], start_time: '20:00:00', end_time: '23:00:00', businesses: { name: 'Quarters', city: 'Salt Lake City' }, image_url: 'javascript:x' });
+  assert.equal(d.title, 'Trivia at Quarters 👀');
+  assert.match(d.description, /^Wed · 8pm–11pm · Free · Salt Lake City\. /);
+  assert.equal(d.image, 'img/share-deal.png');
+  const n = PREVIEW.newsletter({ name: 'Monday Crew', emoji: '🍕', about: 'Plans for the month', issues_list: [{ title: 'Week 6: tacos' }] });
+  assert.equal(n.title, '🍕 Monday Crew');
+  assert.equal(n.description, 'Latest: “Week 6: tacos”. Plans for the month Read it free, no app needed.');
+});
+
+test('the preview replaces the page’s generic tags, escaped', () => {
+  const html = injectMeta(read('vote.html'), { title: 'Sam’s <b>"plan"</b>', description: 'A & B', image: 'https://powhour.com/img/share-plan.png', url: 'https://powhour.com/p/abc12' });
+  assert.match(html, /<title>Sam’s &lt;b&gt;&quot;plan&quot;&lt;\/b&gt;<\/title>/);
+  assert.match(html, /<meta property="og:title" content="Sam’s &lt;b&gt;&quot;plan&quot;&lt;\/b&gt;">/);
+  assert.match(html, /<meta property="og:description" content="A &amp; B">/);
+  assert.match(html, /<meta name="description" content="A &amp; B">/);
+  assert.match(html, /<meta property="og:url" content="https:\/\/powhour.com\/p\/abc12">/);
+  assert.equal((html.match(/property="og:title"/g) || []).length, 1);
+  assert.match(swapAddress(html, '/vote.html?p=abc12'), /<head>\n<script>history\.replaceState\(null, '', "\/vote\.html\?p=abc12" \+ location\.hash\);<\/script>/);
+});
+
+// onRequest with a fake Pages environment: the site's files, and Supabase answering (or not).
+async function serve(url, answer) {
+  const realFetch = globalThis.fetch;
+  const asked = [];
+  globalThis.fetch = async (u, o) => { asked.push(String(u)); if (answer instanceof Error) throw answer; return new Response(JSON.stringify(answer), { status: 200 }); };
+  const env = { ASSETS: { fetch: async u => {
+    const path = new URL(u).pathname;
+    if (path.endsWith('.html')) return new Response(null, { status: 308, headers: { location: path.replace(/\.html$/, '') } }); // Pages' pretty URLs
+    return new Response(read(`${path.slice(1)}.html`), { status: 200 });
+  } } };
+  try {
+    const res = await onRequest({ request: new Request(url), env, next: async () => new Response('next', { status: 404 }) });
+    return { status: res.status, html: await res.text(), asked };
+  } finally { globalThis.fetch = realFetch; }
+}
+
+test('a short plan link is served with HTTP 200 and the plan in its preview', async () => {
+  const poll = makePoll({ title: 'Friday crew', plan_day: '2026-12-26', options: [opt({ business: 'Red Iguana' }), opt({ business: 'Pago' })] });
+  const r = await serve('https://powhour.com/p/k7m2x9qa4rtd', poll);
+  assert.equal(r.status, 200);
+  assert.match(r.html, /<meta property="og:title" content="Friday crew 🗳️">/);
+  assert.match(r.html, /<meta property="og:image" content="https:\/\/powhour.com\/img\/share-plan.png">/);
+  assert.match(r.html, /history\.replaceState\(null, '', "\/vote\.html\?p=k7m2x9qa4rtd"/);
+  assert.match(r.asked[0], /\/rest\/v1\/rpc\/get_poll\?p_code=k7m2x9qa4rtd$/);
+  // A long link keeps its address.
+  const l = await serve('https://powhour.com/vote.html?p=k7m2x9qa4rtd', poll);
+  assert.match(l.html, /og:title" content="Friday crew 🗳️"/);
+  assert.doesNotMatch(l.html, /replaceState\(null, '', "\/vote/);
+});
+
+test('when Supabase is down or the plan is gone, the page is still served, with its usual preview', async () => {
+  for (const answer of [new Error('down'), null]) {
+    const r = await serve('https://powhour.com/e/ev12345', answer);
+    assert.equal(r.status, 200);
+    assert.match(r.html, /og:title" content="You’re invited 🎉 Tap to RSVP"/);
+    assert.match(r.html, /replaceState\(null, '', "\/event\.html\?e=ev12345"/);
+  }
+  const n = await serve('https://powhour.com/about', null);
+  assert.equal(n.html, 'next');
+});
+
+test('the page served for a short link loads the plan in a browser', async () => {
+  const poll = makePoll({ title: 'Friday crew', options: [opt({ business: 'Red Iguana' }), opt({ business: 'Pago' })] });
+  const { html } = await serve('https://powhour.test/p/k7m2x9qa4rtd', poll);
+  const b = await getBrowser();
+  const context = await b.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  const errors = [], calls = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  await context.route('**/*', route => {
+    const u = new URL(route.request().url());
+    // Every other file (share-kit.js, app-links.js) comes back empty: the plan must still work without them.
+    if (u.hostname === 'powhour.test') return u.pathname === '/p/k7m2x9qa4rtd' ? route.fulfill({ status: 200, contentType: 'text/html', body: html }) : route.fulfill({ status: 200, body: '' });
+    if (u.hostname !== SUPA_HOST) return route.abort();
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
+    const fn = u.pathname.split('/').pop(); calls.push([fn, route.request().postData()]);
+    return route.fulfill({ status: 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(fn === 'get_poll' ? poll : []) });
+  });
+  await page.goto('https://powhour.test/p/k7m2x9qa4rtd#hangout');
+  await page.getByRole('heading', { name: 'Friday crew' }).waitFor();
+  assert.equal(page.url(), 'https://powhour.test/vote.html?p=k7m2x9qa4rtd#hangout');
+  assert.ok(calls.some(([fn, body]) => fn === 'get_poll' && JSON.parse(body).p_code === 'k7m2x9qa4rtd'));
+  assert.deepEqual(errors, []);
+  await context.close();
+});
