@@ -1510,3 +1510,27 @@ describe('the hangout', () => {
     });
   });
 });
+
+describe('plan updates by email', () => {
+  test('no box before you answer, or on an older database', async () => {
+    await withPlan(makePoll({ my_email: null }), async t => assert.equal(await count(t, '#mailbox'), 0));
+    await withPlan(makePoll({ my_votes: [0] }), async t => assert.equal(await count(t, '#mailbox'), 0));
+  });
+  test('after answering: leave an email, then stop', async () => {
+    await withPlan(makePoll({ my_votes: [0], my_email: null }), { rpc: { set_poll_email: b => b.p_email } }, async t => {
+      assert.match(await t.text("#mailbox h2"), /Get updates by email/i);
+      await t.page.fill('#mailin', 'not-an-email');
+      await t.page.click('#mailsave');
+      assert.equal(await t.waitDialog(), 'Enter your email address.');
+      await t.page.fill('#mailin', 'sam@example.com');
+      await t.page.click('#mailsave');
+      const b = await t.waitCall('set_poll_email');
+      assert.equal(b.p_email, 'sam@example.com');
+      assert.equal(b.p_code, CODE);
+      await t.page.waitForSelector('#mailstop');
+      assert.match(await t.text('#mailbox'), /sam@example\.com/);
+      await t.page.click('#mailstop');
+      assert.equal((await t.waitCall('set_poll_email', 2)).p_email, null);
+    });
+  });
+});

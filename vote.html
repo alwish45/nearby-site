@@ -511,6 +511,7 @@ function render() {
       <button class="downbtn ${poll.i_am_down ? 'on' : ''}" id="downbtn" ${fullyClosed ? 'disabled' : ''}>${poll.i_am_down ? '✓ You’re down (tap to undo)' : 'I’m down 🙌'}</button>
     </div>` : ''}
     ${!poll.closed && !(isOrg() && !final) ? `<div class="box" id="invitebox"><h2>📣 Know someone who’d come?</h2><p class="m" style="margin:0">Send them the link. ${final ? 'They’ll see the plan and can say they’re in.' : 'They can vote, suggest a place and say they’re in, like you.'} No app needed.</p><button class="downbtn" id="invitefriend">${final ? 'Send the plan to someone' : 'Invite someone'}</button></div>` : ''}
+    ${mailHtml(joined)}
     ${hangoutHtml(fullyClosed)}
     ${notesHtml(nameCard || savedName ? null : '', typedNote)}
     ${stopHtml()}
@@ -540,6 +541,9 @@ function render() {
   document.getElementById('rainplan')?.addEventListener('click', rainCheckPlan);
   app.querySelectorAll('[data-late]').forEach(b => b.addEventListener('click', () => setLate(Number(b.dataset.late) || null)));
   document.getElementById('textopen')?.addEventListener('click', () => { phoneOpen = true; render(); document.getElementById('phone')?.focus(); });
+  document.getElementById('mailsave')?.addEventListener('click', () => setMail(document.getElementById('mailin')?.value || ''));
+  document.getElementById('mailin')?.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('mailsave')?.click(); });
+  document.getElementById('mailstop')?.addEventListener('click', () => setMail(null));
   document.getElementById('textstop')?.addEventListener('click', () => setTexts(null));
   document.getElementById('textme')?.addEventListener('click', () => { const v = document.getElementById('phone')?.value || ''; if (v.replace(/\D/g, '').length >= 10) setTexts(v); else document.getElementById('phone')?.focus(); });
   document.getElementById('phone')?.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('textme')?.click(); });
@@ -1282,7 +1286,7 @@ function redrawFeed() {
   body.innerHTML = feedBody();
   bindFeed();
 }
-const typingIn = () => { const id = (document.activeElement && document.activeElement.id) || ''; return ['name', 'note', 'find', 'zday', 'phone', 'owntitle', 'ownplace', 'bringitem'].includes(id) || id.startsWith('note-'); };
+const typingIn = () => { const id = (document.activeElement && document.activeElement.id) || ''; return ['name', 'note', 'find', 'zday', 'phone', 'mailin', 'owntitle', 'ownplace', 'bringitem'].includes(id) || id.startsWith('note-'); };
 const agoText = at => { const m = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : new Date(at).toLocaleDateString('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric' }); }; // Utah's day, not UTC's
 const noteRow = c => `<div class="cnote"><div><b>${c.mine ? 'You' : esc(c.name)}</b> <span class="who">${esc(agoText(c.at))}</span>${c.mine ? ` <button class="del" data-del="${Number(c.id)}">Delete</button>` : ''}</div><div>${esc(c.body)}</div></div>`;
@@ -1340,6 +1344,41 @@ function notesHtml(name, typed) {
     ${open ? textsHtml() : ''}
   </div>`;
 }
+// Plan updates by email (scripts/add_plan_emails.sql in the app repo): for
+// guests without the app, who otherwise never hear back. Shown once you've
+// answered (the server only takes an email from someone in the plan), and only
+// when get_poll has my_email (a newer database).
+function mailHtml(joined) {
+  if (!poll || !('my_email' in poll) || !joined || poll.closed && new Date(poll.closes_at).getTime() < Date.now() - 864e5) return '';
+  if (poll.my_email) return `<div class="box" id="mailbox"><h2>📧 Email updates</h2><p class="m" style="margin:0">We’ll email <b>${esc(poll.my_email)}</b> when the plan is set or changes, and the morning of. <button class="linkbtn" id="mailstop">Stop</button></p></div>`;
+  const typed = document.getElementById('mailin')?.value || '';
+  return `<div class="box" id="mailbox"><h2>📧 Get updates by email</h2><p class="m" style="margin:0 0 8px">No app? We’ll email you when the plan is set or changes, and the morning of. Nothing else.</p>
+    <div class="namerow"><input id="mailin" type="email" maxlength="200" autocomplete="email" inputmode="email" placeholder="you@example.com" value="${esc(typed)}"><button id="mailsave">Email me</button></div></div>`;
+}
+function setMail(email) {
+  if (email !== null && !/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email.trim())) { alert('Enter your email address.'); document.getElementById('mailin')?.focus(); return; }
+  return once(async () => {
+    try {
+      const saved = await rpc('set_poll_email', { p_code: code, p_voter_key: me, p_email: email === null ? null : email.trim(), p_name: myName() || null });
+      poll.my_email = saved || null; lastWrite = Date.now(); render();
+      toast(saved ? (poll.final ? 'Done. The plan is on its way to your inbox.' : 'Done. We’ll email you when it’s set.') : 'No more emails about this plan.');
+    } catch (e) {
+      alert(/look like an email/.test(e.message) ? 'That doesn’t look like an email address.' : /coming first/.test(e.message) ? 'Vote or say you’re in first.' : /a lot of plans/.test(e.message) ? 'That email has been added to a lot of plans today. Try again tomorrow.' : /full/.test(e.message) ? 'This plan is full (300 people).' : /closed/.test(e.message) ? 'This plan has closed.' : "Couldn't save that. Try again.");
+    }
+  });
+}
+// The "Stop these emails" link in a plan email: ?p=CODE&stop=TOKEN.
+(async () => {
+  const t = new URLSearchParams(location.search).get('stop') || '';
+  if (!/^[a-f0-9]{32,80}$/.test(t)) return;
+  try { history.replaceState(null, '', `${location.pathname}?p=${code}`); } catch {}
+  try {
+    const r = await fetch('https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/plan-email', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ stop_token: t }) });
+    const j = await r.json().catch(() => ({}));
+    if (j && j.stopped) { if (poll) poll.my_email = null; toast('Done. No more emails about this plan.'); return; }
+  } catch {}
+  alert('Couldn’t stop the emails just now. Try the link again in a minute.');
+})();
 // Texts for new notes: add a US number to get a text when someone else leaves
 // a note (newer database: get_poll has my_text).
 let phoneOpen = false;
