@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PowHour HQ · Deals &amp; businesses</title>
+<meta name="robots" content="noindex, nofollow">
+<!-- Pinned with an integrity hash: this page holds the secret key. To update, change the version and the sha384 of dist/umd/supabase.js. -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #0f0e0c; color: #e8e4dc; min-height: 100vh; }
+  .layout { display: flex; height: 100vh; }
+  .sidebar { width: 220px; background: #1a1714; border-right: 1px solid #2a2520; padding: 20px 0; flex-shrink: 0; }
+  .logo { padding: 0 20px 24px; font-size: 22px; font-weight: 800; color: #f5f8fc; letter-spacing: -0.5px; }
+  .logo span { color: #c93f2a; }
+  .nav-btn { display: block; width: 100%; text-align: left; padding: 10px 20px; background: none; border: none;
+    color: #7f8da0; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+  .nav-btn:hover, .nav-btn.active { background: #2a2520; color: #f5f8fc; }
+  .main { flex: 1; overflow-y: auto; padding: 32px; }
+  h1 { font-size: 22px; font-weight: 800; margin-bottom: 24px; color: #f5f8fc; }
+  h2 { font-size: 15px; font-weight: 700; margin-bottom: 16px; color: #a3b0c0; text-transform: uppercase; letter-spacing: 0.05em; }
+  .card { background: #1a1714; border-radius: 14px; padding: 24px; margin-bottom: 24px; border: 1px solid #2a2520; }
+  label { display: block; font-size: 12px; font-weight: 600; color: #7f8da0; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.04em; }
+  input, select, textarea { width: 100%; background: #0f0e0c; border: 1px solid #2a2520; border-radius: 8px;
+    color: #f5f8fc; padding: 10px 12px; font-size: 14px; margin-bottom: 16px; outline: none; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { border-color: #c93f2a; }
+  textarea { resize: vertical; min-height: 80px; }
+  select option { background: #1a1714; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+  .btn { padding: 11px 20px; border-radius: 9px; font-size: 13px; font-weight: 700; cursor: pointer; border: none; transition: opacity 0.15s; }
+  .btn-primary { background: #c93f2a; color: #fff; }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-secondary { background: #2a2520; color: #e8e4dc; }
+  .btn-secondary:hover { opacity: 0.8; }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .tags-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .tag-chip { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;
+    cursor: pointer; border: 1.5px solid #2a2520; background: none; color: #7f8da0; transition: all 0.15s; }
+  .tag-chip.selected { background: #c93f2a; border-color: #c93f2a; color: #fff; }
+  .days-wrap { display: flex; gap: 8px; margin-bottom: 16px; }
+  .day-btn { width: 42px; height: 42px; border-radius: 50%; border: 1.5px solid #2a2520; background: none;
+    color: #7f8da0; font-size: 11px; font-weight: 700; cursor: pointer; transition: all 0.15s; }
+  .day-btn.selected { background: #c93f2a; border-color: #c93f2a; color: #fff; }
+  .toast { position: fixed; bottom: 24px; right: 24px; background: #1fc25a; color: #fff;
+    padding: 12px 20px; border-radius: 10px; font-weight: 700; font-size: 14px;
+    transform: translateY(80px); transition: transform 0.3s; z-index: 99; }
+  .toast.show { transform: translateY(0); }
+  .toast.error { background: #c93f2a; }
+  .biz-result { padding: 12px; border-radius: 8px; background: #0f0e0c; border: 1px solid #2a2520;
+    margin-bottom: 8px; cursor: pointer; transition: border-color 0.15s; }
+  .biz-result:hover { border-color: #c93f2a; }
+  .biz-result.chosen { border-color: #c93f2a; background: #1f1007; }
+  .biz-name { font-weight: 700; font-size: 14px; color: #f5f8fc; }
+  .biz-meta { font-size: 12px; color: #7f8da0; margin-top: 3px; }
+  .deal-row { display: flex; justify-content: space-between; align-items: center;
+    padding: 12px; border-bottom: 1px solid #2a2520; }
+  .deal-row:last-child { border-bottom: none; }
+  .deal-name { font-weight: 700; font-size: 14px; }
+  .deal-sub { font-size: 12px; color: #7f8da0; margin-top: 2px; }
+  .badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+  .badge-live { background: #0d3320; color: #1fc25a; }
+  .badge-off { background: #2a2520; color: #7f8da0; }
+  .section { display: none; }
+  .section.active { display: block; }
+  .divider { border: none; border-top: 1px solid #2a2520; margin: 20px 0; }
+  #biz-search-results { max-height: 240px; overflow-y: auto; }
+  .ticket { background: #0f0e0c; border: 1px solid #2a2520; border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .ticket-head { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; margin-bottom: 10px; }
+  .ticket-subject { font-weight: 800; font-size: 15px; color: #f5f8fc; }
+  .ticket-msg { white-space: pre-wrap; font-size: 14px; line-height: 1.5; background: #1a1714; border-radius: 8px; padding: 12px; margin: 10px 0 14px; max-height: 320px; overflow-y: auto; }
+  .ticket-note { border-radius: 8px; padding: 10px 12px; font-size: 13px; font-weight: 600; margin-bottom: 10px; }
+  .ticket-note.needs { background: #3a2a07; color: #f2c14e; }
+  .ticket-note.failed { background: #3a1010; color: #ff8a7a; }
+  .ticket-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .ticket-actions a { color: #7f8da0; font-size: 13px; margin-left: auto; }
+  .filter-btn { padding: 7px 14px; border-radius: 20px; border: 1.5px solid #2a2520; background: none; color: #7f8da0; font-size: 12px; font-weight: 700; cursor: pointer; margin-right: 6px; }
+  .filter-btn.active { background: #2a2520; color: #f5f8fc; }
+  .selected-biz-banner { background: #1f1007; border: 1px solid #c93f2a; border-radius: 8px;
+    padding: 10px 14px; margin-bottom: 16px; font-size: 13px; font-weight: 600; color: #c93f2a;
+    display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <div class="sidebar">
+    <div class="logo">Pow<span>Hour</span></div>
+    <button class="nav-btn active" onclick="showSection('add-deal')">➕ Add Deal</button>
+    <button class="nav-btn" onclick="showSection('deals-list')">📋 All Deals</button>
+    <button class="nav-btn" onclick="showSection('verify-deals')">✅ Verify Deals</button>
+    <button class="nav-btn" onclick="showSection('businesses')">🏢 Businesses</button>
+    <button class="nav-btn" onclick="showSection('fix-location')">📍 Fix Location</button>
+    <button class="nav-btn" onclick="showSection('claims')">🔑 Business Claims</button>
+    <button class="nav-btn" onclick="showSection('reps')">💵 Reps &amp; Payouts</button>
+    <a class="nav-btn" href="hq.html" style="text-decoration:none;margin-top:18px">‹ Back to HQ</a>
+    <div id="who" style="padding:8px 20px;font-size:11px;color:#7f8da0"></div>
+  </div>
+
+  <div class="main">
+
+    <!-- ADD DEAL -->
+    <div id="add-deal" class="section active">
+      <h1>Add Deal</h1>
+
+      <div class="card">
+        <h2>1. Find Business</h2>
+        <label>Search by name</label>
+        <input type="text" id="biz-search" placeholder="e.g. Wasatch Brew Pub" oninput="searchBiz(this.value)">
+        <div id="biz-search-results"></div>
+        <div id="selected-biz-banner" style="display:none" class="selected-biz-banner">
+          <span id="selected-biz-label"></span>
+          <button class="btn btn-secondary" onclick="clearBiz()" style="padding:4px 10px;font-size:12px;">Change</button>
+        </div>
+      </div>
+
+      <div class="card" id="deal-form-card" style="display:none">
+        <h2>2. Deal Details</h2>
+
+        <label>Title *</label>
+        <input type="text" id="d-title" placeholder="e.g. Half-Price Apps 3–6pm">
+
+        <label>Description</label>
+        <textarea id="d-desc" placeholder="More detail about the deal..."></textarea>
+
+        <div class="row">
+          <div>
+            <label>Deal Type *</label>
+            <select id="d-type" onchange="onTypeChange()">
+              <option value="always_on">Always On</option>
+              <option value="recurring" selected>Recurring</option>
+              <option value="limited_run">Limited Run</option>
+              <option value="flash">Flash</option>
+            </select>
+          </div>
+          <div>
+            <label>Source</label>
+            <select id="d-source">
+              <option value="admin_entered">Admin Entered</option>
+              <option value="scraped_google">Scraped – Google</option>
+              <option value="scraped_facebook">Scraped – Facebook</option>
+              <option value="scraped_yelp">Scraped – Yelp</option>
+              <option value="business_posted">Business Posted</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Category Tags</label>
+        <div class="tags-wrap" id="tags-wrap"></div>
+
+        <div id="recurring-days-wrap">
+          <label>Recurring Days</label>
+          <div class="days-wrap" id="days-wrap"></div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Start Time (HH:MM)</label>
+            <input type="text" id="d-start" placeholder="16:00">
+          </div>
+          <div>
+            <label>End Time (HH:MM)</label>
+            <input type="text" id="d-end" placeholder="18:00">
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Valid From (YYYY-MM-DD, optional)</label>
+            <input type="text" id="d-from" placeholder="leave blank = always">
+          </div>
+          <div>
+            <label>Valid Until (YYYY-MM-DD, optional)</label>
+            <input type="text" id="d-until" placeholder="leave blank = ongoing">
+          </div>
+        </div>
+
+        <label>Source URL (optional)</label>
+        <input type="text" id="d-url" placeholder="https://...">
+
+        <hr class="divider">
+        <button class="btn btn-primary" onclick="submitDeal()" id="submit-btn">Publish Deal</button>
+      </div>
+    </div>
+
+    <!-- ALL DEALS -->
+    <div id="deals-list" class="section">
+      <h1>All Deals</h1>
+      <div class="card">
+        <div id="deals-table">Loading…</div>
+      </div>
+    </div>
+
+    <!-- FIX LOCATION -->
+    <div id="fix-location" class="section">
+      <h1>Fix Business Location</h1>
+      <p style="color:#7f8da0;font-size:13px;margin-bottom:20px;">
+        For businesses with wrong pins on the map (e.g. pulling far from their real location),
+        look up the correct coordinates on <a href="https://www.google.com/maps" target="_blank" style="color:#c93f2a">Google Maps</a>
+        (right-click a spot → copy coordinates), then paste them here.
+      </p>
+      <div class="card">
+        <label>Search business by name</label>
+        <input type="text" id="loc-search" placeholder="e.g. Maxwell's East Coast Eatery" oninput="searchLocBiz(this.value)">
+        <div id="loc-results" style="margin-bottom:16px"></div>
+        <div id="loc-form" style="display:none">
+          <div id="loc-selected-banner" class="selected-biz-banner" style="margin-bottom:16px">
+            <span id="loc-selected-label"></span>
+            <button class="btn btn-secondary" onclick="clearLocBiz()" style="padding:4px 10px;font-size:12px">Change</button>
+          </div>
+          <div id="loc-current" style="color:#7f8da0;font-size:12px;margin-bottom:12px"></div>
+          <div class="row">
+            <div>
+              <label>Latitude (e.g. 40.7608)</label>
+              <input type="text" id="loc-lat" placeholder="40.7608">
+            </div>
+            <div>
+              <label>Longitude (e.g. -111.8910)</label>
+              <input type="text" id="loc-lng" placeholder="-111.8910">
+            </div>
+          </div>
+          <p style="color:#7f8da0;font-size:12px;margin-bottom:16px">
+            Tip: On Google Maps, right-click the exact business entrance → the coordinates appear at the top of the menu. Click them to copy.
+          </p>
+          <button class="btn btn-primary" onclick="saveLocation()">Save Location</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VERIFY DEALS -->
+    <div id="verify-deals" class="section">
+      <h1>Verify Deals</h1>
+      <p style="color:#7f8da0;font-size:13px;margin-bottom:20px;">
+        Deals flagged because they were reported by users, never verified, or haven't been checked in 30+ days.
+        Call the business, confirm the deal is still running, then hit Verify. Deactivate anything that's gone.
+      </p>
+      <div class="card">
+        <div id="verify-table">Loading…</div>
+      </div>
+    </div>
+
+    <!-- BUSINESSES -->
+    <div id="businesses" class="section">
+      <h1>Businesses</h1>
+      <div class="card">
+        <div class="row">
+          <div>
+            <label>Filter by city</label>
+            <select id="biz-city-filter" onchange="loadBusinesses()">
+              <option value="">All cities</option>
+              <option value="Park City">Park City</option>
+              <option value="Salt Lake City">Salt Lake City</option>
+              <option value="Kimball Junction">Kimball Junction</option>
+            </select>
+          </div>
+          <div>
+            <label>Filter by claimed</label>
+            <select id="biz-claimed-filter" onchange="loadBusinesses()">
+              <option value="">All</option>
+              <option value="false">Unclaimed (prospects)</option>
+              <option value="true">Claimed</option>
+            </select>
+          </div>
+        </div>
+        <div id="biz-table">Loading…</div>
+      </div>
+    </div>
+
+    <!-- BUSINESS CLAIMS -->
+    <div id="claims" class="section">
+      <h1>Business claims</h1>
+      <div class="card">
+        <p class="deal-sub" style="margin-bottom:12px">
+          Owners who signed in with an email that doesn't match their website (Gmail, etc.) wait here.
+          Verify before approving: call the business's <strong>listed</strong> phone number and ask for the person named,
+          or check the claimant's email against the business's website or social pages.
+          After approving, send the approval email (opens your mail app, pre-filled).
+        </p>
+        <div id="biz-claims-table">Loading…</div>
+      </div>
+    </div>
+
+    <!-- REPS & PAYOUTS -->
+    <div id="reps" class="section">
+      <h1>Reps &amp; payouts</h1>
+      <div class="card">
+        <h2>Balances</h2>
+        <p class="deal-sub" style="margin-bottom:12px">"Owed" counts earnings past the refund hold, minus payouts already recorded. Pay reps outside the app (Venmo, Zelle, bank transfer), then record the payout here.</p>
+        <div id="reps-table">Loading…</div>
+      </div>
+      <div class="card">
+        <h2>Pending rep claims</h2>
+        <p class="deal-sub" style="margin-bottom:12px">A rep says they signed up this business, but the owner hasn't entered the rep's code. Confirm only after checking with the owner.</p>
+        <div id="claims-table">Loading…</div>
+      </div>
+      <div class="card">
+        <h2>Pinned deals</h2>
+        <div id="pins-table">Loading…</div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_URL = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
+// The deal and business tools from the old admin.html, on the HQ sign-in
+// (hq.html): the same session, so nothing secret is ever pasted here. What an
+// admin may change is decided by the database (is_admin() policies and the
+// hq_* functions in scripts/add_hq_tools.sql in the app repo).
+const SB_KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+const { createClient } = supabase;
+const db = createClient(SUPABASE_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: 'powhour.hq.auth' } });
+
+const ALL_TAGS = [
+  // Going out
+  'happy hour','drinks','live music','trivia','comedy','brunch','karaoke','late night','sports','movies','cultural',
+  // Food
+  'food','burgers','pizza','tacos','steak','sushi','wings','coffee','wine','cider',
+  // Experiences & stays
+  'experiences','date night','outdoor','hotels',
+  // Services
+  'haircut','cleaning','lawn care','handyman','pest control','pet','auto detail','dry cleaning','training','photography','tutoring',
+  // Wellness & misc
+  'massage','wellness','arts','shopping','dispensary','coupon','free','loyalty',
+];
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+
+let selectedBizId = null;
+let selectedTags = [];
+let selectedDays = [];
+let bizSearchTimer = null;
+
+// Init tag chips
+const tagsWrap = document.getElementById('tags-wrap');
+ALL_TAGS.forEach(tag => {
+  const btn = document.createElement('button');
+  btn.className = 'tag-chip';
+  btn.textContent = tag;
+  btn.onclick = () => toggleTag(tag, btn);
+  tagsWrap.appendChild(btn);
+});
+
+// Init day buttons
+const daysWrap = document.getElementById('days-wrap');
+DAYS.forEach((d, i) => {
+  const btn = document.createElement('button');
+  btn.className = 'day-btn';
+  btn.textContent = d;
+  btn.onclick = () => toggleDay(i, btn);
+  daysWrap.appendChild(btn);
+});
+
+function toggleTag(tag, btn) {
+  if (selectedTags.includes(tag)) {
+    selectedTags = selectedTags.filter(t => t !== tag);
+    btn.classList.remove('selected');
+  } else {
+    selectedTags.push(tag);
+    btn.classList.add('selected');
+  }
+}
+
+function toggleDay(idx, btn) {
+  if (selectedDays.includes(idx)) {
+    selectedDays = selectedDays.filter(d => d !== idx);
+    btn.classList.remove('selected');
+  } else {
+    selectedDays.push(idx);
+    btn.classList.add('selected');
+  }
+}
+
+function onTypeChange() {
+  const t = document.getElementById('d-type').value;
+  document.getElementById('recurring-days-wrap').style.display =
+    t === 'recurring' ? 'block' : 'none';
+}
+onTypeChange();
+
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.closest('.nav-btn').classList.add('active');
+  if (id === 'deals-list') loadDeals();
+  if (id === 'verify-deals') loadVerifyDeals();
+  if (id === 'businesses') loadBusinesses();
+  if (id === 'reps') loadReps();
+  if (id === 'claims') loadBizClaims();
+}
+
+function toast(msg, isError = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (isError ? ' error' : '');
+  setTimeout(() => el.classList.remove('show'), 3000);
+}
+
+async function searchBiz(q) {
+  clearTimeout(bizSearchTimer);
+  if (q.length < 2) { document.getElementById('biz-search-results').innerHTML = ''; return; }
+  bizSearchTimer = setTimeout(async () => {
+    const { data } = await db.from('businesses').select('id,name,city,address').ilike('name', `%${q}%`).limit(8);
+    const wrap = document.getElementById('biz-search-results');
+    if (!data || data.length === 0) { wrap.innerHTML = '<p style="color:#7f8da0;font-size:13px;padding:8px 0">No businesses found</p>'; return; }
+    wrap.innerHTML = data.map(b => `
+      <div class="biz-result" data-id="${esc(b.id)}" data-name="${esc(b.name)}" data-city="${esc(b.city || '')}" onclick="selectBiz(this.dataset.id, this.dataset.name, this.dataset.city)">
+        <div class="biz-name">${esc(b.name)}</div>
+        <div class="biz-meta">${esc(b.city || '')} ${b.address ? '· ' + esc(b.address) : ''}</div>
+      </div>
+    `).join('');
+  }, 300);
+}
+
+function selectBiz(id, name, city) {
+  selectedBizId = id;
+  document.getElementById('biz-search').value = '';
+  document.getElementById('biz-search-results').innerHTML = '';
+  document.getElementById('selected-biz-label').textContent = `✓ ${name}${city ? ' — ' + city : ''}`;
+  document.getElementById('selected-biz-banner').style.display = 'flex';
+  document.getElementById('deal-form-card').style.display = 'block';
+}
+
+function clearBiz() {
+  selectedBizId = null;
+  document.getElementById('selected-biz-banner').style.display = 'none';
+  document.getElementById('deal-form-card').style.display = 'none';
+}
+
+async function submitDeal() {
+  const title = document.getElementById('d-title').value.trim();
+  if (!selectedBizId) { toast('Select a business first', true); return; }
+  if (!title) { toast('Title is required', true); return; }
+
+  const btn = document.getElementById('submit-btn');
+  btn.disabled = true; btn.textContent = 'Publishing…';
+
+  const payload = {
+    business_id: selectedBizId,
+    title,
+    description: document.getElementById('d-desc').value.trim() || null,
+    deal_type: document.getElementById('d-type').value,
+    category_tags: selectedTags,
+    recurring_days: selectedDays.sort(),
+    start_time: document.getElementById('d-start').value || null,
+    end_time: document.getElementById('d-end').value || null,
+    valid_from: document.getElementById('d-from').value || null,
+    valid_until: document.getElementById('d-until').value || null,
+    source_url: document.getElementById('d-url').value || null,
+    source: document.getElementById('d-source').value,
+    is_active: true,
+  };
+
+  const { error } = await db.from('deals').insert(payload);
+  btn.disabled = false; btn.textContent = 'Publish Deal';
+
+  if (error) { toast('Error: ' + error.message, true); return; }
+  toast('Deal published!');
+
+  // Reset form
+  ['d-title','d-desc','d-start','d-end','d-from','d-until','d-url'].forEach(id => document.getElementById(id).value = '');
+  selectedTags = []; selectedDays = [];
+  document.querySelectorAll('.tag-chip').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.day-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('d-type').value = 'recurring';
+  onTypeChange();
+}
+
+async function loadDeals() {
+  document.getElementById('deals-table').innerHTML = 'Loading…';
+  const { data, error } = await db.from('deals')
+    .select('id, title, is_active, deal_type, start_time, end_time, businesses(name, city)')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error || !data) { document.getElementById('deals-table').innerHTML = 'Error loading deals'; return; }
+
+  document.getElementById('deals-table').innerHTML = data.map(d => `
+    <div class="deal-row">
+      <div>
+        <div class="deal-name">${esc(d.title)}</div>
+        <div class="deal-sub">${esc(d.businesses?.name || '?')} · ${esc(d.businesses?.city || '')} · ${esc(d.deal_type)}
+          ${d.start_time ? '· ' + d.start_time.slice(0,5) + '–' + (d.end_time||'').slice(0,5) : ''}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="badge ${d.is_active ? 'badge-live' : 'badge-off'}">${d.is_active ? 'Active' : 'Off'}</span>
+        <button class="btn btn-secondary" style="padding:5px 10px;font-size:12px"
+          onclick="toggleDeal('${d.id}',${d.is_active})">${d.is_active ? 'Deactivate' : 'Activate'}</button>
+      </div>
+    </div>
+  `).join('') || '<p style="color:#7f8da0;padding:12px">No deals yet</p>';
+}
+
+async function toggleDeal(id, current) {
+  await db.from('deals').update({ is_active: !current }).eq('id', id);
+  loadDeals();
+}
+
+// ── Fix Location ─────────────────────────────────────────────────────────────
+let locBizId = null;
+
+async function searchLocBiz(q) {
+  if (q.length < 2) { document.getElementById('loc-results').innerHTML = ''; return; }
+  const { data } = await db.from('businesses').select('id,name,city,address')
+    .ilike('name', `%${q}%`).limit(8);
+  document.getElementById('loc-results').innerHTML = (data || []).map(b => `
+    <div class="biz-result" data-id="${esc(b.id)}" data-name="${esc(b.name)}" data-city="${esc(b.city || '')}" data-address="${esc(b.address || '')}"
+      onclick="selectLocBiz(this.dataset.id, this.dataset.name, this.dataset.city, this.dataset.address)">
+      <div class="biz-name">${esc(b.name)}</div>
+      <div class="biz-meta">${esc(b.city || '')} · ${esc(b.address || '')}</div>
+    </div>
+  `).join('') || '<div style="color:#7f8da0;padding:8px;font-size:13px">No results</div>';
+}
+
+async function selectLocBiz(id, name, city, address) {
+  locBizId = id;
+  document.getElementById('loc-results').innerHTML = '';
+  document.getElementById('loc-search').value = '';
+  document.getElementById('loc-selected-label').textContent = `${name} · ${city}`;
+  document.getElementById('loc-form').style.display = 'block';
+
+  // Show current coordinates
+  // The query builder has no .catch(): a failed lookup just shows no coordinates.
+  const { data } = await db.rpc('get_business_coords', { business_id: id }).maybeSingle().then(r => r, () => ({ data: null }));
+  const coordEl = document.getElementById('loc-current');
+  if (data?.lat && data?.lng) {
+    coordEl.textContent = `Current coords: ${data.lat.toFixed(6)}, ${data.lng.toFixed(6)}`;
+  } else {
+    coordEl.textContent = 'Current coords: not set';
+  }
+}
+
+function clearLocBiz() {
+  locBizId = null;
+  document.getElementById('loc-form').style.display = 'none';
+  document.getElementById('loc-lat').value = '';
+  document.getElementById('loc-lng').value = '';
+}
+
+async function saveLocation() {
+  if (!locBizId) return;
+  const lat = parseFloat(document.getElementById('loc-lat').value);
+  const lng = parseFloat(document.getElementById('loc-lng').value);
+  if (isNaN(lat) || isNaN(lng) || lat < 36 || lat > 43 || lng < -115 || lng > -108) {
+    toast('Invalid coordinates — must be a Utah lat/lng (lat ~40, lng ~-111)', true); return;
+  }
+  const { error } = await db.rpc('set_business_location', { business_id: locBizId, lat, lng });
+  if (error) { toast('Error: ' + error.message, true); return; }
+  document.getElementById('loc-current').textContent = `Current coords: ${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  document.getElementById('loc-lat').value = '';
+  document.getElementById('loc-lng').value = '';
+  toast('Location saved ✓');
+}
+
+async function loadVerifyDeals() {
+  document.getElementById('verify-table').innerHTML = 'Loading…';
+  // Load deals that need attention: reported, never verified, or stale (>30 days)
+  const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await db.from('deals')
+    .select('id, title, is_active, needs_review, verified_at, source, created_at, deal_type, start_time, end_time, check_result, check_note, check_evidence_url, check_suggestion, last_checked_at, businesses(name, city, phone)')
+    .eq('is_active', true)
+    .is('held_for_region', null) // deals held for an unlaunched region stay out of this queue
+    .or(`needs_review.eq.true,verified_at.is.null,verified_at.lt.${thirtyDaysAgo}`)
+    .order('needs_review', { ascending: false })
+    .order('verified_at', { ascending: true, nullsFirst: true })
+    .limit(200);
+
+  if (error || !data) { document.getElementById('verify-table').innerHTML = 'Error loading'; return; }
+
+  if (!data.length) {
+    document.getElementById('verify-table').innerHTML = '<p style="color:#1fc25a;padding:12px;font-weight:700">✓ All caught up — no deals need verification right now.</p>';
+    return;
+  }
+
+  function statusLabel(d) {
+    // Held by the scrapers' quality gate (scripts/scrape/quality.js), not reported by anyone.
+    if (d.needs_review && /^Quality check/.test(d.check_note || '')) return '<span class="badge" style="background:#1a1200;color:#fbbf24">⏸ Held: quality check</span>';
+    if (d.needs_review) return '<span class="badge" style="background:#3b0000;color:#f87171">⚑ Reported</span>';
+    if (!d.verified_at) return '<span class="badge" style="background:#1a1200;color:#fbbf24">Never verified</span>';
+    return '<span class="badge" style="background:#1a1400;color:#d97706">Stale 30d+</span>';
+  }
+
+  // What the AI deal checker found (scripts/ops/check_deals.js).
+  const AI_BADGE = {
+    confirmed: ['#062b14', '#4ade80', '🤖 Still offered'],
+    changed: ['#1a1200', '#fbbf24', '🤖 Details changed'],
+    ended: ['#3b0000', '#f87171', '🤖 Says it ended'],
+    not_found: ['#2a1500', '#fb923c', '🤖 Not on their site'],
+    unclear: ['#1f1f1f', '#a3a3a3', '🤖 Unclear'],
+  };
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  function aiInfo(d) {
+    if (!d.check_result) return '';
+    const [bg, fg, label] = AI_BADGE[d.check_result] || AI_BADGE.unclear;
+    const s = d.check_suggestion || {};
+    const fix = d.check_result === 'changed' ? [s.title && `title "${esc(s.title)}"`, s.price_info && `price "${esc(s.price_info)}"`,
+      s.recurring_days && `days ${s.recurring_days.map(i => ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][i]).join(', ')}`,
+      s.start_time && `from ${s.start_time.slice(0,5)}`, s.end_time && `to ${s.end_time.slice(0,5)}`].filter(Boolean).join(', ') : '';
+    return `<div style="margin-top:6px;font-size:12px;line-height:1.5">
+      <span class="badge" style="background:${bg};color:${fg}">${label}</span>
+      <span style="color:#a3a3a3">${esc(d.check_note || '')}</span>
+      ${/^https?:\/\//.test(d.check_evidence_url || '') ? ` <a href="${esc(d.check_evidence_url)}" target="_blank" rel="noopener" style="color:#c93f2a">source ↗</a>` : ''}
+      ${fix ? `<div style="color:#fbbf24">Suggested fix: ${fix}</div>` : ''}
+    </div>`;
+  }
+
+  function verifiedAge(d) {
+    if (!d.verified_at) return 'Never';
+    const days = Math.floor((Date.now() - new Date(d.verified_at)) / 86400000);
+    return days === 0 ? 'Today' : `${days}d ago`;
+  }
+
+  document.getElementById('verify-table').innerHTML = data.map(d => `
+    <div class="deal-row" id="vrow-${d.id}">
+      <div style="flex:1">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:4px">
+          ${statusLabel(d)}
+          <div class="deal-name">${esc(d.title)}</div>
+        </div>
+        <div class="deal-sub">
+          ${esc(d.businesses?.name || '?')} · ${esc(d.businesses?.city || '')}
+          ${d.businesses?.phone ? ' · <a href="tel:' + d.businesses.phone.replace(/\D/g,'') + '" style="color:#c93f2a">' + esc(d.businesses.phone) + '</a>' : ''}
+          · ${d.deal_type}${d.start_time ? ' · ' + d.start_time.slice(0,5) + '–' + (d.end_time||'').slice(0,5) : ''}
+          · Last verified: ${verifiedAge(d)}
+        </div>
+        ${aiInfo(d)}
+      </div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        ${d.check_result === 'changed' && d.check_suggestion ? `<button class="btn btn-secondary" style="padding:6px 12px;font-size:12px;color:#fbbf24"
+          onclick="applySuggestion('${d.id}')">✎ Apply fix</button>` : ''}
+        <button class="btn btn-primary" style="padding:6px 12px;font-size:12px;background:#1fc25a"
+          onclick="verifyDeal('${d.id}')">✓ Verified</button>
+        <button class="btn btn-secondary" style="padding:6px 12px;font-size:12px"
+          onclick="deactivateDeal('${d.id}')">✕ Deactivate</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// Apply the AI checker's corrected details, then mark the deal verified.
+async function applySuggestion(id) {
+  const { data: d, error: e1 } = await db.from('deals').select('check_suggestion').eq('id', id).single();
+  if (e1 || !d?.check_suggestion) { toast('No suggestion found', true); return; }
+  const s = d.check_suggestion, patch = { verified_at: new Date().toISOString(), needs_review: false, check_result: 'confirmed' };
+  if (s.title) patch.title = s.title;
+  if (s.price_info) patch.price_info = s.price_info;
+  if (s.recurring_days?.length) patch.recurring_days = s.recurring_days;
+  if (s.start_time) patch.start_time = s.start_time;
+  if (s.end_time) patch.end_time = s.end_time;
+  const { error } = await db.from('deals').update(patch).eq('id', id);
+  if (error) { toast('Error: ' + error.message, true); return; }
+  document.getElementById('vrow-' + id)?.remove();
+  toast('Fix applied and verified ✓');
+}
+
+async function verifyDeal(id) {
+  const { error } = await db.from('deals').update({
+    verified_at: new Date().toISOString(),
+    needs_review: false,
+    check_result: 'confirmed', // clears any AI flag so the digest stops listing it
+  }).eq('id', id);
+  if (error) { toast('Error: ' + error.message, true); return; }
+  document.getElementById('vrow-' + id)?.remove();
+  toast('Deal verified ✓');
+}
+
+async function deactivateDeal(id) {
+  const { error } = await db.from('deals').update({
+    is_active: false,
+    needs_review: false,
+    check_result: 'ended', // so a later scrape that sees it again doesn't switch it back on
+  }).eq('id', id);
+  if (error) { toast('Error: ' + error.message, true); return; }
+  document.getElementById('vrow-' + id)?.remove();
+  toast('Deal deactivated');
+}
+
+async function loadBusinesses() {
+  document.getElementById('biz-table').innerHTML = 'Loading…';
+  let q = db.from('businesses').select('id,name,city,category,claimed,claimed_by,claimed_at,phone').order('name').limit(200);
+  const city = document.getElementById('biz-city-filter').value;
+  const claimed = document.getElementById('biz-claimed-filter').value;
+  if (city) q = q.eq('city', city);
+  if (claimed !== '') q = q.eq('claimed', claimed === 'true');
+
+  const { data, error } = await q;
+  if (error || !data) { document.getElementById('biz-table').innerHTML = 'Error'; return; }
+
+  document.getElementById('biz-table').innerHTML = data.map(b => `
+    <div class="deal-row">
+      <div>
+        <div class="deal-name">${esc(b.name)}</div>
+        <div class="deal-sub">${esc(b.city || '')} · ${esc(b.category || '')} ${b.phone ? '· ' + esc(b.phone) : ''}${b.claimed && b.claimed_at ? ' · claimed ' + new Date(b.claimed_at).toLocaleDateString() : ''}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${b.claimed ? `<button class="btn btn-secondary" style="padding:6px 12px;font-size:12px" onclick="releaseBusiness('${b.id}', '${b.claimed_by || ''}')">Release owner</button>` : ''}
+        <span class="badge ${b.claimed ? 'badge-live' : 'badge-off'}">${b.claimed ? 'Claimed' : 'Prospect'}</span>
+      </div>
+    </div>
+  `).join('') || '<p style="color:#7f8da0;padding:12px">No results</p>';
+}
+
+// Undo a claim (wrong person, or the owner asked). The listing goes back to
+// unclaimed and every deal that person posted is switched off.
+async function releaseBusiness(id, ownerId) {
+  if (!confirm('Remove the current owner from this listing and switch off the deals they posted?')) return;
+  const { error } = await db.rpc('release_business', { target: id });
+  if (error) { toast('Error: ' + error.message, true); return; }
+  if (ownerId) {
+    const { error: e2 } = await db.from('deals').update({ is_active: false })
+      .eq('business_id', id).eq('created_by', ownerId).eq('source', 'business_posted');
+    if (e2) toast('Owner removed, but their deals could not be switched off: ' + e2.message, true);
+  }
+  toast('Owner removed');
+  loadBusinesses();
+}
+
+// ── Reps & payouts ──────────────────────────────────────────────────────────
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const usd = c => '$' + (Number(c || 0) / 100).toFixed(2);
+
+// ── Business claims ─────────────────────────────────────────────────────────
+let bizClaims = [];
+const CLAIM_FLAGS = {
+  rep_for_this_business: 'Claimant is the rep credited for this business (possible self-dealing)',
+  previously_rejected: 'Claimant had a claim rejected before',
+  many_claims_5plus: 'Claimed 5+ businesses in 30 days',
+  many_claims: 'Claimed 3+ businesses in 30 days',
+  competing_claim: 'Someone else also claimed this business',
+  new_account: 'Account created the same day',
+  email_other_company: "Email is at a different company's domain",
+  email_matches_name: '✓ Email mentions the business name',
+  no_listed_phone: 'No listed phone to call',
+};
+const RISK_BADGE = { high: '🔴 High risk', medium: '🟡 Check carefully', low: '🟢 Looks normal' };
+async function loadBizClaims() {
+  await db.rpc('hq_score_pending_claims'); // refresh the rule-based flags
+  const { data, error } = await db.from('pending_business_claims').select('*').order('created_at');
+  const rank = { high: 0, medium: 1, low: 2 };
+  bizClaims = (data || []).sort((a, b) => (rank[a.ai_risk || a.risk_level] ?? 3) - (rank[b.ai_risk || b.risk_level] ?? 3));
+  document.getElementById('biz-claims-table').innerHTML = error ? 'Error: ' + esc(error.message) : bizClaims.map((c, i) => `
+    <div class="deal-row" style="align-items:flex-start">
+      <div>
+        <div class="deal-name">${esc(c.business_name)}${c.already_claimed ? ' <span class="badge badge-off">already claimed</span>' : ''}</div>
+        <div class="deal-sub">${esc(c.address)}</div>
+        <div class="deal-sub">Listed phone: <strong>${esc(c.listed_phone || '—')}</strong> · Website: ${/^https?:\/\//i.test(c.website || '') ? `<a href="${esc(c.website)}" rel="noopener noreferrer" target="_blank" style="color:#c93f2a">${esc(c.website)}</a>` : esc(c.website || '—')}</div>
+        <div class="deal-sub" style="margin-top:6px">Claimant: <strong>${esc(c.contact_name)}</strong>${c.contact_role ? ' (' + esc(c.contact_role) + ')' : ''} · ${esc(c.claimant_email)}${c.contact_phone ? ' · ' + esc(c.contact_phone) : ''}</div>
+        ${c.message ? `<div class="deal-sub">"${esc(c.message)}"</div>` : ''}
+        <div class="deal-sub">Submitted ${new Date(c.created_at).toLocaleString()}</div>
+        <div class="deal-sub" style="margin-top:8px"><strong>${RISK_BADGE[c.ai_risk || c.risk_level] || 'Not scored yet'}</strong>${c.ai_risk && c.risk_level && c.ai_risk !== c.risk_level ? ` <span style="color:#7f8da0">(rules: ${esc(c.risk_level)})</span>` : ''}</div>
+        ${(c.risk_flags || []).length ? `<div class="deal-sub">${c.risk_flags.map(f => esc(CLAIM_FLAGS[f] || f)).join(' · ')}</div>` : ''}
+        ${c.ai_summary ? `<div class="deal-sub" style="white-space:pre-wrap;background:#f2f6fa;border-radius:8px;padding:8px;margin-top:6px">🤖 ${esc(c.ai_summary)}</div>` : ''}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;min-width:150px">
+        <button class="btn btn-primary" onclick="approveBizClaim(${i})">Approve</button>
+        <button class="btn btn-secondary" onclick="rejectBizClaim(${i})">Reject</button>
+      </div>
+    </div>`).join('') || '<p style="color:#7f8da0;padding:12px">No claims waiting 🎉</p>';
+}
+
+function claimEmail(c, approved, reason) {
+  const subject = approved ? `Your PowHour listing for ${c.business_name} is approved` : `About your PowHour claim for ${c.business_name}`;
+  const body = approved
+    ? `Hi ${c.contact_name || 'there'},\n\nGood news: your claim for ${c.business_name} on PowHour is approved.\n\nOpen PowHour, go to the You tab and sign in with ${c.claimant_email} to post deals, see views and calls, and try a free pinned week.\n\nThanks,\nPowHour\nsupport@powhour.com`
+    : `Hi ${c.contact_name || 'there'},\n\nWe couldn't verify your claim for ${c.business_name} on PowHour${reason ? ': ' + reason : ''}.\n\nThe fastest way to get approved: open the claim in the app and use "Verify instantly with your website", sign in with an email at your business's website domain, or reply to this email from the business's official email or with a good time to call the listed phone number.\n\nThanks,\nPowHour`;
+  window.open(`mailto:${encodeURIComponent(c.claimant_email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
+}
+
+async function approveBizClaim(i) {
+  const c = bizClaims[i];
+  const how = prompt(`Approve ${c.contact_name} for ${c.business_name}?\nHow did you verify it? (e.g. "called listed phone, spoke to owner")`, 'called listed phone');
+  if (how == null) return;
+  const { error } = await db.rpc('hq_approve_claim', { p_claim_id: c.claim_id, p_notes: how });
+  if (error) { toast(error.message, true); return; }
+  toast('Approved');
+  claimEmail(c, true);
+  loadBizClaims();
+}
+
+async function rejectBizClaim(i) {
+  const c = bizClaims[i];
+  const reason = prompt(`Reject the claim for ${c.business_name}? Reason (sent to the claimant):`, "the listed phone number couldn't confirm it");
+  if (reason == null) return;
+  const { error } = await db.from('business_claims')
+    .update({ status: 'rejected', admin_notes: reason, reviewed_at: new Date().toISOString() })
+    .eq('id', c.claim_id).eq('status', 'pending');
+  if (error) { toast(error.message, true); return; }
+  toast('Rejected');
+  claimEmail(c, false, reason);
+  loadBizClaims();
+}
+
+async function loadReps() {
+  const { data: reps, error } = await db.rpc('hq_rep_balances');
+  repRows = reps || [];
+  document.getElementById('reps-table').innerHTML = error ? 'Error: ' + esc(error.message) : repRows.map((r, i) => `
+    <div class="deal-row">
+      <div>
+        <div class="deal-name">${esc(r.display_name)} <span class="deal-sub">· ${esc(r.code)} · ${esc(r.email)}${r.status !== 'active' ? ' · ' + esc(r.status) : ''}</span></div>
+        <div class="deal-sub">Earned ${usd(r.earned_cents)} · on hold ${usd(r.held_cents)} · paid ${usd(r.paid_out_cents)}</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <strong style="color:${r.owed_cents > 0 ? '#1fc25a' : '#7f8da0'}">Owed ${usd(r.owed_cents)}</strong>
+        ${r.owed_cents > 0 ? `<button class="btn btn-primary" onclick="recordPayout(${i})">Record payout</button>` : ''}
+      </div>
+    </div>`).join('') || '<p style="color:#7f8da0;padding:12px">No reps yet</p>';
+
+  const { data: claims } = await db.from('rep_referrals')
+    .select('business_id, claimed_at, method, businesses(name, city, phone), reps(display_name, code)')
+    .eq('status', 'pending').order('claimed_at');
+  document.getElementById('claims-table').innerHTML = (claims || []).map(c => `
+    <div class="deal-row">
+      <div>
+        <div class="deal-name">${esc(c.businesses?.name)} <span class="deal-sub">· ${esc(c.businesses?.city)} ${c.businesses?.phone ? '· ' + esc(c.businesses.phone) : ''}</span></div>
+        <div class="deal-sub">${c.method === 'code' ? 'The business entered the code of' : 'Claimed by'} ${esc(c.reps?.display_name)} (${esc(c.reps?.code)}) on ${new Date(c.claimed_at).toLocaleDateString()}${c.method === 'code' ? ' · check the owner isn\'t the rep or someone they know before confirming' : ''}</div>
+      </div>
+      <button class="btn btn-secondary" onclick="confirmClaim('${c.business_id}')">Confirm</button>
+    </div>`).join('') || '<p style="color:#7f8da0;padding:12px">No pending claims</p>';
+
+  const { data: pins } = await db.from('pin_campaigns')
+    .select('id, status, starts_on, ends_on, diameter_miles, price_cents, is_trial, paid_at, refunded_at, businesses(name), deals(title)')
+    .order('created_at', { ascending: false }).limit(100);
+  document.getElementById('pins-table').innerHTML = (pins || []).map(p => `
+    <div class="deal-row">
+      <div>
+        <div class="deal-name">${esc(p.businesses?.name)} — ${esc(p.deals?.title)}</div>
+        <div class="deal-sub">${p.starts_on} → ${p.ends_on} · ${p.diameter_miles} mi · ${p.is_trial ? 'trial' : usd(p.price_cents)}${p.paid_at ? ' · paid ' + new Date(p.paid_at).toLocaleDateString() : ''}${p.refunded_at ? ' · refunded' : ''}</div>
+      </div>
+      <span class="badge ${p.status === 'active' ? 'badge-live' : 'badge-off'}">${esc(p.status)}</span>
+    </div>`).join('') || '<p style="color:#7f8da0;padding:12px">No pins yet</p>';
+}
+
+// By row index, so a rep's name never ends up inside an onclick string.
+let repRows = [];
+async function recordPayout(i) {
+  const { rep_id: repId, owed_cents: owedCents, display_name: name } = repRows[i] || {};
+  if (!repId) return;
+  const input = prompt(`Amount paid to ${name} (USD). Owed: ${usd(owedCents)}`, (owedCents / 100).toFixed(2));
+  if (input == null) return;
+  const cents = Math.round(parseFloat(input) * 100);
+  if (!(cents > 0)) { toast('Enter an amount', true); return; }
+  const note = prompt('Note (how you paid, reference #)', '') || null;
+  const { error } = await db.from('rep_payouts').insert({ rep_id: repId, amount_cents: cents, note });
+  if (error) toast(error.message, true); else { toast('Payout recorded'); loadReps(); }
+}
+
+async function confirmClaim(businessId) {
+  const { error } = await db.rpc('hq_confirm_rep_referral', { p_business_id: businessId });
+  if (error) toast(error.message, true); else { toast('Claim confirmed'); loadReps(); }
+}
+
+// ── Sign-in check ─────────────────────────────────────────────────────────
+// Only HQ admins get in. Sign in on hq.html (email code); this page reads the
+// same session. The database refuses anyone else whatever this page shows.
+(async () => {
+  const layout = document.querySelector('.layout');
+  layout.style.display = 'none';
+  const gate = document.createElement('div');
+  gate.style.cssText = 'max-width:420px;margin:80px auto;padding:24px;text-align:center;font-size:15px;line-height:1.5';
+  gate.textContent = 'Checking you’re signed in…';
+  document.body.prepend(gate);
+  const stop = html => { gate.innerHTML = html; };
+  try {
+    const { data } = await db.auth.getSession();
+    if (!data?.session) return stop('Sign in on HQ first, then come back.<br><br><a href="hq.html" style="color:#c93f2a;font-weight:700">Open HQ ›</a>');
+    const { data: ok, error } = await db.rpc('is_admin');
+    if (error) return stop('Couldn’t check your account. Check your connection and reload.');
+    if (!ok) return stop('This account isn’t an HQ admin.<br><br><a href="hq.html" style="color:#c93f2a;font-weight:700">Back to HQ ›</a>');
+    document.getElementById('who').textContent = data.session.user.email || '';
+    gate.remove();
+    layout.style.display = '';
+  } catch { stop('Couldn’t check your account. Check your connection and reload.'); }
+})();
+</script>
+</body>
+</html>

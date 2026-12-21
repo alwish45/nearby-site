@@ -69,6 +69,7 @@
   nav.tabs { position:sticky; top:0; z-index:20; background:var(--bg); display:flex; gap:6px; overflow-x:auto; padding:8px 0; margin:0 -16px; padding-left:16px; padding-right:16px; border-bottom:1px solid var(--line); scrollbar-width:none; }
   nav.tabs::-webkit-scrollbar { display:none; }
   nav.tabs button { border:1.5px solid #d6dfe9; background:#fff; border-radius:999px; padding:7px 14px; font-weight:800; font-size:15px; white-space:nowrap; min-height:40px; }
+  nav.tabs a { border:1.5px dashed #d6dfe9; background:#fff; border-radius:999px; padding:7px 14px; font-weight:800; font-size:15px; white-space:nowrap; min-height:40px; color:var(--ink); display:inline-flex; align-items:center; }
   nav.tabs button[aria-current=page] { background:var(--ink); border-color:var(--ink); color:#fff; }
   nav.tabs .n { display:inline-block; min-width:20px; padding:0 6px; margin-left:6px; border-radius:999px; background:var(--accent); color:#fff; font-size:12px; line-height:20px; text-align:center; }
   .bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:14px 0 4px; }
@@ -423,7 +424,8 @@ function renderNav() {
   const ov = S.ov || {};
   const groupItems = S.auto.filter(t => String(t.kind).startsWith('group_')).length;
   const counts = { tasks: S.auto.length, pipeline: ov.partners_due, inbox: ov.inbox?.needs_you, groups: groupItems, automations: failingCount() };
-  $('tabs').innerHTML = TABS.map(([k, t]) => `<button type="button" data-act="go" data-tab="${k}"${S.tab === k ? ' aria-current="page"' : ''}>${t}${counts[k] ? `<span class="n">${num(counts[k])}</span>` : ''}</button>`).join('');
+  $('tabs').innerHTML = TABS.map(([k, t]) => `<button type="button" data-act="go" data-tab="${k}"${S.tab === k ? ' aria-current="page"' : ''}>${t}${counts[k] ? `<span class="n">${num(counts[k])}</span>` : ''}</button>`).join('')
+    + '<a href="hq-tools.html" style="text-decoration:none">🛠 Deals &amp; businesses ›</a>';
 }
 async function go(tab) {
   S.tab = tab;
