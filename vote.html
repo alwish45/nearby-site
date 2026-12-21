@@ -512,6 +512,7 @@ function render() {
     </div>` : ''}
     ${!poll.closed && !(isOrg() && !final) ? `<div class="box" id="invitebox"><h2>📣 Know someone who’d come?</h2><p class="m" style="margin:0">Send them the link. ${final ? 'They’ll see the plan and can say they’re in.' : 'They can vote, suggest a place and say they’re in, like you.'} No app needed.</p><button class="downbtn" id="invitefriend">${final ? 'Send the plan to someone' : 'Invite someone'}</button></div>` : ''}
     ${mailHtml(joined)}
+    ${isOrg() && !poll.closed ? '<button class="linkbtn" id="orglink" style="display:block;margin:12px auto">🔑 Run this plan from another phone or computer</button>' : ''}
     ${hangoutHtml(fullyClosed)}
     ${notesHtml(nameCard || savedName ? null : '', typedNote)}
     ${stopHtml()}
@@ -541,6 +542,7 @@ function render() {
   document.getElementById('rainplan')?.addEventListener('click', rainCheckPlan);
   app.querySelectorAll('[data-late]').forEach(b => b.addEventListener('click', () => setLate(Number(b.dataset.late) || null)));
   document.getElementById('textopen')?.addEventListener('click', () => { phoneOpen = true; render(); document.getElementById('phone')?.focus(); });
+  document.getElementById('orglink')?.addEventListener('click', orgLink);
   document.getElementById('mailsave')?.addEventListener('click', () => setMail(document.getElementById('mailin')?.value || ''));
   document.getElementById('mailin')?.addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('mailsave')?.click(); });
   document.getElementById('mailstop')?.addEventListener('click', () => setMail(null));
@@ -1366,6 +1368,29 @@ function setMail(email) {
       alert(/look like an email/.test(e.message) ? 'That doesn’t look like an email address.' : /coming first/.test(e.message) ? 'Vote or say you’re in first.' : /a lot of plans/.test(e.message) ? 'That email has been added to a lot of plans today. Try again tomorrow.' : /full/.test(e.message) ? 'This plan is full (300 people).' : /closed/.test(e.message) ? 'This plan has closed.' : "Couldn't save that. Try again.");
     }
   });
+}
+// An organizer's one-time link that makes another phone or computer an
+// organizer too (the app and this page each have their own device key):
+// vote.html?p=CODE&org=TOKEN. Works once, for 2 days.
+function orgLink() {
+  if (!confirm('Make a one-time link that turns your other phone or computer into an organizer of this plan? It works once, for 2 days. Keep it to yourself: whoever opens it can run the plan.')) return;
+  return once(async () => {
+    let token;
+    try { token = await rpc('create_poll_org_link', { p_code: code, p_key: me }); }
+    catch (e) { alert(/too many/.test(e.message) ? 'That’s a lot of links today. Try again tomorrow.' : 'Couldn’t make a link. Try again.'); return; }
+    const url = `${location.href.split(/[?#]/)[0]}?p=${code}&org=${encodeURIComponent(token)}`;
+    try { if (navigator.share) { await navigator.share({ url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); alert('Copied. Open the link on your other phone or computer.'); }
+    catch { prompt('Open this link on your other phone or computer:', url); }
+  });
+}
+const orgToken = (new URLSearchParams(location.search).get('org') || '').replace(/[^A-Za-z0-9]/g, '');
+async function acceptOrgLink() {
+  try { history.replaceState(null, '', `${location.pathname}?p=${code}`); } catch {}
+  try {
+    poll = await rpc('accept_poll_org_link', { p_code: code, p_key: me, p_token: orgToken, p_name: myName() || null });
+    lastWrite = Date.now(); render(); toast('🔑 You’re an organizer of this plan now');
+  } catch (e) { alert(/expired/.test(e.message) ? 'That organizer link has expired or was already used. Ask for a new one.' : 'That organizer link didn’t work. Try again.'); }
 }
 // The "Stop these emails" link in a plan email: ?p=CODE&stop=TOKEN.
 (async () => {
@@ -2798,7 +2823,7 @@ async function load() {
   loadBring();
   loadShowPlan();
 }
-load();
+if (code && orgToken) acceptOrgLink().then(load); else load();
 setInterval(load, 10000);
 </script>
 <script src="app-links.js"></script>

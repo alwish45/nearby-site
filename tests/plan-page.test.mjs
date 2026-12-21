@@ -1534,3 +1534,36 @@ describe('plan updates by email', () => {
     });
   });
 });
+
+describe('run a plan from another device', () => {
+  test('only organizers see the button; it makes a one-time link', async () => {
+    await withPlan(makePoll({ is_organizer: false }), async t => assert.equal(await count(t, '#orglink'), 0));
+    await withPlan(makePoll({ is_organizer: true }), { rpc: { create_poll_org_link: () => 'tok123ABC' } }, async t => {
+      await t.page.evaluate(() => { Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+      await t.page.click('#orglink');
+      assert.match(await t.waitDialog(), /one-time link/);
+      const b = await t.waitCall('create_poll_org_link');
+      assert.equal(b.p_code, CODE);
+      const msg = await t.waitDialog(2);
+      if (/Copied/.test(msg)) {
+        const copied = await t.page.evaluate(() => navigator.clipboard.readText().catch(() => ''));
+        if (copied) assert.match(copied, /\?p=test123&org=tok123ABC$/);
+      } else assert.match(msg, /other phone or computer/);
+    });
+  });
+  test('opening the link makes this device an organizer and tidies the address', async () => {
+    const poll = makePoll({ is_organizer: false });
+    await withPlan(poll, { hash: '&org=tok123ABC', rpc: { accept_poll_org_link: (b, s) => ({ ...s.poll, is_organizer: true }) } }, async t => {
+      const b = await t.waitCall('accept_poll_org_link');
+      assert.equal(b.p_token, 'tok123ABC');
+      assert.equal(b.p_code, CODE);
+      await t.page.waitForSelector('#orglink');
+      assert.doesNotMatch(await t.page.evaluate(() => location.search), /org=/);
+    });
+  });
+  test('a used or expired link says so', async () => {
+    await withPlan(makePoll({}), { hash: '&org=oldtoken', rpc: { accept_poll_org_link: () => ({ __status: 400, __body: { message: 'that organizer link has expired; ask for a new one' } }) } }, async t => {
+      assert.match(await t.waitDialog(), /expired or was already used/);
+    });
+  });
+});
