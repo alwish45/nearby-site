@@ -296,6 +296,7 @@ function render(b, list, failed = false) {
     <p class="why">Pick a time, add a stop or two, text one link. Friends vote, no app needed.</p>
     ${b.claimed ? '' : `<a class="claim" id="claim" href="claim.html?b=${encodeURIComponent(id)}"><b>Is this your place?</b><span>Claim it free to post your specials and happy hour here. No fees, no ads.</span></a>`}
     <footer>Specials come from ${esc(b.name)} and its PowHour listings. Nothing here is paid or sponsored.<br>
+      <a id="fix" href="mailto:support@powhour.com?subject=${encodeURIComponent(`Fix or remove: ${b.name} on PowHour`)}&body=${encodeURIComponent(`What should change?\n\n\nListing: ${id}\n`)}">Wrong info, or want it removed? Tell us</a> · 
       <a id="cards" href="qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?b=${id}`, t: clip(b.name, 70), k: 'menu' })}">Print table cards for this page</a> · <a href="index.html">PowHour</a></footer>`;
 }
 

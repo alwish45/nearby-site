@@ -48,6 +48,7 @@
   <p class="small" style="text-align:center;margin:6px 0 0">Pick a time, text one link, friends vote and RSVP. No app needed.</p>
   <a class="cta open" id="getapp" href="https://apps.apple.com/us/app/id6812937568">📱 Find more like this on PowHour</a>
   <p class="small">Happy hours, specials, live music and events from Ogden to Spanish Fork, Tooele to Heber. Nothing to buy or redeem.</p>
+  <p class="small" id="owner" hidden style="text-align:center;margin-top:18px"></p>
 </main>
 <script src="share-kit.js"></script>
 <script>
@@ -90,13 +91,23 @@ function whenText(d) {
 // A poster, card or table tent with a QR code for this page (qr.html).
 const qrHref = (d, b) => `qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?d=${id}`, t: `${d.title}${b.name ? ` at ${b.name}` : ''}`.slice(0, 70), k: 'deal' })}`;
 
+// For the place itself: claim the listing (unless someone has), or ask us to fix or remove it.
+function ownerLinks(d) {
+  const el = document.getElementById('owner');
+  if (!el || !d || !d.business_id) return;
+  const name = (d.businesses && d.businesses.name) || 'this place';
+  const fix = `mailto:support@powhour.com?subject=${encodeURIComponent(`Fix or remove: ${name} on PowHour`)}&body=${encodeURIComponent(`What should change?\n\n\nListing: ${d.business_id}\nDeal: ${d.id}\n`)}`;
+  el.innerHTML = `${d.businesses && d.businesses.claimed ? '' : `Own ${esc(name)}? <a href="claim.html?b=${encodeURIComponent(d.business_id)}">Claim it free</a> · `}<a href="${esc(fix)}">Wrong info, or want it removed? Tell us</a>`;
+  el.hidden = false;
+}
 async function load() {
   if (!/^[0-9a-f-]{36}$/.test(id)) { app.innerHTML = '<h1>That link looks incomplete.</h1><p class="sub">Ask your friend to share it again.</p>'; return; }
   let d = null, failed = false;
   try {
-    const r = await fetch(`${API}deals?id=eq.${id}&select=id,title,description,price_info,image_url,source_url,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,is_active,businesses(name,category,address,city,phone,website,menu_url)`, { headers: { apikey: KEY } });
+    const r = await fetch(`${API}deals?id=eq.${id}&select=id,title,description,price_info,image_url,source_url,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,is_active,business_id,businesses(name,category,address,city,phone,website,menu_url,claimed)`, { headers: { apikey: KEY } });
     if (!r.ok) throw new Error(String(r.status));
     d = (await r.json())[0] || null;
+    ownerLinks(d);
   } catch { failed = true; }
   if (!d && failed) { app.innerHTML = '<h1>Couldn’t load this deal.</h1><p class="sub">Check your connection.</p><button id="retry" class="cta" style="border:0;width:100%;font-size:16px;cursor:pointer">Try again</button>'; const b = document.getElementById('retry'); if (b) b.onclick = () => { app.innerHTML = '<p class="sub">Loading…</p>'; load(); }; return; }
   if (!d) { app.innerHTML = '<h1>We couldn’t find that deal.</h1><p class="sub">It may have ended. There’s plenty more on PowHour.</p>'; return; }

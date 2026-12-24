@@ -806,14 +806,14 @@ describe('organizers', () => {
       assert.match(await t.text('#invitebox'), /Invite someone/);
       const text = await shared(t);
       assert.match(text, /^Sam invited you$/m);
-      assert.match(text, /Vote, suggest a place or another time \(no app needed\): .*vote\.html\?p=test123$/);
+      assert.match(text, /Vote, suggest a place or another time\. No app needed 👇\n.*vote\.html\?p=test123$/); // the link last, on its own line
     });
     // Locked in: "Send the plan to a friend", with just the picks.
     await withPlan(dinnerDrinks({ final: { parts: [0, 2], day: FRI } }), async t => {
       assert.match(await t.text('#invitefriend'), /Send the plan to someone/);
       const text = await shared(t);
       assert.doesNotMatch(text, /\(vote\)|invited you/);
-      assert.match(text, /Say if you’re in \(no app needed\)/);
+      assert.match(text, /^✅ It’s final: Friday night[\s\S]*Directions and who’s in \(no app needed\):/);
     });
     // Organizers (co-organizers too) have the button at the top instead.
     await withPlan(dinnerDrinks({ is_organizer: true, is_creator: false }), async t => {
@@ -832,8 +832,8 @@ describe('organizers', () => {
       await t.waitCall('lock_poll');
       await t.page.waitForFunction(() => window.__shared.length === 1);
       const [text] = await t.page.evaluate(() => window.__shared);
-      assert.match(text, /^Friday night/);
-      assert.match(text, /Say if you’re in \(no app needed\): .*\?p=test123$/);
+      assert.match(text, /^✅ It’s final: Friday night/); // the text says it's final, not a fresh invite
+      assert.match(text, /Directions and who’s in \(no app needed\):\n.*\?p=test123$/);
       assert.equal(await t.text('.toast'), 'It’s final · send it to the group so everyone knows');
     });
   });
