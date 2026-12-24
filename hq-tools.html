@@ -764,7 +764,7 @@ async function loadBizClaims() {
 function claimEmail(c, approved, reason) {
   const subject = approved ? `Your PowHour listing for ${c.business_name} is approved` : `About your PowHour claim for ${c.business_name}`;
   const body = approved
-    ? `Hi ${c.contact_name || 'there'},\n\nGood news: your claim for ${c.business_name} on PowHour is approved.\n\nOpen PowHour, go to the You tab and sign in with ${c.claimant_email} to post deals, see views and calls, and try a free pinned week.\n\nThanks,\nPowHour\nsupport@powhour.com`
+    ? `Hi ${c.contact_name || 'there'},\n\nGood news: your claim for ${c.business_name} on PowHour is approved.\n\nOpen PowHour, go to the You tab and sign in with ${c.claimant_email} to post your first special (it takes about a minute), see views and calls, and print free QR table cards for your page.\n\nShort on time? Reply with your happy hour or specials and we'll post them for you.\n\nThanks,\nPowHour\nsupport@powhour.com`
     : `Hi ${c.contact_name || 'there'},\n\nWe couldn't verify your claim for ${c.business_name} on PowHour${reason ? ': ' + reason : ''}.\n\nThe fastest way to get approved: open the claim in the app and use "Verify instantly with your website", sign in with an email at your business's website domain, or reply to this email from the business's official email or with a good time to call the listed phone number.\n\nThanks,\nPowHour`;
   window.open(`mailto:${encodeURIComponent(c.claimant_email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
 }

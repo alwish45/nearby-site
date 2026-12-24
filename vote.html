@@ -5,15 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>You’re invited · PowHour</title>
-<meta property="og:url" content="https://alwish45.github.io/nearby-site/vote.html">
 <meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-plan.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta property="og:title" content="You’re invited: vote on the plan 🗳️">
-<meta property="og:description" content="See the plan, tap the places and times that work, and say if you’re in. Takes 10 seconds, no app or account.">
+<meta property="og:title" content="You’re invited · a plan on PowHour">
+<meta property="og:description" content="See the plan and say if you’re in. Takes 10 seconds, no app or account.">
 <meta name="description" content="See the plan, vote on places and times, or suggest your own. No app or account needed.">
 <style>
   :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; --soft:#fcece8; --win:#f8dcd5; }
@@ -453,7 +452,7 @@ function render() {
   const rsvpShown = rsvpOn && (go >= 0 || parted || !!final || invite);
   app.innerHTML = `
     <h1>${esc(poll.title || (invite ? 'Who’s in?' : 'Where should we go?'))}</h1>
-    ${!isOrg() && !poll.closed ? '<p class="who" style="text-align:left;margin:-6px 0 6px">You’re invited to have your say on this plan.</p>' : ''}
+    ${!isOrg() && !poll.closed ? `<p class="who" style="text-align:left;margin:-6px 0 6px">${poll.host && poll.host !== 'Someone' ? `<b>${esc(poll.host)}</b> invited you${final ? '. Here’s the plan.' : '. Tap what works for you.'}` : final ? 'You’re invited. Here’s the plan.' : 'You’re invited to have your say on this plan.'}</p>` : ''}
     ${notUtahZone() ? '<p class="who" style="text-align:left;margin:0 0 8px">🕐 Times are Utah time (MT).</p>' : ''}
     ${peopleHtml()}
     ${activityHtml()}
@@ -487,7 +486,7 @@ function render() {
       const fixed = !!p && idxs.length === 1;
       const hop = p && pi > 0 && partDay(poll.parts[pi - 1]) === partDay(p) ? hopText(poll.options.filter(o => o.part === pi - 1), poll.options.filter(o => o.part === pi)) : null;
       const dhead = (hop ? `<div class="hopbetween">${esc(hop)}</div>` : '') + (p && showDays() && (pi === 0 || partDay(poll.parts[pi - 1]) !== partDay(p)) ? `<h3 class="dayhead">📅 ${esc(longDay(partDay(p)))}${partDay(p) >= isoDay(utahNow()) ? weatherHtml(partDay(p)) : ''}</h3>` : '');
-      const head = dhead + (p ? `<div class="part-head" id="step-part-${pi}"><span class="pnum">${pi + 1}</span><span class="pname">${p.time ? esc(t12(p.time)) : esc(p.name)}</span>${editing && p && isOrg() && !final && !poll.closed && poll.parts.length > 1 ? `<button class="rmstop" data-rmstop="${pi}" aria-label="Remove this stop">✕</button>` : ''}<span class="pstate">${final ? '✅ Set' : fixed ? (poll.options[idxs[0]].added_by ? `💡 From ${esc(poll.options[idxs[0]].added_by)}` : '') : w >= 0 ? '🏆 Leading' : secTop ? 'Tied' : 'Vote'}</span></div>${'part_times' in poll && !final && !poll.closed ? partTimesHtml(pi, p) : ''}` : '');
+      const head = dhead + (p ? `<div class="part-head" id="step-part-${pi}"><span class="pnum">${pi + 1}</span><span class="pname">${p.time ? esc(t12(p.time)) : esc(p.name)}</span>${editing && p && isOrg() && !final && !poll.closed && poll.parts.length > 1 ? `<button class="rmstop" data-rmstop="${pi}" aria-label="Remove this stop">✕</button>` : ''}<span class="pstate">${final ? '✅ Final' : fixed ? (poll.options[idxs[0]].added_by ? `💡 From ${esc(poll.options[idxs[0]].added_by)}` : '') : w >= 0 ? '🏆 Leading' : secTop ? 'Tied' : 'Vote'}</span></div>${'part_times' in poll && !final && !poll.closed ? partTimesHtml(pi, p) : ''}` : '');
       const opts = idxs.map(i => {
         const o = poll.options[i];
         const n = poll.counts[i] || 0, pct = people && !fixed ? Math.min(100, Math.round(n / people * 100)) : 0;
@@ -683,7 +682,7 @@ function nightHtml(winners, people, locked = false, pastDay = false) {
   const located = stops.filter(o => o && o.lat);
   const route = !showDays() && located.length >= 2 ? `https://www.google.com/maps/dir/?api=1&origin=${located[0].lat},${located[0].lng}&destination=${located[located.length - 1].lat},${located[located.length - 1].lng}${located.length > 2 ? '&waypoints=' + encodeURIComponent(located.slice(1, -1).map(o => `${o.lat},${o.lng}`).join('|')) : ''}` : '';
   const dayPlan = poll.parts.some(p => p.time && !isNight(p.time) && String(p.time).slice(0, 5) < '16:00'); // 12:30am is night
-  return `<div class="box"><h2>${altDays() ? '🗓️ The plan for each day · ' + [...new Set(poll.parts.map(partDay))].sort().map(wday).join(' or ') : multiDay() ? '🗓️ The plan · ' + esc(day(partDay(poll.parts[0]))) + ' – ' + esc(day(partDay(poll.parts[poll.parts.length - 1]))) : `${dayPlan ? '☀️ Your day' : '🌃 Your night'} · ${pastDay ? 'was ' + esc(day(pday)) : pday === today ? (dayPlan ? 'Today' : 'Tonight') : esc(day(pday))}`}${locked ? ' · set' : ''}</h2>${showDays() ? [...new Set(poll.parts.map(partDay))].sort().filter(d => d >= today).map(d => weatherHtml(d, false, wday(d))).join('') : pastDay ? '' : weatherHtml(pday, dayPlan)}${rows}
+  return `<div class="box"><h2>${altDays() ? '🗓️ The plan for each day · ' + [...new Set(poll.parts.map(partDay))].sort().map(wday).join(' or ') : multiDay() ? '🗓️ The plan · ' + esc(day(partDay(poll.parts[0]))) + ' – ' + esc(day(partDay(poll.parts[poll.parts.length - 1]))) : `${dayPlan ? '☀️ Your day' : '🌃 Your night'} · ${pastDay ? 'was ' + esc(day(pday)) : pday === today ? (dayPlan ? 'Today' : 'Tonight') : esc(day(pday))}`}${locked ? ' · final' : ''}</h2>${showDays() ? [...new Set(poll.parts.map(partDay))].sort().filter(d => d >= today).map(d => weatherHtml(d, false, wday(d))).join('') : pastDay ? '' : weatherHtml(pday, dayPlan)}${rows}
     ${route ? `<div style="text-align:left;margin-top:8px"><a href="${route}" target="_blank" rel="noopener" style="color:#a8321f;font-weight:700;text-decoration:none">🗺️ The whole route in Maps ›</a></div>` : ''}
     ${locked || pastDay ? '' : standFooter()}</div>`;
 }
@@ -2173,7 +2172,7 @@ function inviteText() {
   const ask = poll.final || (rows.length === 1 && !votes) ? 'Say if you’re in' : votes ? 'Vote, suggest a place or another time' : 'Say if you’re in, or suggest a place or another time';
   // A friend passing it on says who it's from (the one link: they join the same plan).
   const from = !isOrg() && myName();
-  return [head, from ? `${from} invited you` : null, ...lines, `${ask} (no app needed): ${location.origin}${location.pathname}?p=${code}`].filter(Boolean).join('\n');
+  return [poll.final ? `✅ It’s final: ${head}` : head, from && !poll.final ? `${from} invited you` : null, ...lines, poll.final ? 'Directions and who’s in (no app needed):' : `${ask}. No app needed 👇`, `${location.origin}${location.pathname}?p=${code}`].filter(Boolean).join('\n');
 }
 async function inviteMore() {
   const text = inviteText();

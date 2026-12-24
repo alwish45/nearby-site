@@ -395,7 +395,7 @@ function inviteText({ title, names = [], day, time }) {
 }
 function renderDone() {
   const { code, title } = state.done, url = planUrl(code);
-  const msg = inviteText(state.done), text = `${msg} ${url}`;
+  const msg = inviteText(state.done), text = `${msg}\n${url}`; // the link last, on its own line, so it previews
   app.innerHTML = `
     <h1>✅ Your plan is ready</h1>
     <p class="sub">Send this link to your group. They vote and RSVP from it, no app or account needed.</p>
