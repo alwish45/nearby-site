@@ -461,6 +461,7 @@ async function loadGroups() {
   S.groups = g || { groups: [], claims: [], totals: {} };
   S.casting = Array.isArray(c) ? c : [];
   S.planReports = await rpc('hq_plan_reports').catch(() => null);
+  S.bans = await rpc('hq_posting_bans').catch(() => null);
   S.flyers = Array.isArray(fl) ? fl : [];
   S.teams = Array.isArray(tm) ? tm : [];
   if (!S.kinds) S.kinds = Array.isArray(k) && k.length ? k : GROUP_KINDS_FALLBACK;
@@ -1051,7 +1052,14 @@ function planReportSection() {
   const total = notes.length + photos.length + events.length;
   const btns = (kind, id, removeText, extra = '') => `<div class="acts">
       <button class="ghost sm danger" data-act="prreview" data-kind="${kind}" data-id="${esc(id)}" data-action="remove"${extra}>${removeText}</button>
+      ${kind === 'event' ? '' : `<button class="ghost sm danger" data-act="prreview" data-kind="${kind}" data-id="${esc(id)}" data-action="ban"${extra}>Remove and block poster</button>`}
       <button class="ghost sm" data-act="prreview" data-kind="${kind}" data-id="${esc(id)}" data-action="keep">Keep (report was wrong)</button></div>`;
+  // People stopped from posting: they can still read and vote. Unblock puts it back.
+  const bans = Array.isArray(S.bans) ? S.bans : [];
+  const banList = bans.length ? `<h3 style="margin-top:18px">Blocked from posting <span class="badge">${bans.length}</span></h3>
+    <p class="small">These phones can’t post notes, photos, plans, events, group updates or team-up posts. They aren’t told why; the app tells them to email support.</p>
+    ${bans.map(x => `<div class="card"><div class="small">${esc(x.reason || 'No note')}</div><div class="tiny">blocked ${esc(ago(x.at))}</div>
+      <div class="acts"><button class="ghost sm" data-act="unban" data-id="${esc(x.id)}">Unblock</button></div></div>`).join('')}` : '';
   const reps = x => `<span class="overdue">${plural(Number(x.reports) || 0, 'report')}</span> · last ${esc(ago(x.last_report))}`;
   const noteCard = n => `<div class="card"><div class="row"><span class="badge">note</span>${n.hidden ? '<span class="badge red">hidden by reports</span>' : '<span class="badge amber">still showing</span>'}</div>
     <p class="small pre" style="margin:6px 0">“${esc(String(n.body || '').slice(0, 600))}”</p>
@@ -1068,7 +1076,7 @@ function planReportSection() {
   return `<h2>🚩 Reported${total ? ` <span class="badge red">${total}</span>` : ''}</h2>
     <p class="small">Notes, photos and events people reported. Look at each within a day: remove what breaks the <a href="terms.html" target="_blank" rel="noopener">Terms</a>, keep what doesn’t. Reported groups, team-up posts, newsletters and casting calls are in their own lists below.</p>
     ${total ? notes.map(noteCard).join('') + photos.map(photoCard).join('') + events.map(eventCard).join('')
-      : '<div class="card empty"><b>Nothing reported</b>Reports on plan notes, plan photos and events show up here.</div>'}`;
+      : '<div class="card empty"><b>Nothing reported</b>Reports on plan notes, plan photos and events show up here.</div>'}${banList}`;
 }
 
 // Team up posts (scripts/add_teamups.sql): reported ones first. Three reports
@@ -1091,7 +1099,7 @@ function teamCard(c) {
         ${c.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${c.reported_hidden_at ? '<span class="badge red">hidden by reports</span>' : ''}</div>
     ${c.details ? `<p class="small pre" style="margin:6px 0">${esc(String(c.details).slice(0, 600))}</p>` : ''}
     <div class="tiny">${esc(c.group?.name ? `👥 ${c.group.name}` : `by ${c.by || 'someone'}`)} · posted ${esc(ago(c.posted))} · ${num(c.replies)} replies${c.reports ? ` · <span class="overdue">${num(c.reports)} reports${Array.isArray(c.reasons) && c.reasons.length ? `: ${esc(c.reasons.join(', '))}` : ''}</span>` : ''}</div>
-    <div class="acts">${hidden ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}${c.open ? btn('close', 'Close') : ''}
+    <div class="acts">${hidden ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}${c.open ? btn('close', 'Close') : ''}${c.reports ? btn('ban', 'Hide and block poster', 'ghost sm danger') : ''}
       ${c.reports && !hidden ? `<button class="ghost sm" data-act="tmreview" data-code="${code}" data-action="unhide" data-cleared="1">Keep (report was wrong)</button>` : ''}</div></div>`;
 }
 
@@ -1363,12 +1371,13 @@ const ACTIONS = {
   prreview: (d, b) => {
     const ask = { note: 'Remove this note for everyone?', photo: 'Remove this photo for everyone and delete the file?', event: 'Take this event off the public list? People with its link can still open it.' }[d.kind];
     if (d.action === 'remove' && !confirm(ask)) return;
+    if (d.action === 'ban' && !confirm(`Remove this ${d.kind} and stop this person posting anywhere in PowHour? You can unblock them below.`)) return;
     run(b, async () => {
       await rpc('hq_plan_report_review', { p_kind: d.kind, p_id: d.id, p_action: d.action });
-      let said = d.action === 'keep' ? 'Kept, reports cleared' : 'Removed';
-      if (d.action === 'remove' && d.kind === 'photo' && d.path) {
+      let said = d.action === 'keep' ? 'Kept, reports cleared' : d.action === 'ban' ? 'Removed, and the poster is blocked' : 'Removed';
+      if (d.action !== 'keep' && d.kind === 'photo' && d.path) {
         const { error } = await db.storage.from('plan-photos').remove([d.path]);
-        said = error ? 'Taken down (the file couldn’t be deleted: try again later)' : 'Removed and deleted';
+        said = error ? 'Taken down (the file couldn’t be deleted: try again later)' : d.action === 'ban' ? 'Removed and deleted, and the poster is blocked' : 'Removed and deleted';
       }
       toast(said);
       await loadGroups(); renderGroups(); refreshSoon();
@@ -1392,11 +1401,16 @@ const ACTIONS = {
       await loadGroups(); renderGroups(); refreshSoon();
     });
   },
+  unban: (d, b) => {
+    if (!confirm('Let this person post again?')) return;
+    run(b, async () => { await rpc('hq_posting_unban', { p_id: d.id }); toast('Unblocked'); await loadGroups(); renderGroups(); });
+  },
   tmreview: (d, b) => {
     if (d.action === 'hide' && !confirm('Hide this post everywhere?')) return;
+    if (d.action === 'ban' && !confirm('Hide this post and stop this person posting anywhere in PowHour? You can unblock them in the Reported list.')) return;
     run(b, async () => {
       await rpc('hq_team_call_review', { p_code: d.code, p_action: d.action });
-      toast(d.cleared ? 'Reports cleared' : { hide: 'Hidden', unhide: 'Unhidden', close: 'Closed' }[d.action] || 'Done');
+      toast(d.cleared ? 'Reports cleared' : { hide: 'Hidden', unhide: 'Unhidden', close: 'Closed', ban: 'Hidden, and the poster is blocked' }[d.action] || 'Done');
       await loadGroups(); renderGroups(); refreshSoon();
     });
   },

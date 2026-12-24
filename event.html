@@ -240,7 +240,7 @@ async function answerRsvp(status) {
   guests = Math.min(Math.max(guests, 0), Number((ev.event || {}).plus_ones) || 0); // never more +1s than the event allows
   let ok = false;
   try { saveName(n.trim()); ev = await rpc('rsvp_event', { p_code: code, p_voter_key: me, p_status: status, p_name: n.trim(), p_guests: status === 'in' ? guests : 0, p_answer: a.trim() || null }); ok = true; }
-  catch (e) { error = /full|extra guest|cancelled|links/i.test(e.message) ? e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.' : 'Couldn’t save that. Try again.'; }
+  catch (e) { error = /full|extra guest|cancelled|links|reword that|can’t post on PowHour/i.test(e.message) ? e.message.charAt(0).toUpperCase() + e.message.slice(1).replace(/[.!]?$/, '.') : 'Couldn’t save that. Try again.'; }
   finally { saving = false; render(); }
   if (ok && ev && ev.my_rsvp !== before) afterRsvp(ev.my_rsvp);
 }
@@ -276,7 +276,7 @@ async function addNote() {
   const b = ((document.getElementById('note') || {}).value || '').trim();
   if (!b || saving) return;
   saving = true; noteErr = '';
-  try { await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: myName || null, p_body: b }); await load(true); } catch { noteErr = 'Couldn’t post that. Try again.'; }
+  try { await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: myName || null, p_body: b }); await load(true); } catch (e) { noteErr = /reword that|can’t post on PowHour/i.test((e && e.message) || '') ? e.message : 'Couldn’t post that. Try again.'; }
   finally { saving = false; render(); }
 }
 
