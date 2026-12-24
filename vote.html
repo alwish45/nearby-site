@@ -259,7 +259,8 @@ async function rpc(fn, body) {
 const nameList = list => { const a = list.filter(Boolean); return a.length > 9 ? `${a.slice(0, 8).map(esc).join(', ')} and ${a.length - 8} more` : a.map(esc).join(', '); };
 const saveErr = (e, msg) => {
   const m = (e && e.message) || '';
-  return /Check your connection/.test(m) ? m : /plan is set/.test(m) ? 'The plan was just set, so voting is closed.' : /is full/.test(m) ? 'This plan is full (300 people).' : msg;
+  // The word filter or a posting ban: the server's own words.
+  return /Check your connection|reword that|can’t post on PowHour/.test(m) ? m : /plan is set/.test(m) ? 'The plan was just set, so voting is closed.' : /is full/.test(m) ? 'This plan is full (300 people).' : msg;
 };
 
 let poll = null;
@@ -1450,7 +1451,7 @@ async function postNote(part = null) {
     poll = await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: myName(), p_body: body, ...(part == null ? {} : { p_part: part }) });
     el.value = ''; if (part != null) { delete threadTyped[part]; delete threadAbout[part]; threadOpen.delete(part); } lastWrite = Date.now();
   }
-  catch (e) { alert(/has too many comments/.test(e.message) ? 'This plan has reached its 200-note limit.' : /too many/.test(e.message) ? 'That’s a lot of comments. Try again in a few minutes.' : /closed/.test(e.message) ? 'This vote has closed.' : "Couldn't post that. Try again."); }
+  catch (e) { alert(/has too many comments/.test(e.message) ? 'This plan has reached its 200-note limit.' : /too many/.test(e.message) ? 'That’s a lot of comments. Try again in a few minutes.' : /closed/.test(e.message) ? 'This vote has closed.' : saveErr(e, "Couldn't post that. Try again.")); }
   saving = false;
   render();
 }
