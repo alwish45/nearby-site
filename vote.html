@@ -260,7 +260,7 @@ const nameList = list => { const a = list.filter(Boolean); return a.length > 9 ?
 const saveErr = (e, msg) => {
   const m = (e && e.message) || '';
   // The word filter or a posting ban: the server's own words.
-  return /Check your connection|reword that|can’t post on PowHour/.test(m) ? m : /plan is set/.test(m) ? 'The plan was just set, so voting is closed.' : /is full/.test(m) ? 'This plan is full (300 people).' : msg;
+  return /Check your connection|reword that|can’t post on PowHour/.test(m) ? m : /plan is set/.test(m) ? 'The plan was just made final, so voting is closed.' : /is full/.test(m) ? 'This plan is full (300 people).' : msg;
 };
 
 let poll = null;
@@ -327,7 +327,7 @@ async function removeStop(pi) {
   if (!(await stopsUnchanged())) return;
   saving = true;
   try { poll = await rpc('remove_poll_stop', { p_code: code, p_creator_key: me, p_part: pi }); threadOpen.clear(); moveOpen = null; lastWrite = Date.now(); }
-  catch (e) { alert(/at least one/.test(e.message) ? 'A plan needs at least one stop.' : /plan is set/.test(e.message) ? 'The plan is set, so it can’t change now.' : "Couldn't remove it. Try again."); }
+  catch (e) { alert(/at least one/.test(e.message) ? 'A plan needs at least one stop.' : /plan is set/.test(e.message) ? 'The plan is final, so it can’t change now.' : "Couldn't remove it. Try again."); }
   saving = false;
   render();
 }
@@ -340,7 +340,7 @@ async function moveOption(i, to, time) {
     poll = await rpc('move_poll_option', { p_code: code, p_creator_key: me, p_option: i,
       ...(to != null ? { p_to_part: to } : { p_time: time, p_date: from.date || planDayOf() || null, p_stop_name: stopKind(o, time) }) });
     moveOpen = null; threadOpen.clear(); adding = false; lastWrite = Date.now();
-  } catch (e) { alert(/could not find the function/i.test(e.message) ? 'Moving places isn’t switched on yet.' : /full|6 parts/.test(e.message) ? 'That’s full: a plan has up to 6 stops, each with up to 6 places.' : /plan is set/.test(e.message) ? 'The plan is set, so it can’t change now.' : "Couldn't move that. Try again."); }
+  } catch (e) { alert(/could not find the function/i.test(e.message) ? 'Moving places isn’t switched on yet.' : /full|6 parts/.test(e.message) ? 'That’s full: a plan has up to 6 stops, each with up to 6 places.' : /plan is set/.test(e.message) ? 'The plan is final, so it can’t change now.' : "Couldn't move that. Try again."); }
   saving = false;
   render();
 }
@@ -445,7 +445,7 @@ function render() {
   if (fullyClosed && !final) {
     const standing = poll.options.map((o, i) => ({ o, n: poll.counts[i] || 0 })).filter(x => x.n).sort((a, b) => b.n - a.n).slice(0, 5);
     app.innerHTML = `<h1>${esc(poll.title || 'Plan')}</h1>
-      <div class="summary"><b>This plan has ended</b><div class="who" style="margin:4px 0 0">It closed without being locked in${planDayOf() ? `. It was for ${esc(day(planDayOf()))}` : ''}.</div>
+      <div class="summary"><b>This plan has ended</b><div class="who" style="margin:4px 0 0">It closed without being made final${planDayOf() ? `. It was for ${esc(day(planDayOf()))}` : ''}.</div>
       ${standing.length ? `<div class="who" style="margin:8px 0 0">Most votes: ${standing.map(x => `${esc(x.o.title)} (${x.n})`).join(', ')}</div>` : ''}</div>`;
     return;
   }
@@ -461,7 +461,7 @@ function render() {
     ${isOrg() && !poll.closed && !poll.final ? '<button class="downbtn" id="invitemore" style="margin:4px 0 12px">📣 Send the link to the group</button>' : ''}
     <p class="sub">${invite
       ? (poll.closed ? 'This invite has closed.' : rsvpShown ? 'Tap “I’m in” if you’re coming. No app needed.' : 'Tap “I’m down” if you’re in. No app needed.')
-      : `${poll.closed ? 'This vote has closed.' : final ? 'The plan is set. Say if you’re in below.' : (poll.parts || []).length ? 'Tick the times you can make and vote on places. No app needed.' : multi ? (voted ? 'Thanks! Tap any others you’d be happy with, or tap again to undo.' : 'Tap every one you’d be happy with. No app needed.') : voted ? 'Thanks for voting! Tap another to change it.' : 'Tap your favorite. No app needed.'} ${people ? `· ${people} ${people === 1 ? 'person' : 'people'} voted` : ''}`}</p>
+      : `${poll.closed ? 'Voting has closed.' : final ? 'The plan is final. Say if you’re in below.' : (poll.parts || []).length ? 'Tick the times you can make and vote on places. No app needed.' : multi ? (voted ? 'Thanks! Tap any others you’d be happy with, or tap again to undo.' : 'Tap every one you’d be happy with. No app needed.') : voted ? 'Thanks for voting! Tap another to change it.' : 'Tap your favorite. No app needed.'} ${people ? `· ${people} ${people === 1 ? 'person' : 'people'} voted` : ''}`}</p>
     ${pastDay ? `<p class="off" style="text-align:left">This was for ${esc(day(planDayOf()))}.</p>` : ''}
     ${!poll.closed && !final && poll.closes_at && !(planDayOf() && isoDay(new Date(new Date(poll.closes_at).toLocaleString('en-US', { timeZone: 'America/Denver' }))) > planDayOf()) ? `<p class="who" style="text-align:left;margin:-4px 0 8px">Voting closes ${esc(new Date(poll.closes_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/Denver' }))}</p>` : ''}
     ${(() => { if (joined && !poll.my_name && savedName && !nameFilled) { nameFilled = true; saveName(); } return ''; })()}
@@ -469,7 +469,7 @@ function render() {
       <div class="namerow"><input id="name" maxlength="30" autocomplete="name" placeholder="Your name (e.g. Sam R.)" value="${esc(savedName)}"><button id="savename">Save</button></div></div>`
       : !poll.closed && savedName ? `<p class="voting-as">Voting as <b>${esc(savedName)}</b> · <button id="chname">Change</button></p>` : ''}
     ${parted ? nightHtml(final ? final.parts : partWin, people, !!final, pastDay) : ''}
-    ${isOrg() && !final && !poll.closed && poll.options.length ? `<div class="lockbox"><button class="lockbtn" id="lockin">🔒 Lock it in</button><div class="who" style="margin:6px 0 0">When the group has decided: makes it the final plan (the winning place at each time, and the day and times most can make) and stops the voting. People with the app get a notification. Send the plan to the group so everyone knows.</div></div>` : ''}
+    ${isOrg() && !final && !poll.closed && poll.options.length ? `<div class="lockbox"><button class="lockbtn" id="lockin">✅ Make it final</button><div class="who" style="margin:6px 0 0">When the group has decided: makes it the final plan (the winning place at each time, and the day and times most can make) and stops the voting. People with the app get a notification. Send the plan to the group so everyone knows.</div></div>` : ''}
     ${isPotluckPoll() ? bringHtml(fullyClosed) : ''}
     ${poll.options.length ? showPlanHtml(fullyClosed) : ''}
     ${parted && rsvpShown ? rsvpHtml(final, fullyClosed) : ''}
@@ -478,7 +478,7 @@ function render() {
     ${parted && !final && !poll.closed ? '<h2 class="sec">Help shape it</h2>' : ''}
     ${final ? finalHtml(final) : !invite && !parted ? summaryHtml(sections, partWin, win, lead, mine, people) : ''}
     ${!parted && !invite ? '<div id="step-vote"></div>' : ''}
-    ${poll.rain_day && !final ? `<div class="box" style="background:#eef4fb;border-color:#bcd3ea"><h2>🌧️ Rain check on ${esc(wday(poll.rain_day))}</h2><p class="m" style="margin:0">The plan’s moving to another day.${parted && Array.isArray(poll.times) ? ' Tick the days that work below, or suggest one.' : ''}${isOrg() ? ' Lock it in again once the group has a day.' : ''}</p></div>` : ''}
+    ${poll.rain_day && !final ? `<div class="box" style="background:#eef4fb;border-color:#bcd3ea"><h2>🌧️ Rain check on ${esc(wday(poll.rain_day))}</h2><p class="m" style="margin:0">The plan’s moving to another day.${parted && Array.isArray(poll.times) ? ' Tick the days that work below, or suggest one.' : ''}${isOrg() ? ' Make it final again once the group has a day.' : ''}</p></div>` : ''}
     ${parted && Array.isArray(poll.times) && !final && !poll.closed && !multiDay() ? dayVoteHtml() : ''}
     ${parted && isOrg() && !final && !poll.closed ? `<button class="edittoggle ${editing ? 'on' : ''}" id="edittoggle" aria-expanded="${editing}"><b>${editing ? '✓ Done changing' : '✏️ Change the stops'}</b><span>${editing ? 'Tap ↔ under a place to move it to another time, or ✕ by a time to take that stop out' : 'Only you: move a place to another time, or take a stop out'}</span></button>` : ''}
     ${sections.map(({ p, pi, idxs }) => {
@@ -649,7 +649,7 @@ function standFooter() {
   const dayOpenAlt = altDays() && (() => { const c = poll.time_counts || [], top = Math.max(0, ...c); return !top || c.filter(x => x === top).length > 1; })();
   const msg = dayOpenAlt ? `Still open: the day${open ? ` and ${open} stop${open === 1 ? '' : 's'}` : ''}. Tick the days that work for you.`
     : open ? `Still open: ${open} stop${open === 1 ? '' : 's'}. Vote or suggest to settle ${open === 1 ? 'it' : 'them'}.`
-    : isOrg() ? 'Every stop has a pick. Lock it in below when the group has decided.' : 'Every stop has a pick. The organizers lock it in.';
+    : isOrg() ? 'Every stop has a pick. Make it final below when the group has decided.' : 'Every stop has a pick. The organizers make it final.';
   return `<div class="standfoot ${open || dayOpenAlt ? 'open' : 'ok'}">${dayLine ? `<div>${esc(dayLine)}</div>` : ''}<div>${esc(msg)}</div></div>`;
 }
 // A plan's night: each part's time and the place in the lead, with directions.
@@ -1038,7 +1038,7 @@ async function toggleTime(i) {
   return once(async () => {
     const n = myName(); if (n) nameAsk = false;
     try { poll = await rpc('toggle_time', { p_code: code, p_voter_key: me, p_index: i, p_name: n }); render(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /plan is set/.test(e.message) ? 'The plan is set, so the day can’t change now.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
+    catch (e) { alert(/closed/.test(e.message) ? 'Voting has closed.' : /plan is set/.test(e.message) ? 'The plan is final, so the day can’t change now.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
 function addTime() {
@@ -1366,9 +1366,9 @@ function notesHtml(name, typed) {
 // when get_poll has my_email (a newer database).
 function mailHtml(joined) {
   if (!poll || !('my_email' in poll) || !joined || poll.closed && new Date(poll.closes_at).getTime() < Date.now() - 864e5) return '';
-  if (poll.my_email) return `<div class="box" id="mailbox"><h2>📧 Email updates</h2><p class="m" style="margin:0">We’ll email <b>${esc(poll.my_email)}</b> when the plan is set or changes, and the morning of. <button class="linkbtn" id="mailstop">Stop</button></p></div>`;
+  if (poll.my_email) return `<div class="box" id="mailbox"><h2>📧 Email updates</h2><p class="m" style="margin:0">We’ll email <b>${esc(poll.my_email)}</b> when the plan is final or changes, and the morning of. <button class="linkbtn" id="mailstop">Stop</button></p></div>`;
   const typed = document.getElementById('mailin')?.value || '';
-  return `<div class="box" id="mailbox"><h2>📧 Get updates by email</h2><p class="m" style="margin:0 0 8px">No app? We’ll email you when the plan is set or changes, and the morning of. Nothing else.</p>
+  return `<div class="box" id="mailbox"><h2>📧 Get updates by email</h2><p class="m" style="margin:0 0 8px">No app? We’ll email you when the plan is final or changes, and the morning of. Nothing else.</p>
     <div class="namerow"><input id="mailin" type="email" maxlength="200" autocomplete="email" inputmode="email" placeholder="you@example.com" value="${esc(typed)}"><button id="mailsave">Email me</button></div></div>`;
 }
 function setMail(email) {
@@ -1377,7 +1377,7 @@ function setMail(email) {
     try {
       const saved = await rpc('set_poll_email', { p_code: code, p_voter_key: me, p_email: email === null ? null : email.trim(), p_name: myName() || null });
       poll.my_email = saved || null; lastWrite = Date.now(); render();
-      toast(saved ? (poll.final ? 'Done. The plan is on its way to your inbox.' : 'Done. We’ll email you when it’s set.') : 'No more emails about this plan.');
+      toast(saved ? (poll.final ? 'Done. The plan is on its way to your inbox.' : 'Done. We’ll email you when it’s final.') : 'No more emails about this plan.');
     } catch (e) {
       alert(/look like an email/.test(e.message) ? 'That doesn’t look like an email address.' : /coming first/.test(e.message) ? 'Vote or say you’re in first.' : /a lot of plans/.test(e.message) ? 'That email has been added to a lot of plans today. Try again tomorrow.' : /full/.test(e.message) ? 'This plan is full (300 people).' : /closed/.test(e.message) ? 'This plan has closed.' : saveErr(e, "Couldn't save that. Try again."));
     }
@@ -1428,11 +1428,11 @@ async function acceptOrgLink() {
 let phoneOpen = false;
 function textsHtml() {
   if (!('my_text' in poll)) return '';
-  if (poll.my_text) return `<p class="who" style="margin:10px 0 0">📱 Texting ···${esc(poll.my_text)} ${poll.my_text_updates ? 'a recap of changes, when it’s set and the morning of' : 'new notes, in an hourly recap'} · <button class="linkbtn" id="textstop">Stop</button></p>`;
+  if (poll.my_text) return `<p class="who" style="margin:10px 0 0">📱 Texting ···${esc(poll.my_text)} ${poll.my_text_updates ? 'a recap of changes, when it’s final and the morning of' : 'new notes, in an hourly recap'} · <button class="linkbtn" id="textstop">Stop</button></p>`;
   if (!phoneOpen) return `<button class="linkbtn" id="textopen" style="margin-top:10px">📱 Text me updates on this plan</button>`;
   const typed = document.getElementById('phone')?.value || '';
   return `<div class="namerow" style="margin-top:10px"><input id="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="Your phone number" value="${esc(typed)}"><button id="textme">Text me</button></div>
-    <p class="who" style="margin:6px 0 0">We’ll text you a recap of changes an hour after they happen (not every vote), when the plan is set, and the morning of. US numbers only. Msg &amp; data rates may apply. Reply STOP to stop.</p>`;
+    <p class="who" style="margin:6px 0 0">We’ll text you a recap of changes an hour after they happen (not every vote), when the plan is final, and the morning of. US numbers only. Msg &amp; data rates may apply. Reply STOP to stop.</p>`;
 }
 function setTexts(phone) {
   return once(async () => { try { poll = await rpc('set_poll_text', { p_code: code, p_voter_key: me, p_phone: phone, p_updates: !!phone }); phoneOpen = false; lastWrite = Date.now(); render(); }
@@ -1451,7 +1451,7 @@ async function postNote(part = null) {
     poll = await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: myName(), p_body: body, ...(part == null ? {} : { p_part: part }) });
     el.value = ''; if (part != null) { delete threadTyped[part]; delete threadAbout[part]; threadOpen.delete(part); } lastWrite = Date.now();
   }
-  catch (e) { alert(/has too many comments/.test(e.message) ? 'This plan has reached its 200-note limit.' : /too many/.test(e.message) ? 'That’s a lot of comments. Try again in a few minutes.' : /closed/.test(e.message) ? 'This vote has closed.' : saveErr(e, "Couldn't post that. Try again.")); }
+  catch (e) { alert(/has too many comments/.test(e.message) ? 'This plan has reached its 200-note limit.' : /too many/.test(e.message) ? 'That’s a lot of comments. Try again in a few minutes.' : /closed/.test(e.message) ? 'Voting has closed.' : saveErr(e, "Couldn't post that. Try again.")); }
   saving = false;
   render();
 }
@@ -1663,7 +1663,7 @@ async function togglePartTime(pi, t) {
   return once(async () => {
     const n = myName(); if (n) nameAsk = false;
     try { poll = await rpc('toggle_part_time', { p_code: code, p_voter_key: me, p_part: pi, p_time: t, p_name: n }); render(); }
-    catch (e) { alert(/6 times/.test(e.message) ? 'This stop already has 6 times. Tick one of those.' : /plan is set/.test(e.message) ? 'The plan is set, so the times can’t change now.' : /closed/.test(e.message) ? 'This vote has closed.' : saveErr(e, "Couldn't save that. Try again.")); }
+    catch (e) { alert(/6 times/.test(e.message) ? 'This stop already has 6 times. Tick one of those.' : /plan is set/.test(e.message) ? 'The plan is final, so the times can’t change now.' : /closed/.test(e.message) ? 'Voting has closed.' : saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
 
@@ -1724,7 +1724,7 @@ async function addOwn(own) {
     return once(async () => { try {
       poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), ...(pick.vote ? {} : { p_part: pick.part }), p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng });
       clearOwn(); adding = false; stopOpen = false; render(); toast('Added · others can vote on it'); }
-    catch (e) { alert(/part is full/.test(e.message) ? 'That stop already has 6 places.' : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is set, so it can’t change now.' : "Couldn't add that. Try again."); } });
+    catch (e) { alert(/part is full/.test(e.message) ? 'That stop already has 6 places.' : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is final, so it can’t change now.' : "Couldn't add that. Try again."); } });
   }
   if (isStop(addPart)) return addStop(null, addPart, own);
   if (!(await stopsUnchanged())) return;
@@ -1732,7 +1732,7 @@ async function addOwn(own) {
     try {
       poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), p_part: addPart, p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng });
       clearOwn(); if (!poll.can_add) adding = false; render();
-    } catch (e) { alert(/could not find the function/i.test(e.message) ? 'Adding your own stops isn’t switched on yet.' : /part is full/.test(e.message) ? 'That stop already has 6 places.' : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is set, so it can’t change now.' : "Couldn't add that. Try again."); }
+    } catch (e) { alert(/could not find the function/i.test(e.message) ? 'Adding your own stops isn’t switched on yet.' : /part is full/.test(e.message) ? 'That stop already has 6 places.' : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is final, so it can’t change now.' : "Couldn't add that. Try again."); }
   });
 }
 
@@ -1774,7 +1774,7 @@ function stepsHtml(sections, mine, final, invite, parted, rsvpShown) {
     if (rsvpShown) steps.push(['in', 'Tell everyone if you’re coming', !!poll.my_rsvp]);
   }
   if (!steps.length) return '';
-  if (steps.every(x => x[2])) return `<div class="steps done"><b>✅ You’re all set.</b> ${final ? 'See you there.' : 'Change anything below until it’s locked in.'}</div>`;
+  if (steps.every(x => x[2])) return `<div class="steps done"><b>✅ You’re all set.</b> ${final ? 'See you there.' : 'Change anything below until it’s final.'}</div>`;
   return `<div class="steps"><div class="steps-h">Your turn</div>${steps.map(([id, label, done], k) =>
     `<button class="step ${done ? 'ok' : ''}" data-step="${id}"><span class="dotn">${done ? '✓' : k + 1}</span>${esc(label)}${done ? '' : '<span class="go">›</span>'}</button>`).join('')}</div>`;
 }
@@ -1849,7 +1849,7 @@ function addStop(id, where, own = null, at = null, onDate = null) {
     else if (n) { addPart = where === 'before' ? 0 : n - 1; stopOpen = false; } else adding = false;
     clearOwn(); render(); loadInfo(); if (adding) loadNearby();
     if (at) toast(`Added at ${t12(at)} · others can vote on it`); }
-  catch (e) { alert(/could not find the function/i.test(e.message) ? 'Adding a stop before or after isn’t switched on yet.' : /\d parts/.test(e.message) ? `This plan already has ${(poll.parts || []).length} stops.` : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is set, so it can’t change now.' : "Couldn't add that. Try again."); } });
+  catch (e) { alert(/could not find the function/i.test(e.message) ? 'Adding a stop before or after isn’t switched on yet.' : /\d parts/.test(e.message) ? `This plan already has ${(poll.parts || []).length} stops.` : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is final, so it can’t change now.' : "Couldn't add that. Try again."); } });
 }
 // A short note at the bottom ("Added to 7pm").
 function toast(text) {
@@ -1990,7 +1990,7 @@ async function vote(i) {
     const mineNow = Array.isArray(poll.my_votes) ? poll.my_votes.includes(i) : poll.my_vote === i;
     toast(mineNow ? '✓ Vote saved · tap it again to take it back' : 'Vote taken back');
   }
-  catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save your vote. Try again.")); }
+  catch (e) { alert(/closed/.test(e.message) ? 'Voting has closed.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save your vote. Try again.")); }
   finally { saving = false; lastWrite = Date.now(); }
 }
 
@@ -2028,7 +2028,7 @@ async function setRsvp(st) {
     const next = cur === st ? null : st;
     if (nameAsk && myName()) nameAsk = false;
     try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); if (next === 'in' && cur !== 'in') cheerIn(); else if (next && next !== cur) toast(next === 'maybe' ? '✓ Saved: maybe' : next === 'out' ? '✓ Saved: can’t make it' : '✓ Saved'); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
+    catch (e) { alert(/closed/.test(e.message) ? 'Voting has closed.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
 // Potlucks: "Who's bringing what" (scripts/add_potluck.sql in the app repo).
@@ -2090,7 +2090,7 @@ function rsvpHtml(final, fullyClosed) {
   const cant = r.out.filter(n => { const k = left.indexOf(n); if (k < 0) return true; left.splice(k, 1); return false; });
   const mineR = poll.my_rain_check ? null : poll.my_rsvp;
   const counts = r.in.length + r.maybe.length + r.out.length ? [`${r.in.length} in`, r.maybe.length ? `${r.maybe.length} maybe` : '', cant.length ? `${cant.length} can’t` : '', rains.length ? `${rains.length} rain check${rains.length === 1 ? '' : 's'}` : ''].filter(Boolean).join(' · ') : 'No one’s answered yet';
-  return `<div class="down" id="step-in"><h2>${final ? 'It’s set. Are you in?' : 'Are you in?'}</h2>
+  return `<div class="down" id="step-in"><h2>${final ? 'It’s final. Are you in?' : 'Are you in?'}</h2>
     <div class="m">${esc(counts)}</div>
     ${r.in.length ? `<div class="who">🙌 ${esc(r.in.join(', '))}</div>` : ''}${r.maybe.length ? `<div class="who">🤔 ${esc(r.maybe.join(', '))}</div>` : ''}${cant.length ? `<div class="who">😕 ${esc(cant.join(', '))}</div>` : ''}${rains.length ? `<div class="who">🌧️ Rain check: ${esc(rains.join(', '))}</div>` : ''}
     <div class="rsvp">${[['in', '🙌 I’m in'], ['maybe', '🤔 Maybe'], ['out', '😕 Can’t']].map(([k, l]) => `<button data-rsvp="${k}" class="${mineR === k ? 'on' : ''}" aria-pressed="${mineR === k}" ${fullyClosed ? 'disabled' : ''}>${l}</button>`).join('')}</div>
@@ -2115,7 +2115,7 @@ async function setLate(m) {
 }
 async function rainCheckPlan() {
   const d = (poll.final && poll.final.day) || poll.plan_day;
-  if (!isOrg() || !confirm(`Take a rain check? The plan moves to another day: it comes unlocked, ${d ? wday(d) + '’s' : 'the day’s'} votes are cleared and everyone is asked which days work. The stops and their votes stay.`)) return;
+  if (!isOrg() || !confirm(`Take a rain check? The plan moves to another day: it stops being final, ${d ? wday(d) + '’s' : 'the day’s'} votes are cleared and everyone is asked which days work. The stops and their votes stay.`)) return;
   await once(async () => { try { poll = await rpc('rain_check_poll', { p_code: code, p_creator_key: me }); render(); toast('Rain check · everyone’s asked to pick a new day'); }
     catch { alert("Couldn't do that. Try again."); } });
 }
@@ -2706,17 +2706,17 @@ async function lockIn(kept = null, chosen = null) {
     else if (lead.length > 1) { const d = await askPick('Which day?', 'These days are tied. Pick one.', lead.map(i => ({ v: poll.times[i].day, label: longDay(poll.times[i].day) })), 'Use this day'); if (!d) return; final.day = d; }
   }
   if (!final.day && poll.plan_day) final.day = poll.plan_day;
-  if (!chosen && !confirm('Lock it in? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.')) return; // a day's plan was confirmed already
-  await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: final }); render(); toast('It’s set · send it to the group so everyone knows'); if (navigator.share) inviteMore(); }
+  if (!chosen && !confirm('Make it final? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.')) return; // a day's plan was confirmed already
+  await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: final }); render(); toast('It’s final · send it to the group so everyone knows'); if (navigator.share) inviteMore(); }
     catch (e) {
       // A co-organizer made it final first: show their plan instead of replacing it.
       if (/already set/.test(e.message)) { try { poll = await rpc('get_poll', { p_code: code, p_voter_key: me }); render(); } catch {} alert('It’s already set. Have a look at the plan.'); return; }
-      alert(/only the/.test(e.message) ? 'Only the organizers can lock it in.' : "Couldn't lock it in. Try again.");
+      alert(/only the/.test(e.message) ? 'Only the organizers can make it final.' : "Couldn't make it final. Try again.");
     } });
 }
 async function unlock() {
-  if (!isOrg() || !confirm('Unlock the plan? People can vote and suggest again until it’s locked in.')) return;
-  await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: null }); render(); } catch { alert("Couldn't unlock it. Try again."); } });
+  if (!isOrg() || !confirm('Open voting again? People can vote and suggest again until you make it final again.')) return;
+  await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: null }); render(); } catch { alert("Couldn't open voting again. Try again."); } });
 }
 // A small sheet to pick one of a few (a day, or a place where it's tied).
 function askPick(title, msg, rows, okLabel) {
@@ -2763,11 +2763,11 @@ function finalHtml(f) {
       ${o.own ? (ownMap(o) ? `<a href="${ownMap(o)}" target="_blank" rel="noopener">Directions ›</a>` : '') : o.lat ? `<a href="${gmaps(o)}" target="_blank" rel="noopener">Directions ›</a>` : ''}${k === 0 ? waysHtml(o) : ''}${k === picks.length - 1 && isEvening((p && p.time) || f.time || o.start_time) ? waysHtml(o, true) : ''}${ticketsHtml(o)}</div>`;
   }).join('');
   const fday = f.day || poll.plan_day;
-  return `<div class="final"><h2>✅ It’s set${when ? ' · ' + esc(when) : ''}</h2>${multiDay() ? [...new Set(poll.parts.map(partDay))].sort().filter(d => d >= isoDay(utahNow())).map(d => weatherHtml(d, false, wday(d))).join('') : fday && fday >= isoDay(utahNow()) ? weatherHtml(fday) : ''}${stops}
+  return `<div class="final"><h2>✅ It’s final${when ? ' · ' + esc(when) : ''}</h2>${multiDay() ? [...new Set(poll.parts.map(partDay))].sort().filter(d => d >= isoDay(utahNow())).map(d => weatherHtml(d, false, wday(d))).join('') : fday && fday >= isoDay(utahNow()) ? weatherHtml(fday) : ''}${stops}
     ${(() => { const days = multiDay() ? [...new Set(poll.parts.map(partDay))].sort() : [null];
       return days.map(d => { const l = planCalLinks(d); return l ? `${d ? `<div class="who" style="margin-top:10px">${esc(day(d))}</div>` : ''}<div class="calrow"${d ? ' style="margin-top:4px"' : ''}><a class="calbtn" href="${esc(l.google)}" target="_blank" rel="noopener">📅 Google</a><a class="calbtn" href="${esc(l.outlook)}" target="_blank" rel="noopener">📅 Outlook.com</a><a class="calbtn" href="${esc(l.outlookWork)}" target="_blank" rel="noopener">📅 Outlook (work)</a></div>` : ''; }).join(''); })()}
     <button class="downbtn" id="ics" style="margin-top:10px">📅 Apple / other calendar</button>${lateHtml(f)}
-    ${isOrg() && !poll.closed ? `<button class="linkbtn" id="unlockbtn" style="display:block;margin:12px auto 0">🔓 Unlock to change the plan</button>${'rain_day' in poll && (fday || isoDay(utahNow())) >= isoDay(utahNow()) ? '<button class="linkbtn" id="rainplan" style="display:block;margin:8px auto 0">🌧️ Rain check: move it to another day</button>' : ''}` : ''}</div>`;
+    ${isOrg() && !poll.closed ? `<button class="linkbtn" id="unlockbtn" style="display:block;margin:12px auto 0">🔓 Open voting again to change the plan</button>${'rain_day' in poll && (fday || isoDay(utahNow())) >= isoDay(utahNow()) ? '<button class="linkbtn" id="rainplan" style="display:block;margin:8px auto 0">🌧️ Rain check: move it to another day</button>' : ''}` : ''}</div>`;
 }
 // Google / Outlook links for the set plan: one entry from the first stop to two
 // hours after the last, every stop in the notes (Utah time; Outlook takes the
