@@ -217,7 +217,7 @@ const ACT_KINDS = { note: '📝', email: '✉️', call: '📞', meeting: '🤝'
 const PRIO = { 1: 'High', 2: 'Normal', 3: 'Low' };
 const NEXT_STATUS = { todo: 'doing', doing: 'done', waiting: 'doing', done: 'todo' };
 const AUTO_KINDS = { claim: 'Business claim', ticket: 'Email', report: 'Reported deal', group_listing: 'Group listing', group_claim: 'Group claim',
-  group_reported: 'Group reported', feedback: 'Feedback', partner: 'Partner', automation: 'Automation', cron: 'DB job' };
+  group_reported: 'Group reported', group_plan_reported: 'Reported in a plan', group_post_reported: 'Post reported', feedback: 'Feedback', partner: 'Partner', automation: 'Automation', cron: 'DB job' };
 const GROUP_KINDS_FALLBACK = ['outdoors', 'ski', 'hike', 'run', 'bike', 'climb', 'sports', 'social', 'food_drink', 'games', 'books',
   'music', 'arts', 'tech', 'career', 'family', 'volunteer', 'wellness', 'community', 'other'];
 // Partner playbook: quick-add templates that prefill the offer and next step. Everything is free at launch.
@@ -254,7 +254,7 @@ const EDGE_FUNCTIONS = [
 ];
 
 const S = { email: '', tab: 'overview', ov: null, adopt: null, ametric: 'people', tasks: null, auto: [], showDone: false, area: 'all', partners: null, pkind: 'all', pq: '',
-  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue', flyers: null, ffilter: 'pending', teams: null, tmfilter: 'reported', letters: null, nlfilter: 'queue', sources: null, lsfilter: 'queue' };
+  tickets: null, tfilter: 'needs_you', groups: null, gfilter: 'queue', kinds: null, casting: null, cfilter: 'queue', flyers: null, ffilter: 'pending', teams: null, tmfilter: 'reported', planReports: null, letters: null, nlfilter: 'queue', sources: null, lsfilter: 'queue' };
 const $ = id => document.getElementById(id);
 let db = null;
 
@@ -460,6 +460,7 @@ async function loadGroups() {
   S.sources = await rpc('hq_local_sources', { p_filter: S.lsfilter }).catch(() => null);
   S.groups = g || { groups: [], claims: [], totals: {} };
   S.casting = Array.isArray(c) ? c : [];
+  S.planReports = await rpc('hq_plan_reports').catch(() => null);
   S.flyers = Array.isArray(fl) ? fl : [];
   S.teams = Array.isArray(tm) ? tm : [];
   if (!S.kinds) S.kinds = Array.isArray(k) && k.length ? k : GROUP_KINDS_FALLBACK;
@@ -957,6 +958,8 @@ function renderGroups() {
   const G = S.groups || {}, list = Array.isArray(G.groups) ? G.groups : [], claims = Array.isArray(G.claims) ? G.claims : [], tot = G.totals || {};
   const filters = [['queue', 'Queue'], ['listed', 'Listed'], ['hidden', 'Hidden'], ['all', 'All']];
   $('view-groups').innerHTML = `${viewHead('Groups', '<button class="btn sm" data-act="newGroup" title="Add an existing group">+ Add group</button>')}
+    ${planReportSection()}
+    <h2 style="margin-top:28px">👥 Groups</h2>
     <p class="small">${num(tot.groups)} groups · ${num(tot.listed)} listed · ${num(tot.unclaimed)} unclaimed · ${num(tot.members)} members</p>
     ${claims.length ? `<div class="card"><h2>Claims waiting <span class="badge red">${claims.length}</span></h2>${claims.map(c => `<div class="li">
         <b>${esc(c.name)}</b> wants to run <a href="group.html?c=${encodeURIComponent(c.code)}" target="_blank" rel="noopener">${esc(c.group)}</a>
@@ -1033,6 +1036,41 @@ async function publishFlyer(f) {
   toast('Published'); await loadGroups(); renderGroups(); refreshSoon();
 }
 
+// Notes and photos people reported in plans, and reported events
+// (scripts/hq_plan_reports.sql in deal-finder-v2). The Terms say reports are
+// looked at within about a day, so this sits at the top. One report lists it
+// here; two hide a note or photo on their own, three take an event off the
+// public list. "Remove" takes it down for good; "Keep" clears the reports and
+// puts it back.
+const planUrl = (code, isEvent) => `${isEvent ? 'event.html?e=' : 'vote.html?p='}${encodeURIComponent(code)}`;
+const planPhotoUrl = path => `${SB_URL}/storage/v1/object/public/plan-photos/${String(path).split('/').map(encodeURIComponent).join('/')}`;
+function planReportSection() {
+  const R = S.planReports;
+  if (!R) return `<h2>🚩 Reported</h2><div class="card empty"><b>Couldn’t load reports</b>Reload the page. If it keeps happening, the database change for this list hasn’t been applied.</div>`;
+  const notes = Array.isArray(R.notes) ? R.notes : [], photos = Array.isArray(R.photos) ? R.photos : [], events = Array.isArray(R.events) ? R.events : [];
+  const total = notes.length + photos.length + events.length;
+  const btns = (kind, id, removeText, extra = '') => `<div class="acts">
+      <button class="ghost sm danger" data-act="prreview" data-kind="${kind}" data-id="${esc(id)}" data-action="remove"${extra}>${removeText}</button>
+      <button class="ghost sm" data-act="prreview" data-kind="${kind}" data-id="${esc(id)}" data-action="keep">Keep (report was wrong)</button></div>`;
+  const reps = x => `<span class="overdue">${plural(Number(x.reports) || 0, 'report')}</span> · last ${esc(ago(x.last_report))}`;
+  const noteCard = n => `<div class="card"><div class="row"><span class="badge">note</span>${n.hidden ? '<span class="badge red">hidden by reports</span>' : '<span class="badge amber">still showing</span>'}</div>
+    <p class="small pre" style="margin:6px 0">“${esc(String(n.body || '').slice(0, 600))}”</p>
+    <div class="tiny">by ${esc(n.name)} · in <a href="${planUrl(n.code, n.is_event)}" target="_blank" rel="noopener">${esc(n.plan || 'a plan')} ↗</a> · posted ${esc(ago(n.at))} · ${reps(n)}</div>
+    ${btns('note', n.id, 'Remove note')}</div>`;
+  const photoCard = ph => `<div class="card"><div class="row"><span class="badge">photo</span>${ph.removed_at ? '<span class="badge red">taken down</span>' : '<span class="badge amber">still showing</span>'}</div>
+    <p class="small" style="margin:6px 0"><a href="${esc(planPhotoUrl(ph.path))}" target="_blank" rel="noopener noreferrer">Open the photo ↗</a>${ph.caption ? ` · “${esc(String(ph.caption).slice(0, 200))}”` : ''}</p>
+    <div class="tiny">by ${esc(ph.name)} · in <a href="${planUrl(ph.code)}" target="_blank" rel="noopener">${esc(ph.plan || 'a plan')} ↗</a> · added ${esc(ago(ph.at))} · ${reps(ph)}</div>
+    ${btns('photo', ph.id, 'Remove and delete photo', ` data-path="${esc(ph.path)}"`)}</div>`;
+  const eventCard = e => `<div class="card"><div class="row"><span class="badge">event</span>${e.reported_hidden_at ? '<span class="badge red">off the public list</span>' : e.public ? '<span class="badge amber">on the public list</span>' : '<span class="badge">link only</span>'}</div>
+    <p class="small" style="margin:6px 0"><b><a href="${planUrl(e.code, true)}" target="_blank" rel="noopener">${esc(e.title || 'Event')} ↗</a></b>${e.location ? ` · ${esc(e.location)}` : ''}</p>
+    <div class="tiny">${reps(e)}${Array.isArray(e.reasons) && e.reasons.length ? `: ${esc(e.reasons.join(', '))}` : ''}</div>
+    ${btns('event', e.code, 'Take off the public list')}</div>`;
+  return `<h2>🚩 Reported${total ? ` <span class="badge red">${total}</span>` : ''}</h2>
+    <p class="small">Notes, photos and events people reported. Look at each within a day: remove what breaks the <a href="terms.html" target="_blank" rel="noopener">Terms</a>, keep what doesn’t. Reported groups, team-up posts, newsletters and casting calls are in their own lists below.</p>
+    ${total ? notes.map(noteCard).join('') + photos.map(photoCard).join('') + events.map(eventCard).join('')
+      : '<div class="card empty"><b>Nothing reported</b>Reports on plan notes, plan photos and events show up here.</div>'}`;
+}
+
 // Team up posts (scripts/add_teamups.sql): reported ones first. Three reports
 // hide a post on their own; unhide it if the reports were wrong.
 function teamSection() {
@@ -1053,7 +1091,8 @@ function teamCard(c) {
         ${c.hidden_at ? '<span class="badge dark">hidden</span>' : ''}${c.reported_hidden_at ? '<span class="badge red">hidden by reports</span>' : ''}</div>
     ${c.details ? `<p class="small pre" style="margin:6px 0">${esc(String(c.details).slice(0, 600))}</p>` : ''}
     <div class="tiny">${esc(c.group?.name ? `👥 ${c.group.name}` : `by ${c.by || 'someone'}`)} · posted ${esc(ago(c.posted))} · ${num(c.replies)} replies${c.reports ? ` · <span class="overdue">${num(c.reports)} reports${Array.isArray(c.reasons) && c.reasons.length ? `: ${esc(c.reasons.join(', '))}` : ''}</span>` : ''}</div>
-    <div class="acts">${hidden ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}${c.open ? btn('close', 'Close') : ''}</div></div>`;
+    <div class="acts">${hidden ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}${c.open ? btn('close', 'Close') : ''}
+      ${c.reports && !hidden ? `<button class="ghost sm" data-act="tmreview" data-code="${code}" data-action="unhide" data-cleared="1">Keep (report was wrong)</button>` : ''}</div></div>`;
 }
 
 // Newsletters (scripts/add_newsletters.sql): public ones wait here before
@@ -1171,6 +1210,7 @@ function groupCard(g) {
       ${g.listing !== 'listed' ? btn('list', 'List', 'btn sm') : ''}
       ${['pending', 'suggested'].includes(g.listing) ? btn('reject', 'Reject', 'ghost sm danger') : ''}
       ${g.hidden_at || g.reported_hidden_at ? btn('unhide', 'Unhide') : btn('hide', 'Hide', 'ghost sm danger')}
+      ${g.reports && !g.hidden_at && !g.reported_hidden_at ? `<button class="ghost sm" data-act="greview" data-code="${code}" data-action="unhide" data-cleared="1">Keep (report was wrong)</button>` : ''}
       ${g.listing !== 'private' ? btn('private', 'Make private') : ''}
       <button class="ghost sm" data-act="editGroup" data-code="${code}">Edit</button></div></div>`;
 }
@@ -1297,7 +1337,7 @@ const ACTIONS = {
     run(b, async () => {
       const note = $('gnote-' + d.code)?.value.trim() || null;
       await rpc('hq_group_review', { p_code: d.code, p_action: d.action, p_note: note });
-      toast({ list: 'Listed', reject: 'Rejected', hide: 'Hidden', unhide: 'Unhidden', private: 'Made private' }[d.action] || 'Done');
+      toast(d.cleared ? 'Reports cleared' : { list: 'Listed', reject: 'Rejected', hide: 'Hidden', unhide: 'Unhidden', private: 'Made private' }[d.action] || 'Done');
       await loadGroups(); renderGroups(); refreshSoon();
     });
   },
@@ -1317,6 +1357,20 @@ const ACTIONS = {
       await rpc('hq_flyer_reject', { p_code: d.code, p_note: $('fnote-' + d.code)?.value.trim() || null });
       const { error } = await db.storage.from('flyers').remove([d.path]);
       toast(error ? 'Rejected (the photo couldn’t be deleted: try again later)' : 'Rejected and deleted');
+      await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
+  prreview: (d, b) => {
+    const ask = { note: 'Remove this note for everyone?', photo: 'Remove this photo for everyone and delete the file?', event: 'Take this event off the public list? People with its link can still open it.' }[d.kind];
+    if (d.action === 'remove' && !confirm(ask)) return;
+    run(b, async () => {
+      await rpc('hq_plan_report_review', { p_kind: d.kind, p_id: d.id, p_action: d.action });
+      let said = d.action === 'keep' ? 'Kept, reports cleared' : 'Removed';
+      if (d.action === 'remove' && d.kind === 'photo' && d.path) {
+        const { error } = await db.storage.from('plan-photos').remove([d.path]);
+        said = error ? 'Taken down (the file couldn’t be deleted: try again later)' : 'Removed and deleted';
+      }
+      toast(said);
       await loadGroups(); renderGroups(); refreshSoon();
     });
   },
@@ -1342,7 +1396,7 @@ const ACTIONS = {
     if (d.action === 'hide' && !confirm('Hide this post everywhere?')) return;
     run(b, async () => {
       await rpc('hq_team_call_review', { p_code: d.code, p_action: d.action });
-      toast({ hide: 'Hidden', unhide: 'Unhidden', close: 'Closed' }[d.action] || 'Done');
+      toast(d.cleared ? 'Reports cleared' : { hide: 'Hidden', unhide: 'Unhidden', close: 'Closed' }[d.action] || 'Done');
       await loadGroups(); renderGroups(); refreshSoon();
     });
   },
