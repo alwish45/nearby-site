@@ -211,15 +211,15 @@ describe('voting and answering', () => {
     });
   });
 
-  test('a full plan (300 people) says so for votes and answers, and who to ask', async () => {
+  test('a full plan (300 people) says so for votes and answers', async () => {
     const full = () => fail('this vote is full');
     await withPlan(makePoll({ options: [opt(), opt()] }), { name: 'Sam', rpc: { toggle_vote: full } }, async t => {
       await t.page.click('.opt[data-i="0"]');
-      assert.equal(await t.waitDialog(), 'This plan is full (300 people). Ask the organizer.');
+      assert.equal(await t.waitDialog(), 'This plan is full (300 people).');
     });
     await withPlan(dinnerDrinks(), { name: 'Sam', rpc: { set_down: full } }, async t => {
       await t.page.click('[data-rsvp="in"]');
-      assert.equal(await t.waitDialog(), 'This plan is full (300 people). Ask the organizer.');
+      assert.equal(await t.waitDialog(), 'This plan is full (300 people).');
     });
   });
 

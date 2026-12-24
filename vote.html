@@ -34,7 +34,7 @@
   .grow { flex:1; min-width:0; }
   .t { font-weight:800; }
   .m { color:var(--muted); font-size:14px; }
-  .who { color:var(--muted); font-size:12px; margin-top:4px; }
+  .who { color:var(--muted); font-size:13px; margin-top:4px; }
   .n { font-size:22px; font-weight:800; }
   .cta { display:block; text-align:center; text-decoration:none; background:var(--ink); color:#f5f8fc; font-weight:800; border-radius:14px; padding:15px; margin-top:16px; }
   .cta.orange { background:var(--fill); }
@@ -76,7 +76,7 @@
   .suggest { display:block; width:100%; font:inherit; font-weight:800; color:#a8321f; background:none; border:1.5px dashed var(--accent); border-radius:14px; padding:13px; margin:0 0 10px; cursor:pointer; }
   .pick { display:flex; align-items:center; gap:10px; width:100%; text-align:left; font:inherit; color:inherit; background:#fff; border:1px dashed var(--line); border-radius:12px; padding:10px 12px; margin:0 0 8px; }
   .pick { align-items:flex-start; border-style:solid; }
-  .pick .plus { font:inherit; color:var(--accent); font-weight:800; font-size:14px; white-space:nowrap; align-self:center; background:var(--soft); border:1.5px solid #f4d3cc; border-radius:999px; padding:8px 12px; cursor:pointer; }
+  .pick .plus { font:inherit; color:#a8321f; font-weight:800; font-size:14px; white-space:nowrap; align-self:center; background:var(--soft); border:1.5px solid #f4d3cc; border-radius:999px; padding:8px 12px; cursor:pointer; }
   .detbtn { font:inherit; font-size:13px; font-weight:800; color:#a8321f; background:#fdf1ee; border:1px solid #f4d3cc; border-radius:999px; padding:10px 14px; margin-right:8px; cursor:pointer; }
   .details { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:12px; margin:-6px 0 14px; text-align:left; }
   .details img { width:100%; max-height:180px; object-fit:cover; border-radius:10px; margin-bottom:8px; }
@@ -96,7 +96,7 @@
   .whenrow { display:flex; align-items:center; justify-content:center; gap:18px; margin:6px 0 4px; }
   .whenstep { width:48px; height:48px; border-radius:24px; border:1.5px solid #d6dfe9; background:#fff; font-size:26px; font-weight:800; cursor:pointer; }
   .whentime { font-size:34px; font-weight:900; color:#c93f2a; min-width:140px; text-align:center; letter-spacing:-1px; }
-  .whentime.dim { color:#97a4b5; }
+  .whentime.dim { color:#7f8da0; }
   .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#0e1a2b; color:#fff; font-weight:800; padding:10px 18px; border-radius:999px; z-index:60; font-size:15px; }
   .askname input { margin:12px 0 0; width:100%; box-sizing:border-box; }
   .people { display:flex; align-items:center; gap:8px; margin:-6px 0 12px; text-align:left; }
@@ -242,14 +242,25 @@ const longDay = d => (d ? new Date(d + 'T12:00:00').toLocaleDateString('en-US', 
 
 async function rpc(fn, body) {
   // A stalled phone connection gives up after 20s, so a save can't freeze the page (the callers say Try again).
-  const signal = typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(20000) : undefined;
+  // Older iPhones have no AbortSignal.timeout: an AbortController and a timer do the same.
+  const ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = ctl ? setTimeout(() => ctl.abort(), 20000) : null;
   let r;
-  try { r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal }); }
+  try { r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctl ? ctl.signal : undefined }); }
   catch (e) { throw new Error(e && (e.name === 'TimeoutError' || e.name === 'AbortError') ? 'That took too long. Check your connection and try again.' : 'Couldn’t connect. Check your connection and try again.'); }
+  finally { if (timer) clearTimeout(timer); }
   const j = await r.json().catch(() => null);
   if (!r.ok) throw new Error((j && j.message) || 'Something went wrong');
   return j;
 }
+// What to tell someone when a save fails: no connection (rpc's own words), the
+// plan was just set, or it's full; else the caller's "Try again".
+// "Ana, Ben, … and 292 more": a plan can have 300 people, so name lists stop at 8.
+const nameList = list => { const a = list.filter(Boolean); return a.length > 9 ? `${a.slice(0, 8).map(esc).join(', ')} and ${a.length - 8} more` : a.map(esc).join(', '); };
+const saveErr = (e, msg) => {
+  const m = (e && e.message) || '';
+  return /Check your connection/.test(m) ? m : /plan is set/.test(m) ? 'The plan was just set, so voting is closed.' : /is full/.test(m) ? 'This plan is full (300 people).' : msg;
+};
 
 let poll = null;
 // What kind of place each option is, its address and a line about it, read
@@ -479,7 +490,7 @@ function render() {
       const opts = idxs.map(i => {
         const o = poll.options[i];
         const n = poll.counts[i] || 0, pct = people && !fixed ? Math.min(100, Math.round(n / people * 100)) : 0;
-        const names = poll.voters.filter(v => v.option === i).map(v => esc(v.name)).join(', ');
+        const names = nameList(poll.voters.filter(v => v.option === i).map(v => v.name));
         const when = [o.valid_from && o.valid_from > isoDay(utahNow()) ? day(o.valid_from) : '', o.start_time ? t12(o.start_time) : ''].filter(Boolean).join(' ');
         const img = /^https:\/\//.test(o.image_url || '') ? `<img class="thumb" src="${esc(o.image_url)}" alt="" loading="lazy" onerror="this.remove()">` : '';
         const deal = o.price_info && !/^\s*tickets\s*$/i.test(o.price_info) ? `<span class="deal">${esc(o.price_info)}</span>` : '';
@@ -609,7 +620,8 @@ function render() {
   }));
   app.querySelectorAll('textarea[id^="note-"]').forEach(t => t.addEventListener('input', () => { threadTyped[Number(t.id.slice(5))] = t.value; }));
   app.querySelectorAll('[data-about]').forEach(b => b.addEventListener('click', () => { const [pi, i] = b.dataset.about.split('|'); threadAbout[Number(pi)] = i === '' ? null : Number(i); render(); document.getElementById(`note-${pi}`)?.focus(); }));
-  app.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteNote(Number(b.dataset.del))));
+  app.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteNote(Number(b.dataset.del), !!b.dataset.other)));
+  app.querySelectorAll('[data-rep]').forEach(b => b.addEventListener('click', () => reportNote(Number(b.dataset.rep))));
 }
 
 // Where one stop stands: its pick (one place, the leader with its votes, a tie,
@@ -939,7 +951,7 @@ function zoomHtml(win) {
     : '<div class="who" style="margin-top:8px">This vote already has 6 times. Tick the ones that work above.</div>';
   return `<div style="margin-top:10px">
     <button class="suggest" id="zoom" style="margin:0 0 8px">Done</button>
-    <input id="zday" type="date" min="${today}" max="${last}" value="${esc(zoom.day)}" style="margin:0 0 6px">
+    <input id="zday" type="date" aria-label="Day" min="${today}" max="${last}" value="${esc(zoom.day)}" style="margin:0 0 6px">
     <div class="who">${pname ? `✅ ${esc(pname)} is on · ❌ it isn’t · number of places on` : 'Number of places on at each time'}</div>
     <div class="zoom-row"><button class="zstep" data-zstep="-120" ${c <= FIRST_T + 90 ? 'disabled' : ''} aria-label="Earlier times">‹</button>
       <div class="chips">${chips}</div>
@@ -976,7 +988,7 @@ function whenHtml(win = -1) {
   const people = poll.time_people || 0;
   const rows = times.map((s, i) => {
     const n = counts[i] || 0, pct = people ? Math.min(100, Math.round(n / people * 100)) : 0;
-    const names = (poll.time_voters || []).filter(v => v.time === i).map(v => esc(v.name)).join(', ');
+    const names = nameList((poll.time_voters || []).filter(v => v.time === i).map(v => v.name));
     return `<button class="opt ${mineT.includes(i) ? 'mine' : ''}" data-time="${i}" ${poll.closed ? 'disabled' : ''}>
       <span class="bar ${n && n === topT ? 'win' : ''}" style="width:${pct}%"></span>
       <span class="row"><span class="grow">
@@ -999,8 +1011,8 @@ function whenHtml(win = -1) {
       ${plan && poll.options.length > 1 ? `<div class="fit-line">${esc(fitLine(placesAt(plan.day, plan.time)))}</div>` : ''}
     </span></span></div>` : '';
   const form = addingTime ? `<div class="how" style="margin-top:8px">
-      <input id="tday" type="date" min="${today}" max="${last}" value="${esc(plan ? (plan.day < today ? today : plan.day) : poll.plan_day && poll.plan_day > today ? poll.plan_day : today)}" style="margin:0">
-      <input id="ttime" type="time" step="900" value="${esc(plan ? plan.time : starts.length ? String(starts[0].start_time).slice(0, 5) : '19:00')}" style="margin:0">
+      <input id="tday" type="date" aria-label="Day" min="${today}" max="${last}" value="${esc(plan ? (plan.day < today ? today : plan.day) : poll.plan_day && poll.plan_day > today ? poll.plan_day : today)}" style="margin:0">
+      <input id="ttime" type="time" aria-label="Time" step="900" value="${esc(plan ? plan.time : starts.length ? String(starts[0].start_time).slice(0, 5) : '19:00')}" style="margin:0">
     </div><div id="tfit"></div><button class="downbtn" id="savetime">Add this time</button>` : '';
   if (!suggestOn() && !times.length && !planCard) return '';
   return `<div class="box"><h2>When works?</h2>
@@ -1025,7 +1037,7 @@ async function toggleTime(i) {
   return once(async () => {
     const n = myName(); if (n) nameAsk = false;
     try { poll = await rpc('toggle_time', { p_code: code, p_voter_key: me, p_index: i, p_name: n }); render(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /plan is set/.test(e.message) ? 'The plan is set, so the day can’t change now.' : /full/.test(e.message) ? 'This plan is full (300 people). Ask the organizer.' : "Couldn't save that. Try again."); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /plan is set/.test(e.message) ? 'The plan is set, so the day can’t change now.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
 function addTime() {
@@ -1291,7 +1303,7 @@ function redrawFeed() {
 const typingIn = () => { const id = (document.activeElement && document.activeElement.id) || ''; return ['name', 'note', 'find', 'zday', 'phone', 'mailin', 'owntitle', 'ownplace', 'bringitem'].includes(id) || id.startsWith('note-'); };
 const agoText = at => { const m = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : new Date(at).toLocaleDateString('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric' }); }; // Utah's day, not UTC's
-const noteRow = c => `<div class="cnote"><div><b>${c.mine ? 'You' : esc(c.name)}</b> <span class="who">${esc(agoText(c.at))}</span>${c.mine ? ` <button class="del" data-del="${Number(c.id)}">Delete</button>` : ''}</div><div>${esc(c.body)}</div></div>`;
+const noteRow = c => `<div class="cnote"><div><b>${c.mine ? 'You' : esc(c.name)}</b> <span class="who">${esc(agoText(c.at))}</span>${c.mine ? ` <button class="del" data-del="${Number(c.id)}">Delete</button>` : `${isOrg() ? ` <button class="del" data-del="${Number(c.id)}" data-other="1">Remove</button>` : ''} <button class="del" data-rep="${Number(c.id)}">Report</button>`}</div><div>${esc(c.body)}</div></div>`;
 const notesOpen = () => !(poll.closed && new Date(poll.closes_at).getTime() < Date.now() - 864e5);
 // Each stop's own thread ("Can we do 10:30?"), under its places. Shown when it
 // has comments or its "Comment" button is tapped. Needs comments with a part.
@@ -1365,7 +1377,7 @@ function setMail(email) {
       poll.my_email = saved || null; lastWrite = Date.now(); render();
       toast(saved ? (poll.final ? 'Done. The plan is on its way to your inbox.' : 'Done. We’ll email you when it’s set.') : 'No more emails about this plan.');
     } catch (e) {
-      alert(/look like an email/.test(e.message) ? 'That doesn’t look like an email address.' : /coming first/.test(e.message) ? 'Vote or say you’re in first.' : /a lot of plans/.test(e.message) ? 'That email has been added to a lot of plans today. Try again tomorrow.' : /full/.test(e.message) ? 'This plan is full (300 people).' : /closed/.test(e.message) ? 'This plan has closed.' : "Couldn't save that. Try again.");
+      alert(/look like an email/.test(e.message) ? 'That doesn’t look like an email address.' : /coming first/.test(e.message) ? 'Vote or say you’re in first.' : /a lot of plans/.test(e.message) ? 'That email has been added to a lot of plans today. Try again tomorrow.' : /full/.test(e.message) ? 'This plan is full (300 people).' : /closed/.test(e.message) ? 'This plan has closed.' : saveErr(e, "Couldn't save that. Try again."));
     }
   });
 }
@@ -1386,11 +1398,16 @@ function orgLink() {
 }
 const orgToken = (new URLSearchParams(location.search).get('org') || '').replace(/[^A-Za-z0-9]/g, '');
 async function acceptOrgLink() {
-  try { history.replaceState(null, '', `${location.pathname}?p=${code}`); } catch {}
+  // The token leaves the address bar once it has worked (or can't): after a
+  // dropped connection it stays, so reloading the page tries again.
+  const clean = () => { try { history.replaceState(null, '', `${location.pathname}?p=${code}`); } catch {} };
   try {
     poll = await rpc('accept_poll_org_link', { p_code: code, p_key: me, p_token: orgToken, p_name: myName() || null });
-    lastWrite = Date.now(); render(); toast('🔑 You’re an organizer of this plan now');
-  } catch (e) { alert(/expired/.test(e.message) ? 'That organizer link has expired or was already used. Ask for a new one.' : 'That organizer link didn’t work. Try again.'); }
+    clean(); lastWrite = Date.now(); render(); toast('🔑 You’re an organizer of this plan now');
+  } catch (e) {
+    if (/expired/.test(e.message)) { clean(); alert('That organizer link has expired or was already used. Ask for a new one.'); }
+    else alert(/Check your connection/.test(e.message) ? `${e.message} Then reload this page.` : 'That organizer link didn’t work. Reload this page to try again.');
+  }
 }
 // The "Stop these emails" link in a plan email: ?p=CODE&stop=TOKEN.
 (async () => {
@@ -1417,7 +1434,7 @@ function textsHtml() {
 }
 function setTexts(phone) {
   return once(async () => { try { poll = await rpc('set_poll_text', { p_code: code, p_voter_key: me, p_phone: phone, p_updates: !!phone }); phoneOpen = false; lastWrite = Date.now(); render(); }
-  catch (e) { alert(/could not find the function/i.test(e.message) ? 'Texts aren’t switched on yet.' : /US phone/.test(e.message) ? 'Enter a US phone number.' : /today/.test(e.message) ? 'That’s a lot of numbers today. Try again tomorrow.' : /too many numbers/.test(e.message) ? 'This vote has too many numbers already.' : "Couldn't save that. Try again."); } });
+  catch (e) { alert(/could not find the function/i.test(e.message) ? 'Texts aren’t switched on yet.' : /US phone/.test(e.message) ? 'Enter a US phone number.' : /today/.test(e.message) ? 'That’s a lot of numbers today. Try again tomorrow.' : /too many numbers/.test(e.message) ? 'This vote has too many numbers already.' : saveErr(e, "Couldn't save that. Try again.")); } });
 }
 // part: a stop's thread, or null for the whole plan.
 async function postNote(part = null) {
@@ -1436,8 +1453,17 @@ async function postNote(part = null) {
   saving = false;
   render();
 }
-async function deleteNote(id) {
-  if (saving || !confirm('Delete your note?')) return;
+// Someone else's note: hidden for this person at once, for everyone once a second person reports it.
+async function reportNote(id) {
+  if (saving || !confirm('Report this note? It’s hidden for you now, and removed for everyone if someone else reports it too.')) return;
+  saving = true;
+  try { poll = await rpc('report_poll_comment', { p_code: code, p_voter_key: me, p_id: id }); lastWrite = Date.now(); toast('Reported · that note is hidden for you'); }
+  catch (e) { alert(/a lot of reports/.test(e.message) ? 'That’s a lot of reports today. Email support@powhour.com about the rest.' : saveErr(e, "Couldn't report that. Try again.")); }
+  saving = false;
+  render();
+}
+async function deleteNote(id, other = false) {
+  if (saving || !confirm(other ? 'Remove this note for everyone?' : 'Delete your note?')) return;
   saving = true;
   try { poll = await rpc('delete_poll_comment', { p_code: code, p_voter_key: me, p_id: id }); lastWrite = Date.now(); }
   catch { alert("Couldn't delete that. Try again."); }
@@ -1562,7 +1588,7 @@ function dayVoteHtml() {
   const long = d => (d === today ? 'Today, ' + day(d) : new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }));
   const rows = times.length ? times.map((t, i) => {
     const n = counts[i] || 0, pct = people ? Math.min(100, Math.round(n / people * 100)) : 0;
-    const names = (poll.time_voters || []).filter(v => v.time === i).map(v => esc(v.name)).join(', ');
+    const names = nameList((poll.time_voters || []).filter(v => v.time === i).map(v => v.name));
     return `<button class="opt ${mineT.includes(i) ? 'mine' : ''}" data-time="${i}"><span class="bar ${i === best ? 'win' : ''}" style="width:${pct}%"></span>
       <span class="row"><span class="grow"><div class="t">📅 ${esc(long(t.day))}${new Set(times.map(x => String(x.time).slice(0, 5))).size > 1 ? ' · ' + esc(t12(t.time)) : ''}</div>
       ${t.day === poll.rain_day ? '<div class="who">🌧️ Rained out</div>' : t.planned ? '<div class="who">The plan</div>' : ''}${i === best ? `<div class="on">${people >= 2 && n === people ? '✅ Works for everyone' : '⭐ Works for the most people'}</div>` : ''}
@@ -1635,7 +1661,7 @@ async function togglePartTime(pi, t) {
   return once(async () => {
     const n = myName(); if (n) nameAsk = false;
     try { poll = await rpc('toggle_part_time', { p_code: code, p_voter_key: me, p_part: pi, p_time: t, p_name: n }); render(); }
-    catch (e) { alert(/6 times/.test(e.message) ? 'This stop already has 6 times. Tick one of those.' : /plan is set/.test(e.message) ? 'The plan is set, so the times can’t change now.' : /closed/.test(e.message) ? 'This vote has closed.' : "Couldn't save that. Try again."); }
+    catch (e) { alert(/6 times/.test(e.message) ? 'This stop already has 6 times. Tick one of those.' : /plan is set/.test(e.message) ? 'The plan is set, so the times can’t change now.' : /closed/.test(e.message) ? 'This vote has closed.' : saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
 
@@ -1908,7 +1934,7 @@ async function addOption(id) {
 }
 function setHow(how) {
   return once(async () => { try { poll = await rpc('set_how', { p_code: code, p_voter_key: me, p_how: how }); render(); }
-  catch { alert("Couldn't save that. Try again."); } });
+  catch (e) { alert(saveErr(e, "Couldn't save that. Try again.")); } });
 }
 
 // A refresh that started before your tap must not undo it on screen, and a
@@ -1959,8 +1985,10 @@ async function vote(i) {
     try { poll = await rpc('toggle_vote', args); }
     catch (e) { if (!/could not find the function/i.test(e.message)) throw e; poll = await rpc('cast_vote', args); }
     render();
+    const mineNow = Array.isArray(poll.my_votes) ? poll.my_votes.includes(i) : poll.my_vote === i;
+    toast(mineNow ? '✓ Vote saved · tap it again to take it back' : 'Vote taken back');
   }
-  catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (300 people). Ask the organizer.' : "Couldn't save your vote. Try again."); }
+  catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save your vote. Try again.")); }
   finally { saving = false; lastWrite = Date.now(); }
 }
 
@@ -1968,7 +1996,7 @@ function setDown(on) { return once(() => setDownNow(on)); }
 async function setDownNow(on) {
   const was = !!poll.i_am_down;
   try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: on, p_name: myName() }); render(); if (on && !was) cheerIn(); }
-  catch (e) { alert(/full/.test(e.message) ? 'This plan is full (300 people). Ask the organizer.' : "Couldn't save that. Try again."); }
+  catch (e) { alert(/full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
 }
 
 // The date a plan is "today" for: until 4am it's still last night.
@@ -1997,8 +2025,8 @@ async function setRsvp(st) {
     const cur = poll.my_rain_check ? null : poll.my_rsvp;
     const next = cur === st ? null : st;
     if (nameAsk && myName()) nameAsk = false;
-    try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); if (next === 'in' && cur !== 'in') cheerIn(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (300 people). Ask the organizer.' : "Couldn't save that. Try again."); }
+    try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); if (next === 'in' && cur !== 'in') cheerIn(); else if (next && next !== cur) toast(next === 'maybe' ? '✓ Saved: maybe' : next === 'out' ? '✓ Saved: can’t make it' : '✓ Saved'); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This vote has closed.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
 // Potlucks: "Who's bringing what" (scripts/add_potluck.sql in the app repo).
@@ -2073,14 +2101,14 @@ async function setRainCheck() {
     const on = !poll.my_rain_check;
     try { poll = await rpc('set_rain_check', { p_code: code, p_voter_key: me, p_on: on, p_name: myName() }); render();
       if (on) toast(poll.final ? 'Rain check taken · the organizers know' : 'Rain check taken · suggest a day that works'); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : "Couldn't save that. Try again."); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
 async function setLate(m) {
   if (!(await askNameFirst())) return;
   return once(async () => {
     try { poll = await rpc('set_late', { p_code: code, p_voter_key: me, p_minutes: m, p_name: myName() }); render(); toast(m ? 'Everyone’s been told' : 'Got it · you’re on time'); }
-    catch { alert("Couldn't save that. Try again."); }
+    catch (e) { alert(saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
 async function rainCheckPlan() {
@@ -2508,7 +2536,7 @@ function ticketsHtml(o) {
 async function toggleTicket(id) {
   if (!(await askNameFirst())) return;
   return once(async () => { try { poll = await rpc('toggle_poll_ticket', { p_code: code, p_voter_key: me, p_deal_id: id, p_name: myName() }); render(); }
-    catch (e) { alert(/could not find the function/i.test(e.message) ? 'Tickets aren’t switched on yet.' : /closed/.test(e.message) ? 'This plan has closed.' : "Couldn't save that. Try again."); } });
+    catch (e) { alert(/could not find the function/i.test(e.message) ? 'Tickets aren’t switched on yet.' : /closed/.test(e.message) ? 'This plan has closed.' : saveErr(e, "Couldn't save that. Try again.")); } });
 }
 // A plan with a show in it (scripts/add_shows.sql in the app repo): how
 // everyone's getting there, and a festival's lineup, where friends pick sets
@@ -2579,14 +2607,14 @@ async function setRide(role, seats) {
   if (role && !(await askNameFirst())) return;
   return once(async () => {
     try { rides = await rpc('set_poll_ride', { p_code: code, p_voter_key: me, p_name: myName(), p_role: role, p_seats: seats }); render(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : /full/.test(e.message) ? 'This plan is full.' : /coming first/.test(e.message) ? 'Vote or say you’re in first, so everyone knows who you are.' : 'Couldn’t save that. Try again.'); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : /full/.test(e.message) ? 'This plan is full.' : /coming first/.test(e.message) ? 'Vote or say you’re in first, so everyone knows who you are.' : saveErr(e, 'Couldn’t save that. Try again.')); }
   });
 }
 async function toggleSet(dealId, key) {
   if (!(await askNameFirst())) return;
   return once(async () => {
     try { setRows = await rpc('toggle_poll_set', { p_code: code, p_voter_key: me, p_deal_id: dealId, p_set_key: key, p_name: myName() }) || []; render(); }
-    catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : 'Couldn’t save that. Try again.'); }
+    catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : saveErr(e, 'Couldn’t save that. Try again.')); }
   });
 }
 // The person who started it, or a co-organizer they picked (get_poll's is_organizer).
@@ -2652,12 +2680,25 @@ async function lockIn(kept = null, chosen = null) {
       (top ? lead : poll.options.map((_, i) => i)).map(i => ({ v: i, label: placeName(poll.options[i]) })), 'Lock this one in');
     if (pick == null) return;
     final.option = pick;
+    // The time people picked goes with it (the app does the same): the one in
+    // the lead, or the organizer's pick when times are tied. It was left out,
+    // so "It's set" showed no time and the calendar entry was all day.
+    let slot = leadSlot();
+    const tc = poll.time_counts || [], ttop = Math.max(0, ...tc), tied = ttop ? tc.map((x, i) => (x === ttop && (poll.times || [])[i] ? i : -1)).filter(i => i >= 0) : [];
+    if (!slot && tied.length > 1) {
+      const ti = await askPick(tied.some(i => poll.times[i].time) ? 'Which time?' : 'Which day?', 'These are tied. Pick one to go with.',
+        tied.map(i => ({ v: i, label: `${longDay(poll.times[i].day)}${poll.times[i].time ? ' at ' + t12(String(poll.times[i].time).slice(0, 5)) : ''}` })), 'Use this one');
+      if (ti == null) return;
+      slot = poll.times[ti];
+    }
+    if (slot && slot.day) final.day = slot.day;
+    if (slot && slot.time) final.time = String(slot.time).slice(0, 5);
   }
   // The day: one day's plan keeps its day; else the day most people can make (pick if tied), else the plan's.
   const ds = [...new Set(parts.map(partDay))];
   if (kept) final.day = kept; // the day kept from a plan for each day (its stops may have no date of their own)
   else if (ds.length === 1 && parts.some(q => q.date) && dayOptions().includes(ds[0])) final.day = ds[0];
-  else if (!multiDay() && Array.isArray(poll.times) && poll.times.length) {
+  else if (!final.day && !multiDay() && Array.isArray(poll.times) && poll.times.length) {
     const c = poll.time_counts || [], top = Math.max(0, ...c), lead = c.map((x, i) => (x === top && top ? i : -1)).filter(i => i >= 0);
     if (lead.length === 1) final.day = poll.times[lead[0]].day;
     else if (lead.length > 1) { const d = await askPick('Which day?', 'These days are tied. Pick one.', lead.map(i => ({ v: poll.times[i].day, label: longDay(poll.times[i].day) })), 'Use this day'); if (!d) return; final.day = d; }
