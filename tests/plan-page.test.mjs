@@ -102,9 +102,9 @@ describe('page loads', () => {
 
   test('a locked plan: set, the picks marked, nothing to vote on', async () => {
     await withPlan(dinnerDrinks({ final: { parts: [1, 2], day: FRI } }), async t => {
-      assert.equal(await t.text('.final h2'), '✅ It’s set · Fri, Nov 27');
-      assert.match(await t.text('.sub'), /The plan is set/);
-      assert.equal(await t.text('#step-in h2'), 'It’s set. Are you in?');
+      assert.equal(await t.text('.final h2'), '✅ It’s final · Fri, Nov 27');
+      assert.match(await t.text('.sub'), /The plan is final/);
+      assert.equal(await t.text('#step-in h2'), 'It’s final. Are you in?');
       assert.equal(await count(t, '.opt[data-i]:not([disabled])'), 0);
       assert.match(await t.page.locator('.opt[data-i="1"]').getAttribute('class'), /final-pick/);
       assert.match(await t.page.locator('.opt[data-i="0"]').getAttribute('class'), /dim/);
@@ -133,7 +133,7 @@ describe('page loads', () => {
   test('a vote closed today: says so, no adding (notes stay open for a day)', async () => {
     const poll = makePoll({ closed: true, closes_at: '2026-11-26T06:00:00Z', options: [opt(), opt()] });
     await withPlan(poll, async t => {
-      assert.match(await t.text('.sub'), /This vote has closed\./);
+      assert.match(await t.text('.sub'), /Voting has closed\./);
       assert.equal(await count(t, '.opt[data-i]:not([disabled])'), 0);
       assert.equal(await count(t, '#fab'), 0);
       assert.equal(await count(t, '#stopopen'), 0);
@@ -207,7 +207,7 @@ describe('voting and answering', () => {
     await withPlan(poll, { name: 'Sam', rpc: { toggle_vote: () => fail('This vote is closed') } }, async t => {
       await t.page.click('.opt[data-i="0"]');
       await t.waitCall('toggle_vote');
-      assert.equal(await t.waitDialog(), 'This vote has closed.');
+      assert.equal(await t.waitDialog(), 'Voting has closed.');
     });
   });
 
@@ -365,10 +365,10 @@ describe('where it stands', () => {
   test('every stop picked: ready to lock in (organizer and friend wording)', async () => {
     const poll = dinnerDrinks({ counts: [2, 1, 0] });
     await withPlan(poll, async t => {
-      assert.equal(await t.text('.standfoot'), 'Every stop has a pick. The organizers lock it in.');
+      assert.equal(await t.text('.standfoot'), 'Every stop has a pick. The organizers make it final.');
       assert.match(await t.page.locator('.standfoot').getAttribute('class'), /ok/);
     });
-    await withPlan({ ...poll, is_organizer: true }, async t => assert.equal(await t.text('.standfoot'), 'Every stop has a pick. Lock it in below when the group has decided.'));
+    await withPlan({ ...poll, is_organizer: true }, async t => assert.equal(await t.text('.standfoot'), 'Every stop has a pick. Make it final below when the group has decided.'));
   });
 
   test('a plan for each day: a tied day is still open; a leading day counts', async () => {
@@ -376,7 +376,7 @@ describe('where it stands', () => {
       assert.equal(await t.text('.standfoot'), '📅 The day is tied\nStill open: the day. Tick the days that work for you.');
     });
     await withPlan(eachDay({ time_counts: [2, 1] }), async t => {
-      assert.equal(await t.text('.standfoot'), '📅 Fri, Nov 27 works for the most people · its plan is the one that counts\nEvery stop has a pick. The organizers lock it in.');
+      assert.equal(await t.text('.standfoot'), '📅 Fri, Nov 27 works for the most people · its plan is the one that counts\nEvery stop has a pick. The organizers make it final.');
     });
   });
 });
@@ -834,7 +834,7 @@ describe('organizers', () => {
       const [text] = await t.page.evaluate(() => window.__shared);
       assert.match(text, /^Friday night/);
       assert.match(text, /Say if you’re in \(no app needed\): .*\?p=test123$/);
-      assert.equal(await t.text('.toast'), 'It’s set · send it to the group so everyone knows');
+      assert.equal(await t.text('.toast'), 'It’s final · send it to the group so everyone knows');
     });
   });
 
@@ -852,7 +852,7 @@ describe('organizers', () => {
       await t.page.click('#lockin');
       const b = await t.waitCall('lock_poll');
       assert.deepEqual(b, { p_code: CODE, p_creator_key: VOTER, p_final: { parts: [0, 2], day: FRI } });
-      assert.equal(t.state.dialogs.at(-1).message, 'Lock it in? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.');
+      assert.equal(t.state.dialogs.at(-1).message, 'Make it final? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.');
       await t.page.waitForSelector('.final');
       assert.equal(await count(t, '#unlockbtn'), 1);
       assert.equal(await count(t, '#lockin'), 0);

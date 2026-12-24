@@ -37,7 +37,7 @@ test('a plan’s preview says when, where and how many are going', () => {
   // Set: the picked places, in order.
   p = PREVIEW.plan(makePoll({ title: 'Friday crew', plan_day: '2026-12-26', parts, options, final: { parts: [0, 2] }, rsvp: { in: ['Sam'], maybe: [], out: [] } }));
   assert.equal(p.title, 'Friday crew ✅');
-  assert.match(p.description, /^Sat, Dec 26 · 7pm · Red Iguana, then Kilby Court · 1 going\. It’s set\./);
+  assert.match(p.description, /^Sat, Dec 26 · 7pm · Red Iguana, then Kilby Court · 1 going\. It’s final\./);
   // One place: an invite. Nothing to say yet: just the ask.
   p = PREVIEW.plan(makePoll({ title: 'Tacos?', plan_day: null, options: [opt({ business: 'Taco Spot' })] }));
   assert.equal(p.title, 'Tacos? 🙌');

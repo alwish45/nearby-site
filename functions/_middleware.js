@@ -87,7 +87,7 @@ function planPreview(p) {
   const count = going ? `${going} going` : voted ? plural(voted, 'vote') : '';
   const vote = !f && opts.length > 1;
   const ended = p.closed && !f;
-  const ask = ended ? 'This plan has ended.' : f ? 'It’s set. Tap to say if you’re in, no app needed.' : vote ? 'Tap to vote and say if you’re in, no app needed.' : 'Tap to say if you’re in, no app needed.';
+  const ask = ended ? 'This plan has ended.' : f ? 'It’s final. Tap to say if you’re in, no app needed.' : vote ? 'Tap to vote and say if you’re in, no app needed.' : 'Tap to say if you’re in, no app needed.';
   return {
     title: `${title} ${f ? '✅' : vote ? '🗳️' : '🙌'}`,
     description: clip(`${[when, where, count].filter(Boolean).join(' · ')}${when || where || count ? '. ' : ''}${ask}`, 190),
