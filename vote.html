@@ -620,7 +620,8 @@ function render() {
   }));
   app.querySelectorAll('textarea[id^="note-"]').forEach(t => t.addEventListener('input', () => { threadTyped[Number(t.id.slice(5))] = t.value; }));
   app.querySelectorAll('[data-about]').forEach(b => b.addEventListener('click', () => { const [pi, i] = b.dataset.about.split('|'); threadAbout[Number(pi)] = i === '' ? null : Number(i); render(); document.getElementById(`note-${pi}`)?.focus(); }));
-  app.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteNote(Number(b.dataset.del))));
+  app.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => deleteNote(Number(b.dataset.del), !!b.dataset.other)));
+  app.querySelectorAll('[data-rep]').forEach(b => b.addEventListener('click', () => reportNote(Number(b.dataset.rep))));
 }
 
 // Where one stop stands: its pick (one place, the leader with its votes, a tie,
@@ -1302,7 +1303,7 @@ function redrawFeed() {
 const typingIn = () => { const id = (document.activeElement && document.activeElement.id) || ''; return ['name', 'note', 'find', 'zday', 'phone', 'mailin', 'owntitle', 'ownplace', 'bringitem'].includes(id) || id.startsWith('note-'); };
 const agoText = at => { const m = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : new Date(at).toLocaleDateString('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric' }); }; // Utah's day, not UTC's
-const noteRow = c => `<div class="cnote"><div><b>${c.mine ? 'You' : esc(c.name)}</b> <span class="who">${esc(agoText(c.at))}</span>${c.mine ? ` <button class="del" data-del="${Number(c.id)}">Delete</button>` : ''}</div><div>${esc(c.body)}</div></div>`;
+const noteRow = c => `<div class="cnote"><div><b>${c.mine ? 'You' : esc(c.name)}</b> <span class="who">${esc(agoText(c.at))}</span>${c.mine ? ` <button class="del" data-del="${Number(c.id)}">Delete</button>` : `${isOrg() ? ` <button class="del" data-del="${Number(c.id)}" data-other="1">Remove</button>` : ''} <button class="del" data-rep="${Number(c.id)}">Report</button>`}</div><div>${esc(c.body)}</div></div>`;
 const notesOpen = () => !(poll.closed && new Date(poll.closes_at).getTime() < Date.now() - 864e5);
 // Each stop's own thread ("Can we do 10:30?"), under its places. Shown when it
 // has comments or its "Comment" button is tapped. Needs comments with a part.
@@ -1452,8 +1453,17 @@ async function postNote(part = null) {
   saving = false;
   render();
 }
-async function deleteNote(id) {
-  if (saving || !confirm('Delete your note?')) return;
+// Someone else's note: hidden for this person at once, for everyone once a second person reports it.
+async function reportNote(id) {
+  if (saving || !confirm('Report this note? It’s hidden for you now, and removed for everyone if someone else reports it too.')) return;
+  saving = true;
+  try { poll = await rpc('report_poll_comment', { p_code: code, p_voter_key: me, p_id: id }); lastWrite = Date.now(); toast('Reported · that note is hidden for you'); }
+  catch (e) { alert(/a lot of reports/.test(e.message) ? 'That’s a lot of reports today. Email support@powhour.com about the rest.' : saveErr(e, "Couldn't report that. Try again.")); }
+  saving = false;
+  render();
+}
+async function deleteNote(id, other = false) {
+  if (saving || !confirm(other ? 'Remove this note for everyone?' : 'Delete your note?')) return;
   saving = true;
   try { poll = await rpc('delete_poll_comment', { p_code: code, p_voter_key: me, p_id: id }); lastWrite = Date.now(); }
   catch { alert("Couldn't delete that. Try again."); }
