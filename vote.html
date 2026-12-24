@@ -1354,7 +1354,8 @@ function notesHtml(name, typed) {
     ${list.length ? rows : '<p class="m" style="margin:0 0 8px">Anything the group should know? “I can only do after 7”, “Sapa needs a reservation”…</p>'}
     ${open ? `${name === '' ? '<input id="name" maxlength="30" placeholder="Your name (so the group knows who wrote it)" style="margin:8px 0 0">' : ''}
       <textarea id="note" maxlength="300" rows="2" placeholder="Add a note">${esc(typed)}</textarea>
-      <button class="downbtn" id="postnote" style="margin-top:6px">Post</button>` : ''}
+      <button class="downbtn" id="postnote" style="margin-top:6px">Post</button>
+      <p class="who" style="margin:8px 0 0">By posting you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms</a>. Be kind; anything can be reported.</p>` : ''}
     ${open ? textsHtml() : ''}
   </div>`;
 }
