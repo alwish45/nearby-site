@@ -100,6 +100,18 @@ function ownerLinks(d) {
   el.innerHTML = `${d.businesses && d.businesses.claimed ? '' : `Own ${esc(name)}? <a href="claim.html?b=${encodeURIComponent(d.business_id)}">Claim it free</a> · `}<a href="${esc(fix)}">Wrong info, or want it removed? Tell us</a>`;
   el.hidden = false;
 }
+// "Plan Saturday at Kilby Court": the button names the deal's next day, and the plan starts on it.
+function planLink(d, b, over) {
+  const a = document.getElementById('planhere');
+  if (over) { a.href = 'start.html'; return; } // it's ended: a plan can't start with it
+  const run = window.PH && PH.nextRun ? PH.nextRun(d) : null;
+  if (!run) return;
+  a.href = `start.html?${new URLSearchParams({ d: id, day: run.day, ...(run.time ? { time: run.time } : {}) })}`;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' }), days = Math.round((new Date(run.day) - new Date(today)) / 864e5);
+  const word = days === 0 ? (!run.time || run.time >= '17:00' || run.time < '05:00' ? 'tonight' : 'today') : days === 1 ? 'tomorrow'
+    : days < 7 ? new Date(run.day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long' }) : dateText(run.day);
+  a.textContent = `🗓️ Plan ${word} at ${b.name || d.title}`;
+}
 async function load() {
   if (!/^[0-9a-f-]{36}$/.test(id)) { app.innerHTML = '<h1>That link looks incomplete.</h1><p class="sub">Ask your friend to share it again.</p>'; return; }
   let d = null, failed = false;
@@ -114,6 +126,7 @@ async function load() {
   const b = d.businesses || {};
   const menu = safeLink(b.menu_url), site = safeLink(b.website);
   const over = !d.is_active || (d.valid_until && d.valid_until < new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' }));
+  planLink(d, b, over);
   const where = [b.address, b.city].filter(Boolean).join(', ');
   const maps = where ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name || ''} ${where}`)}` : null;
   document.title = `${d.title}${b.name ? ' at ' + b.name : ''} · PowHour`;

@@ -126,6 +126,7 @@ ${sections || '<p class="lead">No events listed for this weekend yet. Check back
   <div class="biz"><b>Hosting something?</b> Businesses can claim their listing free and post events, specials and happy hours. <a href="claim.html">Claim your business</a></div>
   <footer>Updated ${esc(builtAt.toLocaleDateString('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric' }))}. Times can change: check with the venue. <a href="index.html">About PowHour</a> · <a href="privacy.html">Privacy</a></footer>
 </main>
+<script src="app-links.js"></script>
 </body>
 </html>
 `;

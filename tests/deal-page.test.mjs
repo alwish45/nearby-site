@@ -49,7 +49,7 @@ test('shows the deal, the place, when it is on, and what to do next', async () =
   assert.match(text, /Free/);
   assert.match(text, /Directions/);
   assert.match(text, /Send to a friend/);
-  assert.match(text, /Plan a night here with friends/);
+  assert.match(text, /Plan Wednesday at Quarters/);
   // Add to calendar: the ics edge function, for this deal.
   assert.deepEqual(links.filter(([t]) => /calendar/.test(t)).map(([, h]) => h), [`https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics?deal=${ID}`]);
   // No app on Android yet: no Open in app link (it would do nothing), and a note instead of the App Store.

@@ -392,7 +392,14 @@ function more(o, i) {
 // poll but not the page, so index-based taps must be checked against this.
 const stopSig = x => ((x && x.parts) || []).map(q => `${q.name}@${q.date || ''} ${q.time || ''}`).join('|');
 let shownSig = '', shownParts = [];
-function render() {
+// The keyboard's (and a screen reader's) place is kept through a redraw
+// (share-kit.js), and the 10-second refresh redraws only when something changed
+// (or a minute has passed, for the countdown and "5 min ago").
+let drawn = '', drawnAt = 0;
+const pageKey = () => JSON.stringify([poll, bring, rides, fests, setRows, loadFailed]);
+function refresh() { if (pageKey() !== drawn || Date.now() - drawnAt >= 60000) render(); }
+function render() { drawn = pageKey(); drawnAt = Date.now(); if (window.PH && PH.keepFocus) PH.keepFocus(app, renderPage); else renderPage(); }
+function renderPage() {
   shownSig = stopSig(poll); shownParts = (poll && poll.parts) || [];
   if (!poll && loadFailed) { app.innerHTML = '<h1>Couldn’t load the plan</h1><p class="sub">Check your connection. We’ll keep trying every few seconds.</p><button class="linkbtn" onclick="load()">Try again now</button>'; return; }
   if (!poll) { app.innerHTML = '<h1>Plan not found</h1><p class="sub">The link may be incomplete. Ask the person who sent it to send it again.</p>'; return; }
@@ -2043,7 +2050,7 @@ async function loadBring() {
   if (!code || !isPotluckPoll() || bringOff) return;
   try { bring = await rpc('get_poll_bring', { p_code: code, p_voter_key: me }); }
   catch (e) { if (/could not find the function/i.test(e.message || '')) bringOff = true; return; }
-  if (!typingIn() && !saving) render();
+  if (!typingIn() && !saving) refresh();
 }
 function bringHtml(fullyClosed) {
   if (bringOff) return '';
@@ -2556,7 +2563,7 @@ async function loadShowPlan() {
     try { const sh = await rpc('deal_show', { p_deal_id: String(o.deal_id) }); if (sh && sh.festival && (sh.lineup || []).length) fests[o.deal_id] = sh; } catch {}
   }
   if (Object.values(fests).some(Boolean)) { try { setRows = await rpc('get_poll_sets', { p_code: code, p_voter_key: me }) || []; } catch {} }
-  if (!typingIn() && !saving) render();
+  if (!typingIn() && !saving) refresh();
 }
 function showPlanHtml(fullyClosed) {
   if (ridesOff) return '';
@@ -2860,7 +2867,7 @@ async function load() {
   if (fresh && poll && stopSig(fresh) !== stopSig(poll)) { threadOpen.clear(); for (const k in threadTyped) delete threadTyped[k]; moveOpen = null; if (typeof addPart === 'number') adding = false; ptOpen.clear(); }
   if (fresh !== undefined) poll = fresh;
   // Don't redraw under someone typing their name, a note or a search, or picking a time.
-  if (!addingTime && !typingIn()) render();
+  if (!addingTime && !typingIn()) refresh();
   loadInfo();
   loadBring();
   loadShowPlan();

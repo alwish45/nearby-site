@@ -348,12 +348,13 @@ function landing() {
     if (q.trim().length < 2) { list.innerHTML = ''; return; }
     timer = setTimeout(async () => {
       const ask = ++latest, term = q.trim().replace(/[%*,()]/g, ' ');
-      let rows = [];
-      try { rows = await get(`businesses?select=id,name,city,address&name=ilike.*${encodeURIComponent(term)}*&order=name&limit=15`); } catch {}
+      let rows = [], failed = false;
+      try { rows = await get(`businesses?select=id,name,city,address&name=ilike.*${encodeURIComponent(term)}*&order=name&limit=15`); } catch { failed = true; }
       if (ask !== latest) return;
       list.innerHTML = rows.length
         ? rows.map(r => `<li><a href="menu.html?b=${esc(r.id)}"><b>${esc(r.name)}</b><span class="small">${esc(r.address || r.city || '')}</span></a></li>`).join('')
-        : '<li class="small">No match yet. Try a shorter name.</li>';
+        : failed ? '<li class="small" role="alert">Couldn’t search right now. Check your connection and try again.</li>'
+          : '<li class="small">No match yet. Try a shorter name.</li>';
     }, 300);
   });
 }

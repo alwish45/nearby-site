@@ -179,5 +179,6 @@ rpc('local_sources', { p_area: null, p_category: null, p_q: null })
   .then(l => { all = Array.isArray(l) ? l : []; chips(); draw(); })
   .catch(() => { document.getElementById('list').innerHTML = '<div class="card"><p class="empty">Couldn’t load the guide. Try again in a moment.</p></div>'; });
 </script>
+<script src="app-links.js"></script>
 </body>
 </html>

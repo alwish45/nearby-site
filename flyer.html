@@ -122,7 +122,7 @@ function render(state = 'form', err = '') {
       <h1>Send a flyer</h1>
       <p class="sub">${groupName ? `For <b>${esc(groupName)}</b>. ` : ''}Got a poster or flyer for a game, league night, meetup or show? Snap a photo and send it in. We’ll add it as an event on PowHour around Salt Lake, free.</p></div>
     <div class="card">
-      <input class="sr" type="file" id="file" accept="image/*" capture="environment" aria-label="Take or choose a photo of the flyer">
+      <input class="sr" type="file" id="file" accept="image/*" aria-label="Take or choose a photo of the flyer">
       ${photo ? `<img class="preview" src="${esc(photo.url)}" alt="Your flyer"><button class="linkbtn" id="redo" type="button">Use a different photo</button>`
         : `<label class="pick" for="file" style="margin:0"><span class="big">📷</span>Take a photo of the flyer<small>or choose one from your photos</small></label>`}
       <label for="note">Anything the flyer doesn’t say? (optional)</label>

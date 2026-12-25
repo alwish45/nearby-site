@@ -140,6 +140,8 @@ const CATERING = /thanksgiving|catering|caterer|holiday (dinner|meal|feast|buffe
 
 const params = new URLSearchParams(location.search);
 const startDay = (() => { const d = params.get('day') || ''; return /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= TODAY && d <= addDays(TODAY, 60) ? d : TODAY; })();
+// ?time=20:00 (deal.html): a stop time, 5am to 2am that night.
+const startTime = (() => { const t = params.get('time') || ''; return /^([01]\d|2[0-3]):[0-5]\d$/.test(t) && (t >= '05:00' || t <= '02:00') ? t : null; })();
 const startKind = KINDS.some(k => k[0] === params.get('for')) ? params.get('for') : 'place';
 // Near a given spot instead of downtown: visit.html's "Plan with your group" sends
 // ?lat=40.76&lng=-111.89&near=Sample%20Hotel. Only spots in Utah; anything else starts downtown.
@@ -150,15 +152,19 @@ const startAt = (() => {
   return { lat, lng, label: near || 'where you’re staying' };
 })();
 const state = {
-  title: '', kind: startKind, day: startDay, time: KINDS.find(k => k[0] === startKind)[3], picked: [], q: '',
+  title: '', kind: startKind, day: startDay, time: startTime || KINDS.find(k => k[0] === startKind)[3], picked: [], q: '',
   at: startAt, list: null, listKey: '', loadErr: false, ownOpen: false, busy: false, err: '', done: null, shown: 12,
+  ownName: '', ownPlace: '', touched: false, // touched: they've set the day, time or kind themselves
 };
 // Past tonight's start, a plan for today starts on the next half hour instead.
+// (12am to 2am is that night, so it's still to come.)
 function fixTime() {
   if (state.day !== TODAY) return;
   const now = utahNow(), m = now.getHours() * 60 + now.getMinutes();
-  if (mins(state.time) <= m && m < 23 * 60) { const n = Math.ceil((m + 15) / 30) * 30; state.time = `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; }
+  if (mins(state.time) <= m && !(m >= 22 * 60 && mins(state.time) <= 120)) { const n = (Math.ceil((m + 15) / 30) * 30) % 1440; state.time = `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; }
 }
+// After 11pm tonight is over: start on tomorrow, unless the link says a day.
+if (!params.has('day') && utahNow().getHours() >= 23) state.day = addDays(TODAY, 1);
 fixTime();
 
 function goodPlace(d, day) {
@@ -203,7 +209,8 @@ async function loadPlaces() {
     .sort((a, b) => (a.distance_m ?? 1e9) - (b.distance_m ?? 1e9))
     .filter(r => { const k = (r.business_name || r.title || '').toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
   state.shown = 12;
-  render();
+  // Only the list: someone may be typing in a box above or below it.
+  if (!state.done) renderListOnly();
 }
 
 const pickedHas = id => state.picked.some(p => p.deal_id === id);
@@ -235,7 +242,9 @@ function listMarkup(list) {
     : cards + (list.length > state.shown ? `<button class="ghost" type="button" id="more">Show more places</button>` : '');
   return listHtml;
 }
-function render() {
+// The box being typed in keeps its place through a redraw (share-kit.js).
+function render() { if (window.PH && PH.keepFocus) PH.keepFocus(app, renderPage); else renderPage(); }
+function renderPage() {
   if (state.done) return renderDone();
   const list = shownList();
   const chips = KINDS.map(([k, label, icon]) => `<button class="chip" type="button" data-kind="${k}" aria-pressed="${state.kind === k}">${icon} ${esc(label)}</button>`).join('');
@@ -262,9 +271,9 @@ function render() {
     <input type="search" id="q" placeholder="Search places, food, bars, music…" value="${esc(state.q)}" autocomplete="off">
     <div id="list" style="margin-top:10px">${listMarkup(list)}</div>
     ${state.ownOpen ? `<div class="own"><label class="lbl" for="ownname">Your own place</label>
-      <input type="text" id="ownname" maxlength="60" placeholder="Liberty Park, Sam’s house, the climbing gym…">
+      <input type="text" id="ownname" maxlength="60" placeholder="Liberty Park, Sam’s house, the climbing gym…" value="${esc(state.ownName)}">
       <label class="lbl" for="ownplace">Address or area (optional)</label>
-      <input type="text" id="ownplace" maxlength="80" placeholder="600 E 900 S">
+      <input type="text" id="ownplace" maxlength="80" placeholder="600 E 900 S" value="${esc(state.ownPlace)}">
       <button class="btn dark" type="button" id="ownadd">Add it</button></div>`
       : `<button class="ghost" type="button" id="ownopen">＋ Add your own place</button>`}
     <h2><label for="title" style="all:inherit;margin:0">Name it (optional)</label></h2>
@@ -275,7 +284,7 @@ function render() {
   renderBar();
 }
 function autoTitle() {
-  const when = state.day === TODAY ? (mins(state.time) >= 17 * 60 ? 'Tonight' : 'Today') : dayWord(state.day);
+  const when = state.day === TODAY ? (mins(state.time) >= 17 * 60 || mins(state.time) < 5 * 60 ? 'Tonight' : 'Today') : dayWord(state.day);
   if (state.picked.length === 1) return `${when}: ${placeName(state.picked[0])}?`;
   const k = state.kind === 'place' ? 'out' : STOP_NAME[state.kind].toLowerCase();
   return `${when}${state.kind === 'place' ? ' out' : `, ${k}`}?`;
@@ -291,15 +300,17 @@ function renderBar() {
 
 function bind() {
   app.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
-    state.kind = b.dataset.kind; state.time = KINDS.find(k => k[0] === state.kind)[3]; fixTime(); state.shown = 12; render();
+    state.touched = true; state.kind = b.dataset.kind; state.time = KINDS.find(k => k[0] === state.kind)[3]; fixTime(); state.shown = 12; render();
   }));
   app.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => setDay(b.dataset.day)));
   document.getElementById('date').addEventListener('change', e => { if (e.target.value) setDay(e.target.value); });
-  document.getElementById('time').addEventListener('change', e => { if (e.target.value) { state.time = e.target.value.slice(0, 5); renderBar(); } });
+  document.getElementById('time').addEventListener('change', e => { if (e.target.value) { state.touched = true; state.time = e.target.value.slice(0, 5); renderBar(); } });
   document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; state.shown = 12; renderListOnly(); });
   document.getElementById('title').addEventListener('input', e => { state.title = e.target.value; });
   document.getElementById('locate').addEventListener('click', locate);
   document.getElementById('ownopen')?.addEventListener('click', () => { state.ownOpen = true; render(); document.getElementById('ownname').focus(); });
+  document.getElementById('ownname')?.addEventListener('input', e => { state.ownName = e.target.value; });
+  document.getElementById('ownplace')?.addEventListener('input', e => { state.ownPlace = e.target.value; });
   document.getElementById('ownadd')?.addEventListener('click', addOwn);
   document.getElementById('ownname')?.addEventListener('keydown', e => { if (e.key === 'Enter') addOwn(); });
   bindList();
@@ -317,10 +328,12 @@ function renderListOnly() {
 }
 function setDay(d) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < TODAY || d > addDays(TODAY, 60)) return;
-  state.day = d; fixTime();
-  // Places picked from the list are that day's; your own places stay.
-  const dropped = state.picked.filter(p => !p.own).length;
-  state.picked = state.picked.filter(p => p.own);
+  state.touched = true; state.day = d; fixTime();
+  // Places picked from the list are that day's; your own places stay, and so
+  // does the one the link started with when it's on that day.
+  const stays = p => p.own || (p.linked && PH.runsOn(p, d)), before = state.picked.length;
+  state.picked = state.picked.filter(stays);
+  const dropped = before - state.picked.length;
   state.err = dropped ? 'Pick places again for the new day (what’s on changes by day).' : '';
   render(); loadPlaces();
 }
@@ -340,14 +353,14 @@ function addOwn() {
   if (/https?:\/\/|www\./i.test(name + ' ' + place)) { state.err = 'Leave links out of place names.'; render(); return; }
   if (state.picked.length >= MAX) { state.err = `A plan can have up to ${MAX} places.`; render(); return; }
   state.picked.push({ own: true, title: name.slice(0, 60), business_name: place.slice(0, 80) || null });
-  state.ownOpen = false; state.err = ''; render();
+  state.ownOpen = false; state.ownName = state.ownPlace = ''; state.err = ''; render();
 }
 function locate() {
   if (!navigator.geolocation) { state.err = 'This browser can’t share your location.'; render(); return; }
   const b = document.getElementById('locate'); b.textContent = 'Finding you…';
   navigator.geolocation.getCurrentPosition(pos => {
     state.at = { lat: pos.coords.latitude, lng: pos.coords.longitude, label: 'you' };
-    state.picked = state.picked.filter(p => p.own); state.err = ''; render(); loadPlaces();
+    state.picked = state.picked.filter(p => p.own || p.linked); state.err = ''; render(); loadPlaces();
   }, () => { state.err = `Couldn’t get your location, so places are near ${state.at.label}.`; render(); }, { timeout: 10000, maximumAge: 300000 });
 }
 
@@ -429,9 +442,16 @@ async function prefill() {
   const id = (params.get('d') || '').toLowerCase();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return;
   try {
-    const rows = await call(`deals?id=eq.${id}&select=id,title,start_time,end_time,businesses(name,category)`);
+    const rows = await call(`deals?id=eq.${id}&select=id,title,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,businesses(name,category)`);
     const d = rows && rows[0];
-    if (d && !pickedHas(d.id)) { state.picked.unshift({ deal_id: d.id, title: d.title, business_name: d.businesses?.name, category: d.businesses?.category, start_time: d.start_time, end_time: d.end_time }); render(); }
+    if (!d || pickedHas(d.id) || state.done) return;
+    // The plan starts on the day and time the deal is on, unless the link or the person already said.
+    const dayWas = state.day;
+    const kit = window.PH && PH.runsOn && PH.nextRun, run = kit ? PH.nextRun(d) : null;
+    if (run && !state.touched && !(params.get('day') === state.day && PH.runsOn(d, state.day))) { state.day = run.day; if (run.time) state.time = run.time; fixTime(); }
+    state.picked.unshift({ deal_id: d.id, title: d.title, business_name: d.businesses?.name, category: d.businesses?.category, deal_type: d.deal_type, recurring_days: d.recurring_days,
+      valid_from: d.valid_from, valid_until: d.valid_until, start_time: d.start_time, end_time: d.end_time, linked: !!kit });
+    render(); if (state.day !== dayWas) loadPlaces();
   } catch { /* the plan still starts without it */ }
 }
 

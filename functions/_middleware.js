@@ -170,7 +170,8 @@ const attr = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').repla
 // Puts the preview into the page's <title> and og/twitter/description tags
 // (replacing the page's generic ones, adding any it lacks).
 export function injectMeta(html, { title, description, image, url }) {
-  const set = (re, tag) => { if (re.test(html)) html = html.replace(re, tag); else html = html.replace(/<\/head>/i, `${tag}\n</head>`); };
+  // A function, not the text itself: "$$" or "$&" in someone's title is special in a replacement string.
+  const set = (re, tag) => { if (re.test(html)) html = html.replace(re, () => tag); else html = html.replace(/<\/head>/i, () => `${tag}\n</head>`); };
   set(/<title>[\s\S]*?<\/title>/i, `<title>${attr(title)}</title>`);
   for (const [prop, val] of [['og:title', title], ['og:description', description], ['og:image', image], ['og:url', url]]) {
     set(new RegExp(`<meta property="${prop}"[^>]*>`, 'i'), `<meta property="${prop}" content="${attr(val)}">`);
@@ -185,7 +186,7 @@ export function injectMeta(html, { title, description, image, url }) {
 // in first thing in <head>, before the page's scripts read it and before its
 // relative links (img/…, start.html) are resolved.
 export function swapAddress(html, fullPath) {
-  return html.replace(/<head>/i, `<head>\n<script>history.replaceState(null, '', ${JSON.stringify(fullPath)} + location.hash);</script>`);
+  return html.replace(/<head>/i, () => `<head>\n<script>history.replaceState(null, '', ${JSON.stringify(fullPath)} + location.hash);</script>`);
 }
 
 // The public summary, as the page itself would read it. null when there's none.

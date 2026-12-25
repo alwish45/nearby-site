@@ -69,6 +69,48 @@
     })();
   };
 
+  // Redraw a page that refreshes itself, keeping the keyboard's (and a screen
+  // reader's) place: the same button or box is focused again afterwards.
+  PH.keepFocus = function (root, draw) {
+    const a = document.activeElement;
+    let sel = null, at = 0, from = null, to = null;
+    if (a && a !== root && root.contains(a)) {
+      const attrs = a.id ? [['id', a.id]] : [...a.attributes].filter(x => /^data-|^onclick$|^href$/.test(x.name)).map(x => [x.name, x.value]);
+      if (attrs.length) {
+        sel = a.tagName + attrs.map(([k, v]) => `[${k}="${CSS.escape(v)}"]`).join('');
+        at = [...root.querySelectorAll(sel)].indexOf(a);
+        try { from = a.selectionStart; to = a.selectionEnd; } catch {}
+      }
+    }
+    draw();
+    const el = sel && root.querySelectorAll(sel)[at];
+    if (!el || el === document.activeElement) return;
+    el.focus({ preventScroll: true });
+    try { if (from != null) el.setSelectionRange(from, to); } catch {}
+  };
+
+  // Which days a deal is on ('YYYY-MM-DD'), and its next day and a good time to
+  // go, in Utah time: deal.html's "Plan Saturday at…" and start.html's ?d= links.
+  const addDay = (ds, n) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+  const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
+  PH.runsOn = function (d, ds) {
+    const from = String(d.valid_from || '').slice(0, 10), oneOff = d.deal_type === 'limited_run' || d.deal_type === 'flash';
+    const until = String(d.valid_until || (oneOff ? from : '')).slice(0, 10), days = (d.recurring_days || []).map(Number);
+    if ((from && ds < from) || (until && ds > until)) return false;
+    return !days.length || (oneOff && from === until) || days.includes(new Date(ds + 'T12:00:00').getDay());
+  };
+  PH.nextRun = function (d, now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }))) {
+    const p = n => String(n).padStart(2, '0'), today = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`, nowM = now.getHours() * 60 + now.getMinutes();
+    const s = d.start_time ? mins(d.start_time) : null, e = d.end_time ? mins(d.end_time) : null;
+    // Over for today: past its end, or an hour after a start with no end. An end at or before the start is past midnight.
+    const over = e != null && (s == null || e > s) ? nowM >= e : e == null && s != null && nowM > s + 60;
+    // 7pm when that's inside its hours, else its start (plans start 5am to 2am that night).
+    const end = e == null ? null : s != null && e <= s ? e + 1440 : e;
+    const time = s == null || (s >= 120 && s < 300) || (end != null && s <= 1140 && end >= 1200) ? null : d.start_time.slice(0, 5);
+    for (let i = 0; i <= 60; i++) { const ds = addDay(today, i); if (PH.runsOn(d, ds) && !(i === 0 && over)) return { day: ds, time }; }
+    return null;
+  };
+
   // Share a link: the phone's share sheet, else copy it.
   PH.share = async function ({ title, text, url }) {
     try { if (navigator.share) { await navigator.share({ title, text, url }); return 'shared'; } } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }

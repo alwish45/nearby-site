@@ -532,10 +532,10 @@ async function selectLocBiz(id, name, city, address) {
 
   // Show current coordinates
   // The query builder has no .catch(): a failed lookup just shows no coordinates.
-  const { data } = await db.rpc('get_business_coords', { business_id: id }).maybeSingle().then(r => r, () => ({ data: null }));
+  const { data } = await db.rpc('business_locations').eq('business_id', id).maybeSingle().then(r => r, () => ({ data: null }));
   const coordEl = document.getElementById('loc-current');
-  if (data?.lat && data?.lng) {
-    coordEl.textContent = `Current coords: ${data.lat.toFixed(6)}, ${data.lng.toFixed(6)}`;
+  if (data?.latitude && data?.longitude) {
+    coordEl.textContent = `Current coords: ${data.latitude.toFixed(6)}, ${data.longitude.toFixed(6)}`;
   } else {
     coordEl.textContent = 'Current coords: not set';
   }

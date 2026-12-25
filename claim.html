@@ -71,15 +71,21 @@
       <p class="muted">No ads to buy, no fees, no vouchers. Every customer pays your normal price.</p>
     </div>
     <div id="claimbox">
-      <a class="cta" id="openapp" href="#">Claim it in the PowHour app</a>
-      <a class="cta alt" href="https://apps.apple.com/us/app/id6812937568">Get PowHour on the App Store</a>
-      <p class="muted">In the app it takes a few minutes: sign in with your email and we'll confirm you run it (business email, a code on your website, or a quick call to your listed number). Already have the app? The first button opens this business in it.</p>
-      <a class="cta alt" id="mail" href="mailto:support@powhour.com">✉️ Or claim it by email</a>
-      <p class="muted">No app needed: email us from your business email and we'll set it up, and post your first special for you if you send it. Want something fixed or removed instead? Email us that too.</p>
+      <!-- Email first: it works on any device. On an iPhone the App Store goes first (showOne). -->
+      <div id="byemail">
+        <a class="cta" id="mail" href="mailto:support@powhour.com">✉️ Claim it by email</a>
+        <p class="muted">No app needed: email us from your business email and we'll set it up, and post your first special for you if you send it. Want something fixed or removed instead? Email us that too.</p>
+      </div>
+      <div id="byapp">
+        <a class="cta alt" id="store" href="https://apps.apple.com/us/app/id6812937568">Get PowHour on the App Store</a>
+        <p class="muted">In the iPhone app it takes a few minutes: sign in with your email and we'll confirm you run it (business email, a code on your website, or a quick call to your listed number).</p>
+        <div id="haveapp"></div>
+      </div>
     </div>
     <p><a href="claim.html">← Find a different business</a></p>
   </section>
 </main>
+<script src="share-kit.js"></script>
 <script>
 const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
@@ -94,13 +100,21 @@ async function showOne() {
   document.getElementById('one').hidden = false;
   const card = document.getElementById('bizcard');
   card.innerHTML = '<p class="biz">Loading…</p>';
-  let b = null;
+  let b = null, failed = false;
   try {
     const res = await fetch(API + 'rpc/business_preview', { method: 'POST', headers: H, body: JSON.stringify({ target: id }) });
-    if (res.ok) b = await res.json();
-  } catch {}
+    if (res.ok) b = await res.json(); else failed = true;
+  } catch { failed = true; }
+  // A dropped connection isn't an old link.
+  if (failed) {
+    card.innerHTML = '<p class="biz">Couldn’t load this business.</p><p class="muted">Check your connection and try again.</p><button class="cta" id="retry" type="button" style="width:100%;border:0;font-family:inherit;cursor:pointer">Try again</button>';
+    document.getElementById('claimbox').hidden = true;
+    document.getElementById('retry').onclick = showOne;
+    return;
+  }
+  document.getElementById('claimbox').hidden = false;
   if (!b || !b.name) {
-    card.innerHTML = '<p class="biz">We couldn’t find that business.</p><p class="muted">The link may be old. Search for it below.</p>';
+    card.innerHTML = '<p class="biz">We couldn’t find that business.</p><p class="muted">The link may be old. Search for it above.</p>';
     document.getElementById('claimbox').hidden = true;
     document.getElementById('find').hidden = false;
     return;
@@ -119,7 +133,15 @@ async function showOne() {
     document.getElementById('claimbox').hidden = true;
     return;
   }
-  document.getElementById('openapp').href = `nearby://claim/${id}`;
+  // An iPhone can install the app: that way first. A nearby:// link only works
+  // with the app already there, so it's a small link, never the button.
+  const box = document.getElementById('claimbox');
+  if (window.powhourStore && powhourStore().installable) {
+    box.prepend(document.getElementById('byapp'));
+    document.getElementById('store').className = 'cta'; document.getElementById('mail').className = 'cta alt';
+    document.getElementById('mail').textContent = '✉️ Or claim it by email';
+  }
+  document.getElementById('haveapp').innerHTML = window.PH ? PH.openAppLink(`nearby://claim/${id}`) : '';
   document.getElementById('mail').href = `mailto:support@powhour.com?subject=${encodeURIComponent(`Claim ${b.name} on PowHour`)}&body=${encodeURIComponent(`Hi, I run ${b.name}${b.city ? ` in ${b.city}` : ''} and would like to claim the listing.\n\nListing: ${id}\nMy name and role:\nBest phone:\n`)}`;
 }
 
@@ -131,15 +153,16 @@ function search(q) {
   timer = setTimeout(async () => {
     const ask = ++latest;
     const term = q.trim().replace(/[%*,()]/g, ' ');
-    let rows = [];
+    let rows = [], failed = false;
     try {
       const res = await fetch(`${API}businesses?select=id,name,city,address,claimed&name=ilike.*${encodeURIComponent(term)}*&order=name&limit=15`, { headers: H });
-      if (res.ok) rows = await res.json();
-    } catch {}
+      if (res.ok) rows = await res.json(); else failed = true;
+    } catch { failed = true; }
     if (ask !== latest) return;
     list.innerHTML = rows.length
       ? rows.map(r => `<li><a href="claim.html?b=${esc(r.id)}"><b>${esc(r.name)}</b><span class="muted">${esc(r.address || r.city || '')}${r.claimed ? ' · already claimed' : ''}</span></a></li>`).join('')
-      : '<li class="muted">No match yet. Try a shorter name.</li>';
+      : failed ? '<li class="muted" role="alert">Couldn’t search right now. Check your connection and try again.</li>'
+        : '<li class="muted">No match yet. Try a shorter name.</li>';
   }, 300);
 }
 
