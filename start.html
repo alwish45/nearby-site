@@ -108,7 +108,7 @@ const rpc = (fn, body) => call('rpc/' + fn, body);
 const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }));
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (ds, n) => { const [y, m, d] = ds.split('-').map(Number); const x = new Date(Date.UTC(y, m - 1, d + n)); return x.toISOString().slice(0, 10); };
-const TODAY = iso(utahNow());
+let TODAY = iso(utahNow());
 const longDay = ds => new Date(ds + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 const dayWord = ds => ds === TODAY ? 'Today' : ds === addDays(TODAY, 1) ? 'Tomorrow' : longDay(ds);
 const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
@@ -162,11 +162,19 @@ const state = {
 function fixTime() {
   if (state.day !== TODAY) return;
   const now = utahNow(), m = now.getHours() * 60 + now.getMinutes();
-  if (mins(state.time) <= m && !(m >= 22 * 60 && mins(state.time) <= 120)) { const n = (Math.ceil((m + 15) / 30) * 30) % 1440; state.time = `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; }
+  if (mins(state.time) <= m && !(m >= 5 * 60 && mins(state.time) <= 120)) { const n = (Math.ceil((m + 15) / 30) * 30) % 1440; state.time = `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`; }
 }
 // After 11pm tonight is over: start on tomorrow, unless the link says a day.
 if (!params.has('day') && utahNow().getHours() >= 23) state.day = addDays(TODAY, 1);
 fixTime();
+// Left open past midnight: "Tomorrow" was really today, and a plan for "Today" was sent as yesterday's.
+document.addEventListener('visibilitychange', () => {
+  const now = iso(utahNow());
+  if (document.hidden || now === TODAY || state.busy) return;
+  TODAY = now;
+  if (state.day < TODAY) { state.day = TODAY; state.picked = state.picked.filter(p => p.own); fixTime(); }
+  if (!state.done) render();
+});
 
 function goodPlace(d, day) {
   const text = `${d.title || ''} ${d.business_name || ''}`;
@@ -281,14 +289,14 @@ function renderPage() {
     <input type="text" id="title" maxlength="80" placeholder="${esc(autoTitle())}" value="${esc(state.title)}">
     <h2><label for="who" style="all:inherit;margin:0">Your first name</label></h2>
     <input type="text" id="who" maxlength="30" autocomplete="given-name" placeholder="So friends know who’s asking" value="${esc(state.who)}">
-    <p class="note">Shown on the plan. You’re counted as in; change that on the plan any time.</p>
+    <p class="note">Shown on the plan. Add it and you’re counted as in; change that on the plan any time.</p>
     ${state.err ? `<p class="err" role="alert">${esc(state.err)}</p>` : ''}
     ${recent.length ? `<h2>Your recent plans</h2><div class="recent">${recent.map(r => `<a href="vote.html?p=${esc(r.code)}">${esc(r.title || 'Plan')}</a>`).join('')}</div>` : ''}`;
   bind();
   renderBar();
 }
 function autoTitle() {
-  const when = state.day === TODAY ? (mins(state.time) >= 17 * 60 || mins(state.time) < 5 * 60 ? 'Tonight' : 'Today') : dayWord(state.day);
+  const when = state.day === TODAY ? (mins(state.time) >= 17 * 60 || mins(state.time) < 5 * 60 ? 'Tonight' : 'Today') : longDay(state.day); // the day itself: "Tomorrow" would still say so when friends open it on the day
   if (state.picked.length === 1) return `${when}: ${placeName(state.picked[0])}?`;
   const k = state.kind === 'place' ? 'out' : STOP_NAME[state.kind].toLowerCase();
   return `${when}${state.kind === 'place' ? ' out' : `, ${k}`}?`;
@@ -304,11 +312,11 @@ function renderBar() {
 
 function bind() {
   app.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
-    state.touched = true; state.kind = b.dataset.kind; state.time = KINDS.find(k => k[0] === state.kind)[3]; fixTime(); state.shown = 12; render();
+    state.touched = true; state.kind = b.dataset.kind; if (!state.timeSet) state.time = KINDS.find(k => k[0] === state.kind)[3]; fixTime(); state.shown = 12; render();
   }));
   app.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => setDay(b.dataset.day)));
   document.getElementById('date').addEventListener('change', e => { if (e.target.value) setDay(e.target.value); });
-  document.getElementById('time').addEventListener('change', e => { if (e.target.value) { state.touched = true; state.time = e.target.value.slice(0, 5); renderBar(); } });
+  document.getElementById('time').addEventListener('change', e => { if (e.target.value) { state.touched = state.timeSet = true; state.time = e.target.value.slice(0, 5); renderBar(); } });
   document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; state.shown = 12; renderListOnly(); });
   document.getElementById('title').addEventListener('input', e => { state.title = e.target.value; });
   document.getElementById('who').addEventListener('input', e => { state.who = e.target.value; });
@@ -332,7 +340,8 @@ function renderListOnly() {
   bindList();
 }
 function setDay(d) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d < TODAY || d > addDays(TODAY, 60)) return;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+  if (d < TODAY || d > addDays(TODAY, 60)) { state.err = 'Pick a day in the next 60 days.'; alert(state.err); state.err = ''; render(); return; }
   state.touched = true; state.day = d; fixTime();
   // Places picked from the list are that day's; your own places stay, and so
   // does the one the link started with when it's on that day.
@@ -410,10 +419,10 @@ const planUrl = code => new URL(`vote.html?p=${encodeURIComponent(code)}`, locat
 // What the group gets: "Saturday crew · Saturday, Dec 19 7:30pm / Taco Spot or Jazz Bar? 🗳️ / Vote and say if you're in (no app needed): <link>".
 // Naming the places gets more friends to tap.
 function inviteText({ title, names = [], day, time }) {
-  // The title already says the day ("Saturday crew", "Tonight: …"): just the time.
-  const wk = new Date(day + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short' });
-  const named = new RegExp(`\\b${wk}`, 'i').test(title) || (day === TODAY && /\b(today|tonight)\b/i.test(title)) || (day === addDays(TODAY, 1) && /\btomorrow\b/i.test(title));
-  const when = [named ? '' : dayWord(day), t12(time)].filter(Boolean).join(' ');
+  // Just the time when the title says the day in full ("Tonight: …", "Saturday, Dec 19: …"). Not for part
+  // of a word or a day alone: "Sunset hike" and "Friends dinner" lost their day.
+  const named = title.includes(longDay(day)) || (day === TODAY && /\b(today|tonight)\b/i.test(title));
+  const when = [named ? '' : day === TODAY ? 'Today' : longDay(day), t12(time)].filter(Boolean).join(' ');
   const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} or ${names[names.length - 1]}? 🗳️` : names[0] ? `📍 ${names[0]}` : '';
   return [`${title}${when ? ` · ${when}` : ''}`, list, `${names.length > 1 ? 'Vote and say if you’re in' : 'Say if you’re in'} (no app needed):`].filter(Boolean).join('\n');
 }

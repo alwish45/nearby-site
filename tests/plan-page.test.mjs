@@ -852,7 +852,7 @@ describe('organizers', () => {
       await t.page.click('#lockin');
       const b = await t.waitCall('lock_poll');
       assert.deepEqual(b, { p_code: CODE, p_creator_key: VOTER, p_final: { parts: [0, 2], day: FRI } });
-      assert.equal(t.state.dialogs.at(-1).message, 'Make it final? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.');
+      assert.equal(t.state.dialogs.at(-1).message, 'Make it final for Friday, Nov 27? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.');
       await t.page.waitForSelector('.final');
       assert.equal(await count(t, '#unlockbtn'), 1);
       assert.equal(await count(t, '#lockin'), 0);
@@ -995,7 +995,7 @@ describe('times and days', () => {
       assert.deepEqual(await t.waitCall('move_poll_option'), { p_code: CODE, p_creator_key: VOTER, p_option: 1, p_to_part: 1 });
       await t.page.click('[data-move="1"]');
       await t.page.click('[data-movenew="1|18:30"]');
-      assert.deepEqual(await t.waitCall('move_poll_option', 2), { p_code: CODE, p_creator_key: VOTER, p_option: 1, p_time: '18:30', p_date: FRI, p_stop_name: null });
+      assert.deepEqual(await t.waitCall('move_poll_option', 2), { p_code: CODE, p_creator_key: VOTER, p_option: 1, p_time: '18:30', p_stop_name: null }); // no day: the vote picks it
     });
   });
 });

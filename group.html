@@ -479,7 +479,7 @@ function reportSheet() {
     <button class="btn red wide" id="r-send">Send report</button>`);
   s.sheet.querySelector('#r-send').addEventListener('click', async () => {
     const why = (s.sheet.querySelector('input[name="r-why"]:checked') || {}).value || null;
-    try { await rpc('report_group', { p_code: code, p_device: me, p_reason: why }); } catch {}
+    try { await rpc('report_group', { p_code: code, p_device: me, p_reason: why }); } catch { alert('Couldn’t send that. Check your connection and try again.'); return; }
     s.sheet.querySelector('.sbody').innerHTML = '<p class="ok">Thanks. We’ll take a look.</p><button class="ghost" data-close style="width:100%">Close</button>';
   });
 }

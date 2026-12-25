@@ -186,8 +186,9 @@ app.addEventListener('submit', async e => {
   if (s && s !== String(d.start_time || '').slice(0, 5)) fix.start_time = s;
   if (en && en !== String(d.end_time || '').slice(0, 5)) fix.end_time = en;
   if (price && price !== (d.price_info || '')) fix.price_info = price;
-  // A time they emptied: said in words, since a blank isn't a time we can save.
-  const gone = [d.start_time && !s ? 'No start time.' : '', d.end_time && !en ? 'No end time.' : ''].filter(Boolean).join(' ');
+  // Something they emptied: said in words, since a blank isn't a value we can save.
+  const gone = [d.start_time && !s ? 'No start time.' : '', d.end_time && !en ? 'No end time.' : '',
+    d.price_info && !price ? 'No price.' : '', !dated(d) && was.length && !days.length ? 'No set days.' : ''].filter(Boolean).join(' ');
   if (note || gone) fix.note = [gone, note].filter(Boolean).join(' ').slice(0, 300);
   if (!Object.keys(fix).length) { showError(f, 'Change something above, or tell us what’s different.'); return; }
   send(box, d, 'change', fix);

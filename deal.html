@@ -75,6 +75,14 @@ function clock(t) {
 function dateText(d) {
   return new Date(d + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
 }
+const utahDay = (back = 0) => new Date(Date.now() - back * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+// Over once its last day is, or, for a 9pm–2am night, at 2am.
+function isOver(d) {
+  if (!d.is_active) return true;
+  if (!d.valid_until || d.valid_until >= utahDay()) return false;
+  const t = new Date().toLocaleTimeString('en-GB', { timeZone: 'America/Denver' });
+  return !(d.start_time && d.end_time && d.end_time <= d.start_time && d.valid_until === utahDay(1) && t < d.end_time);
+}
 // When it's on: "Wed · 8pm–11pm", "Sat, Dec 6 · 7pm", "Every day".
 function whenText(d) {
   const time = d.start_time ? `${clock(d.start_time)}${d.end_time ? '–' + clock(d.end_time) : ''}` : '';
@@ -85,7 +93,9 @@ function whenText(d) {
   else if (days.length) day = days.map(n => DAYS[n]).join(', ');
   else if (d.valid_from) day = dateText(d.valid_from);
   const until = d.valid_until && d.valid_until !== d.valid_from ? `until ${dateText(d.valid_until)}` : '';
-  return [day, time, until].filter(Boolean).join(' · ');
+  // A weekly or everyday one that hasn't begun says when it does.
+  const starts = d.valid_from && d.valid_from > utahDay() && day !== dateText(d.valid_from) ? `starts ${dateText(d.valid_from)}` : '';
+  return [day, time, starts, until].filter(Boolean).join(' · ');
 }
 
 // A poster, card or table tent with a QR code for this page (qr.html).
@@ -125,7 +135,7 @@ async function load() {
   if (!d) { app.innerHTML = '<h1>We couldn’t find that deal.</h1><p class="sub">It may have ended. There’s plenty more on PowHour.</p>'; return; }
   const b = d.businesses || {};
   const menu = safeLink(b.menu_url), site = safeLink(b.website);
-  const over = !d.is_active || (d.valid_until && d.valid_until < new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' }));
+  const over = isOver(d);
   planLink(d, b, over);
   const where = [b.address, b.city].filter(Boolean).join(', ');
   const maps = where ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name || ''} ${where}`)}` : null;

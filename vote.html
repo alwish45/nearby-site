@@ -337,7 +337,7 @@ async function moveOption(i, to, time) {
   saving = true;
   try {
     poll = await rpc('move_poll_option', { p_code: code, p_creator_key: me, p_option: i,
-      ...(to != null ? { p_to_part: to } : { p_time: time, p_date: from.date || planDayOf() || null, p_stop_name: stopKind(o, time) }) });
+      ...(to != null ? { p_to_part: to } : { p_time: time, ...(from.date ? { p_date: from.date } : {}), /* only a day of its own: the plan's day stamped here beat the vote when it was made final */ p_stop_name: stopKind(o, time) }) });
     moveOpen = null; threadOpen.clear(); adding = false; lastWrite = Date.now();
   } catch (e) { alert(/could not find the function/i.test(e.message) ? 'Moving places isn’t switched on yet.' : /full|6 parts/.test(e.message) ? 'That’s full: a plan has up to 6 stops, each with up to 6 places.' : /plan is set/.test(e.message) ? 'The plan is final, so it can’t change now.' : "Couldn't move that. Try again."); }
   saving = false;
@@ -1050,6 +1050,7 @@ async function toggleTime(i) {
 function addTime() {
   const d = document.getElementById('tday').value, t = document.getElementById('ttime').value;
   if (!d || !t) { alert('Pick a day and a time.'); return; }
+  if (d < isoDay(utahNow()) || gonePast(d, t)) { alert('That time has already passed. Pick a later one.'); return; }
   return suggestTime(d, t);
 }
 async function suggestTime(d, t, override = null) {
@@ -1649,15 +1650,15 @@ function bindPartTimes() {
 // Someone may have added or removed a stop since the last refresh: check the
 // stops are where they were before acting on one by its number.
 let checkingStops = false;
-async function stopsUnchanged() {
+async function stopsUnchanged(base = null) { // base: the plan as it was when they started picking
   if (checkingStops) return false;
   checkingStops = true;
   let fresh = null;
   try { fresh = await rpc('get_poll', { p_code: code, p_voter_key: me }); } catch { return true; } finally { checkingStops = false; }
   // Each stop's name, day and time: a stop moved to another time renumbers the rest too.
   const names = x => (x?.parts || []).map(q => `${q.name}@${q.date || ''} ${q.time || ''}`).join('|');
-  if (!fresh || names(fresh) === shownSig) return true;
-  const what = stopChange(shownParts, fresh.parts);
+  if (!fresh || names(fresh) === (base ? names(base) : shownSig)) return true;
+  const what = stopChange(base ? base.parts : shownParts, fresh.parts);
   poll = fresh; adding = false; ptOpen.clear(); threadOpen.clear(); moveOpen = null; lastWrite = Date.now(); render();
   alert(`The plan just changed. ${what} Have a look, then try again.`);
   return false;
@@ -1723,10 +1724,10 @@ async function addOwn(own) {
   if (saving) return void stillSaving();
   if (!(await askNameFirst())) return;
   if (addPart === 'any') {
-    const pick = await askWhen({ title: own.title, business_name: own.title });
+    const base = poll, pick = await askWhen({ title: own.title, business_name: own.title });
     if (!pick) return;
     if (pick.time) { if (!(await ensureDayOption(pick.date))) return; return addStop(null, 'after', own, pick.time, pick.date); }
-    if ((poll.parts || []).length && !(await stopsUnchanged())) return;
+    if ((poll.parts || []).length && !(await stopsUnchanged(base))) return;
     return once(async () => { try {
       poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), ...(pick.vote ? {} : { p_part: pick.part }), p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng });
       clearOwn(); adding = false; stopOpen = false; render(); toast('Added · others can vote on it'); }
@@ -1928,11 +1929,11 @@ function askWhen(d) {
 }
 async function addOption(id) {
   const d = (nearby || []).find(x => x.deal_id === id) || { deal_id: id, title: '' };
-  const pick = await askWhen(d);
+  const base = poll, pick = await askWhen(d);
   if (!pick) return;
   if (pick.time) { if (!(await ensureDayOption(pick.date))) return; return addStop(id, 'after', null, pick.time, pick.date); }
   const target = pick.vote ? null : pick.part;
-  if ((poll.parts || []).length && !(await stopsUnchanged())) return;
+  if ((poll.parts || []).length && !(await stopsUnchanged(base))) return;
   // The list stays open so several places can be added in a row (up to 12 in all).
   return once(async () => { try { const args = { p_code: code, p_voter_key: me, p_deal_id: id, p_name: myName() };
     if ((poll.parts || []).length) args.p_part = target;
@@ -2130,7 +2131,8 @@ const LATE_MINS = [5, 10, 15, 30, 60];
 const lateWord = m => (m >= 60 ? 'an hour+' : `${m} min`);
 function lateHtml(f) {
   if (!('late' in poll)) return '';
-  const today = isoDay(utahNow()), late = poll.late || [], mineL = late.find(l => l.mine);
+  // Until 4am it's still last night.
+  const today = isoDay(new Date(utahNow().getTime() - 4 * 36e5)), late = poll.late || [], mineL = late.find(l => l.mine);
   const days = Array.isArray(f.parts) && (poll.parts || []).length ? poll.parts.map(partDay) : [f.day || poll.plan_day || today];
   if (!days.includes(today) && !late.length) return '';
   const at = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Denver' }).toLowerCase().replace(' ', '');
@@ -2712,7 +2714,7 @@ async function lockIn(kept = null, chosen = null) {
     else if (lead.length > 1) { const d = await askPick('Which day?', 'These days are tied. Pick one.', lead.map(i => ({ v: poll.times[i].day, label: longDay(poll.times[i].day) })), 'Use this day'); if (!d) return; final.day = d; }
   }
   if (!final.day && poll.plan_day) final.day = poll.plan_day;
-  if (!chosen && !confirm('Make it final? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.')) return; // a day's plan was confirmed already
+  if (!chosen && !confirm(`Make it final${final.day ? ` for ${longDay(final.day)}` : ''}? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.`)) return; // a day's plan was confirmed already
   await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: final }); render(); toast('It’s final · send it to the group so everyone knows'); if (navigator.share) inviteMore(); }
     catch (e) {
       // A co-organizer made it final first: show their plan instead of replacing it.

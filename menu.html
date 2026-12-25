@@ -212,8 +212,9 @@ function sortListings(list, now, open) {
   const today = ymd(now), weekEnd = ymd(addDays(now, 6));
   const on = [], later = [], week = [], ahead = [];
   for (const d of list) {
-    if (!d || !d.title || (d.valid_until && String(d.valid_until).slice(0, 10) < today)) continue;
-    if (liveNow(d, now, open)) { on.push(d); continue; }
+    if (!d || !d.title) continue;
+    if (liveNow(d, now, open)) { on.push(d); continue; } // first: last night's 9pm–2am is still on at 1am
+    if (d.valid_until && String(d.valid_until).slice(0, 10) < today) continue;
     if (laterToday(d, now)) { later.push(d); continue; }
     if (repeats(d)) { if ([1, 2, 3, 4, 5, 6, 0].some(i => runsOn(d, addDays(now, i)))) week.push(d); continue; }
     const first = d.valid_from && String(d.valid_from).slice(0, 10) > today ? String(d.valid_from).slice(0, 10) : null;
@@ -307,12 +308,12 @@ async function get(path) {
 }
 async function load() {
   if (!UUID.test(id)) { app.innerHTML = '<h1 style="margin-top:18px">That link looks incomplete.</h1><p class="sub">Scan the code on your table again, or ask your server.</p>'; setRobots(true); return; }
-  const today = ymd(utahNow());
+  const since = ymd(addDays(utahNow(), -1)); // yesterday's too: a night that runs past midnight
   let b = null, list = [], failed = false;
   try {
     const [rows, deals] = await Promise.all([
       get(`businesses?id=eq.${id}&select=id,name,category,cuisines,address,city,phone,website,menu_url,hours,location,claimed`),
-      get(`deals?business_id=eq.${id}&is_active=eq.true&or=(valid_until.is.null,valid_until.gte.${today})&select=id,title,description,price_info,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,category_tags&order=valid_from.asc.nullsfirst&limit=80`).catch(() => { failed = true; return []; }),
+      get(`deals?business_id=eq.${id}&is_active=eq.true&or=(valid_until.is.null,valid_until.gte.${since})&select=id,title,description,price_info,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,category_tags&order=valid_from.asc.nullsfirst&limit=80`).catch(() => { failed = true; return []; }),
     ]);
     b = (rows || [])[0] || null;
     list = Array.isArray(deals) ? deals : [];
@@ -359,7 +360,12 @@ function landing() {
   });
 }
 
-if (new URLSearchParams(location.search).has('b')) load(); else landing();
+if (new URLSearchParams(location.search).has('b')) {
+  load();
+  // Left open: "On now" is worked out again when they come back to the tab.
+  let at = Date.now();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - at > 10 * 60000) { at = Date.now(); load(); } });
+} else landing();
 </script>
 </body>
 </html>

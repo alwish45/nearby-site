@@ -106,7 +106,7 @@ test('picking two places and sending starts a vote with the time, day and name, 
   });
   assert.match(await t.page.textContent('#link'), /vote\.html\?p=k7m2x9qa4rtd$/);
   assert.equal(await t.page.getAttribute('a.btn.dark', 'href'), 'vote.html?p=k7m2x9qa4rtd');
-  assert.match(decodeURIComponent(await t.page.getAttribute('#sms', 'href')), /^sms:\?&body=Saturday crew · 7:30pm\n.+ or .+\? 🗳️\nVote and say if you’re in \(no app needed\):\n.*vote\.html\?p=k7m2x9qa4rtd$/);
+  assert.match(decodeURIComponent(await t.page.getAttribute('#sms', 'href')), /^sms:\?&body=Saturday crew · Today 7:30pm\n.+ or .+\? 🗳️\nVote and say if you’re in \(no app needed\):\n.*vote\.html\?p=k7m2x9qa4rtd$/);
   assert.equal(await t.page.isHidden('#bar'), true);
   // Remembered, so the builder lists it next time.
   await t.page.click('#again');

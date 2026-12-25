@@ -91,7 +91,7 @@ test('it reads only what anyone may read: the business and its live listings', a
   for (const col of b.searchParams.get('select').split(',')) assert.ok(BIZ_COLS.includes(col), col);
   assert.equal(d.searchParams.get('business_id'), `eq.${ID}`);
   assert.equal(d.searchParams.get('is_active'), 'eq.true');
-  assert.equal(d.searchParams.get('or'), '(valid_until.is.null,valid_until.gte.2026-12-23)');
+  assert.equal(d.searchParams.get('or'), '(valid_until.is.null,valid_until.gte.2026-12-22)', 'from yesterday, so a night past midnight is still there');
   for (const col of d.searchParams.get('select').split(',')) assert.ok(DEAL_COLS.includes(col), col);
   assert.equal(t.state.calls.length, 2);
   await t.close();

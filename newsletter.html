@@ -103,7 +103,7 @@ const line = n => [n.group?.name ? `${n.group.emoji || '👥'} ${n.group.name}` 
 const date = iso => { const t = new Date(iso || ''); return isNaN(t) ? '' : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: t.getFullYear() === new Date().getFullYear() ? undefined : 'numeric', timeZone: 'America/Denver' }); };
 // An issue's text, escaped, with http(s) and www. links made into links.
 function linkify(text) {
-  return esc(text).replace(/(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+)/gi, raw => {
+  return esc(text).replace(/(https?:\/\/|www\.)(?:(?!&(?:gt|lt|quot|#39|#x27);)[^\s<>"'])+/gi, raw => {
     const trail = /[.,!?;:)\]]+$/.exec(raw); const t = trail ? trail[0] : ''; const u = t ? raw.slice(0, -t.length) : raw;
     const href = /^https?:/i.test(u) ? u : `https://${u}`;
     return `<a href="${href}" target="_blank" rel="noopener nofollow ugc">${u}</a>${t}`;

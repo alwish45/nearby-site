@@ -199,6 +199,7 @@ function renderPage() {
       ${Number(e.plus_ones) > 0 ? `<label>Bringing anyone?</label><div class="step"><button aria-label="Fewer guests" onclick="setGuests(-1)">−</button><b id="gcount">${guests ? '+' + guests : 'just me'}</b><button aria-label="More guests" onclick="setGuests(1)">＋</button></div>` : ''}
       ${e.question ? `<label for="answer">${esc(e.question)}</label><input type="text" id="answer" maxlength="200" value="${esc(drafts.answer ?? answer)}" placeholder="Only the host sees your answer">` : ''}
       <div class="rsvp">${[['in', '🙌 Going'], ['maybe', '🤔 Maybe'], ['out', '😕 Can’t go']].map(([k, l]) => `<button class="${ev.my_rsvp === k ? 'on' : ''}" aria-pressed="${ev.my_rsvp === k}" onclick="answerRsvp('${k}')">${l}</button>`).join('')}</div>
+      ${ev.my_rsvp ? `<button class="btn" id="rsvp-update" style="width:100%;margin-top:10px" ${rsvpChanged() ? '' : 'hidden'} onclick="answerRsvp('${esc(ev.my_rsvp)}')">Update my RSVP</button>` : ''}
       ${ev.full && ev.my_rsvp !== 'in' ? '<p class="small">This event is full.</p>' : ''}
       ${error ? `<p class="err">${esc(error)}</p>` : ''}
     </div>` : ''}
@@ -222,7 +223,7 @@ function renderPage() {
     <div class="card" id="step-notes"><h2>Comments</h2>
       <p class="small">Shows on this page. No one gets a notification.</p>
       ${(ev.comments || []).slice(-20).map(n => `<div class="guest"><b>${esc(n.name)}</b> ${esc(n.body)}</div>`).join('') || '<p class="small">No comments yet.</p>'}
-      ${!ev.cancelled ? `<div class="row" style="margin-top:10px"><input type="text" id="note" maxlength="300" value="${esc(drafts.note || '')}" placeholder="Add a comment" aria-label="Add a comment"><button class="btn" onclick="addNote()">Post</button></div>` : ''}
+      ${!ev.cancelled && !(ev.closes_at && Date.now() > Date.parse(ev.closes_at) + 864e5) ? `<div class="row" style="margin-top:10px"><input type="text" id="note" maxlength="300" value="${esc(drafts.note || '')}" placeholder="Add a comment" aria-label="Add a comment"><button class="btn" onclick="addNote()">Post</button></div>` : ''}
       ${noteErr ? `<p class="err">${esc(noteErr)}</p>` : ''}</div>
     ${host ? '<p class="small">You’re a host. Open PowHour on your phone to edit the event, message guests or cancel it.</p>' : ''}
     ${!ev.cancelled && !done ? `<p class="small qrline"><a id="qrcode" href="${esc(`qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?e=${code}`, t: String(ev.title || '').slice(0, 70), k: 'event' })}`)}">🔳 Print a QR code for this invite</a></p>` : ''}
@@ -236,7 +237,15 @@ function fromHostHtml(ev) {
   return lines.length ? `<div class="fromhost"><b>📣 From the host</b>${lines.map(l => `<p>${esc(l.slice(2).trim())}</p>`).join('')}</div>` : '';
 }
 
-function setGuests(d) { const e = ev.event || {}; guestsSet = true; guests = Math.min(Math.max(guests + d, 0), Number(e.plus_ones) || 0); const el = document.getElementById('gcount'); if (el) el.textContent = guests ? '+' + guests : 'just me'; }
+function setGuests(d) { const e = ev.event || {}; guestsSet = true; guests = Math.min(Math.max(guests + d, 0), Number(e.plus_ones) || 0); const el = document.getElementById('gcount'); if (el) el.textContent = guests ? '+' + guests : 'just me'; showUpdate(); }
+// After answering, a changed +1, name or answer shows Update: it looked saved and the host never saw it.
+function rsvpChanged() {
+  const v = id => (document.getElementById(id) || {}).value;
+  return !!ev.my_rsvp && (guestsSet && guests !== Number(ev.my_guests || 0)
+    || (drafts.name ?? v('name') ?? myName).trim() !== String(myName).trim() || (drafts.answer ?? v('answer') ?? answer).trim() !== String(answer).trim());
+}
+function showUpdate() { const b = document.getElementById('rsvp-update'); if (b) b.hidden = !rsvpChanged(); }
+app.addEventListener('input', e => { if (e.target.id === 'name' || e.target.id === 'answer') showUpdate(); });
 async function answerRsvp(status) {
   if (saving) return;
   const n = (document.getElementById('name') || {}).value || '';
@@ -292,7 +301,7 @@ async function addNote() {
   const b = ((document.getElementById('note') || {}).value || '').trim();
   if (!b || saving) return;
   saving = true; noteErr = '';
-  try { await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: typedName(), p_body: b }); delete drafts.note; await load(true); } catch (e) { noteErr = /reword that|can’t post on PowHour/i.test((e && e.message) || '') ? e.message : 'Couldn’t post that. Try again.'; }
+  try { await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: typedName(), p_body: b }); delete drafts.note; await load(true); } catch (e) { noteErr = /reword that|can’t post on PowHour/i.test((e && e.message) || '') ? e.message : /has closed/.test((e && e.message) || '') ? 'Comments are closed: this event is over.' : 'Couldn’t post that. Try again.'; }
   finally { saving = false; render(); }
 }
 

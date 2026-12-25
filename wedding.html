@@ -108,20 +108,25 @@ async function load() {
     return;
   }
   if (!site) { app.innerHTML = '<h1>Wedding not found</h1><p class="note">The link may be incomplete. Ask the couple to send it again.</p>'; return; }
-  if (site.bad_invite) { invite = ''; store.set('nearby.wedding.' + W, ''); }
+  // A 6-letter password was tried as a code too: once it opens the page, that isn't an error.
+  const wasPassword = !site.locked && password && password.toUpperCase() === invite;
+  if (site.bad_invite) { if (wasPassword) site.bad_invite = false; invite = ''; store.set('nearby.wedding.' + W, ''); }
   else if (invite && site.household) store.set('nearby.wedding.' + W, invite);
   document.body.dataset.theme = site.theme || 'blush';
   document.title = `${site.name1} & ${site.name2} · PowHour`;
-  answers = {};
+  answers = {}; noteSaved();
   render();
 }
+// What each guest's note and plus-one name were when they came, to tell what's been typed since.
+let saved = {};
+function noteSaved() { saved = Object.fromEntries(((site.household || {}).guests || []).map(g => [g.id, { dietary: (g.dietary || '').trim(), plus: (g.plus_one_name || '').trim() }])); }
 
 function render() {
   const s = site;
   if (s.locked) {
     app.innerHTML = `<header><div class="kicker">The wedding of</div><h1>${esc(s.name1)} <span class="amp">&amp;</span> ${esc(s.name2)}</h1></header>
       <div class="card"><h3>This page is private</h3><p class="note">Type the password from your invitation, or your invite code.</p>
-        ${s.bad_invite ? '<p class="note" role="alert">That code didn’t work. Check it and try again.</p>' : ''}
+        ${s.bad_invite || password ? '<p class="note" role="alert">That didn’t work. Check it and try again.</p>' : ''}
         <label class="lab" for="pw">Password or invite code</label><input id="pw" autocomplete="off" autocapitalize="off">
         <p><button class="btn" id="unlock">Open</button></p></div>`;
     document.getElementById('unlock').onclick = () => {
@@ -222,13 +227,16 @@ async function send() {
       ...(g.plus_one_allowed ? { plus_one_name: g.plus_one_name || '' } : {}), dietary: g.dietary || '' });
   }
   if (!list.length) { alert('Pick Joyfully accepts or Regretfully declines for at least one person.'); return; }
+  // A note or a guest's name goes with an answer: without one it was dropped, and the page still said thank you.
+  const alone = h.guests.find(g => (g.dietary || '').trim() !== (saved[g.id]?.dietary || '') || (g.plus_one_name || '').trim() !== (saved[g.id]?.plus || '') ? !list.some(a => a.guest_id === g.id) : false);
+  if (alone) { alert(`Pick Joyfully accepts or Regretfully declines for ${alone.first_name || 'each person'}, so their note is sent too.`); return; }
   const missingMeal = list.some(a => a.status === 'yes' && (s.meal_options || []).length && s.events.find(e => e.id === a.event_id)?.asks_meal && !a.meal);
   if (missingMeal && !confirm('Some meals aren’t chosen yet. Send anyway?')) return;
   saving = true;
   const btn = document.getElementById('send'); btn.disabled = true; btn.textContent = 'Sending…';
   try {
     site = await rpc('submit_wedding_rsvp', { p_w: W, p_invite: invite, p_answers: list });
-    answers = {}; thanks = true; render();
+    answers = {}; thanks = true; noteSaved(); render();
     document.getElementById('rsvp').scrollIntoView({ behavior: 'smooth' });
   } catch (e) {
     alert(e.message || 'Couldn’t send that. Try again.');
