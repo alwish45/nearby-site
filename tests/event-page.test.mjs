@@ -13,7 +13,7 @@ function makeEvent(over = {}) {
   return {
     code: 'ev12345', title: 'Sam turns 30', kind: 'event', is_organizer: false, my_rsvp: null, comments: [], cancelled: false, full: false,
     event: { kind: 'birthday', date: '2026-11-28', start: '19:00', end: '01:00', cover: 'night', place: { title: 'My place' }, address_hidden: true,
-      address_private: true, plus_ones: 1, question: 'Any allergies?', potluck: true, show_guests: true, host: 'Alan', note: 'Costumes welcome' },
+      address_private: true, plus_ones: 1, question: 'Any allergies?', potluck: true, show_guests: true, host: 'Sam', note: 'Costumes welcome' },
     heads: { going: 1, maybe: 0, no: 0, heads: 2 }, guests: [{ name: 'Pat', status: 'in', guests: 1 }],
     ...over,
   };

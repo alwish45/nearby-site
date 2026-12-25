@@ -17,13 +17,13 @@ after(async () => { if (browser) await browser.close(); });
 const E1 = { id: 'e1', kind: 'ceremony', name: 'Ceremony', event_date: '2027-06-12', start_time: '16:00', place: 'Red Butte Garden', address: '300 Wakara Way', asks_meal: false };
 const E2 = { id: 'e2', kind: 'reception', name: 'Reception', event_date: '2027-06-12', start_time: '18:00', asks_meal: true };
 const base = {
-  locked: false, code: 'abc12345', name1: 'Alan', name2: 'Iryna', wedding_date: '2027-06-12', city: 'Salt Lake City', theme: 'sage',
+  locked: false, code: 'abc12345', name1: 'Sam', name2: 'Riley', wedding_date: '2027-06-12', city: 'Salt Lake City', theme: 'sage',
   story: 'We met <script>window.__x=1</script> on a hike.', registry: [{ label: 'Zola', url: 'https://zola.com/a' }],
   meal_options: ['Chicken', 'Salmon'], rsvp_by: '2027-05-01', events: [E1, E2], household: null, messages: [], bad_invite: false,
 };
-const household = { name: 'The Lipps', guests: [
-  { id: 'g1', first_name: 'Ann', last_name: 'Lipp', plus_one_allowed: false, rsvps: {} },
-  { id: 'g2', first_name: 'Bob', last_name: 'Lipp', plus_one_allowed: true, rsvps: {} } ] };
+const household = { name: 'The Parkers', guests: [
+  { id: 'g1', first_name: 'Ann', last_name: 'Parker', plus_one_allowed: false, rsvps: {} },
+  { id: 'g2', first_name: 'Bob', last_name: 'Parker', plus_one_allowed: true, rsvps: {} } ] };
 
 async function open(query, handlers, tz = 'America/Denver') {
   browser ??= await chromium.launch();
@@ -50,9 +50,9 @@ async function open(query, handlers, tz = 'America/Denver') {
 }
 
 test('public page: names, events, registry, story escaped, asks for the invite code; no sideways scroll', async () => {
-  const t = await open('w=alan-and-iryna', { get_wedding_site: () => base });
+  const t = await open('w=sam-and-riley', { get_wedding_site: () => base });
   const text = await t.page.innerText('#app');
-  assert.match(text, /Alan & Iryna/);
+  assert.match(text, /Sam & Riley/);
   assert.match(text, /Ceremony/);
   assert.match(text, /Red Butte Garden/);
   assert.match(text, /Zola/);
@@ -74,7 +74,7 @@ test('an invite code shows the household; accepting asks the meal; Send RSVP sen
   assert.equal(t.calls[0].body.p_invite, 'K7Q2ZP');
   const text = await t.page.innerText('#app');
   assert.match(text, /Your invitation/);
-  assert.match(text, /The Lipps/);
+  assert.match(text, /The Parkers/);
   assert.match(text, /Utah time/);
   await t.page.click('button[data-g="g1"][data-e="e2"][data-s="yes"]');
   await t.page.selectOption('select[data-meal-g="g1"][data-meal-e="e2"]', 'Salmon');
@@ -91,7 +91,7 @@ test('an invite code shows the household; accepting asks the meal; Send RSVP sen
 });
 
 test('a private page asks for the password, then opens', async () => {
-  const t = await open('w=abc12345', { get_wedding_site: b => (b.p_password === 'sunflower' ? base : { locked: true, name1: 'Alan', name2: 'Iryna', theme: 'blush' }) });
+  const t = await open('w=abc12345', { get_wedding_site: b => (b.p_password === 'sunflower' ? base : { locked: true, name1: 'Sam', name2: 'Riley', theme: 'blush' }) });
   assert.match(await t.page.innerText('#app'), /This page is private/);
   await t.page.fill('#pw', 'sunflower');
   await t.page.click('#unlock');
