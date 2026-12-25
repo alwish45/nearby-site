@@ -89,8 +89,9 @@ const me = voterKey();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const t12 = t => { if (!t) return ''; const [h, m] = t.split(':').map(Number); return `${((h + 11) % 12) + 1}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
 const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
-// Utah wall-clock time, wherever the guest is (as vote.html does).
-const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }));
+// The clock where the event is (event.tz; Utah's when it has none), wherever the guest is.
+const zone = () => (ev && ev.event && ev.event.tz) || 'America/Denver';
+const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: zone() }));
 // Start times run 5am to 2am that night: a 12:30am start on a Saturday event is
 // Saturday night, so Sunday 12:30am on a calendar (the app's eventStartDay).
 const isNight = t => !!t && mins(t) < 5 * 60;
@@ -159,7 +160,7 @@ function calLink(e) {
   const s = new Date(Date.UTC(y, mo - 1, d, h, mi)), en = new Date(s.getTime() + (e.end ? (((mins(e.end) - mins(e.start)) + 1440) % 1440 || 180) : 180) * 60000);
   const f = t => `${t.getUTCFullYear()}${pad(t.getUTCMonth() + 1)}${pad(t.getUTCDate())}T${pad(t.getUTCHours())}${pad(t.getUTCMinutes())}00`;
   const where = (e.place && (e.place.address || e.place.business || e.place.title)) || '';
-  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title || 'Event')}&dates=${f(s)}/${f(en)}&ctz=America/Denver&details=${encodeURIComponent(location.href)}&location=${encodeURIComponent(where)}`;
+  return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ev.title || 'Event')}&dates=${f(s)}/${f(en)}&ctz=${zone()}&details=${encodeURIComponent(location.href)}&location=${encodeURIComponent(where)}`;
 }
 
 // Focus stays on the same button or box through a redraw (share-kit.js).
@@ -174,7 +175,7 @@ function renderPage() {
     return;
   }
   const e = ev.event || {}, c = COVERS[e.cover] || COVERS.confetti, done = over(e), host = !!ev.is_organizer, h = ev.heads || {};
-  const notDenver = Intl.DateTimeFormat().resolvedOptions().timeZone !== 'America/Denver';
+  const away = Intl.DateTimeFormat().resolvedOptions().timeZone !== zone();
   const album = safeLink(e.album);
   const place = e.place || {};
   const list = Array.isArray(ev.guests) ? ev.guests.filter(g => g.status !== 'out' || host) : null;
@@ -184,7 +185,7 @@ function renderPage() {
     <div class="cover" style="background:${c[0]};color:${c[2]}"><div class="band" style="background:${c[1]}"></div>
       <div class="icon">${KINDS[e.kind] || '🎉'}</div><h1>${esc(ev.title)}</h1>
       <div class="when">${esc(whenText(e))}</div>
-      ${notDenver ? '<div class="small" style="color:inherit">🕐 Utah time (MT)</div>' : ''}</div>
+      ${away ? `<div class="small" style="color:inherit">🕐 ${zone() === 'America/New_York' ? 'Eastern time (ET)' : 'Utah time (MT)'}</div>` : ''}</div>
     ${ev.cancelled ? '<p class="banner">🚫 This event was cancelled.</p>' : ''}
     ${e.updated_at && !ev.cancelled ? `<p class="small">Updated ${esc(new Date(e.updated_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</p>` : ''}
     <p><b>📍 ${esc(place.business || place.title || (e.address_hidden ? 'Address shared once you RSVP Going' : ''))}</b>${place.address ? '<br>' + esc(place.address) : ''}</p>
