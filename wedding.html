@@ -99,6 +99,7 @@ function gcal(e) {
   return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(text)}&dates=${dates}&ctz=America/Denver&location=${encodeURIComponent([e.place, e.address].filter(Boolean).join(', '))}&details=${encodeURIComponent(location.href.split('#')[0])}`;
 }
 
+let pwTyped = false;
 async function load() {
   if (!W) { app.innerHTML = '<h1>Wedding not found</h1><p class="note">The link may be incomplete. Ask the couple to send it again.</p>'; return; }
   try {
@@ -112,6 +113,8 @@ async function load() {
   const wasPassword = !site.locked && password && password.toUpperCase() === invite;
   if (site.bad_invite) { if (wasPassword) site.bad_invite = false; invite = ''; store.set('nearby.wedding.' + W, ''); }
   else if (invite && site.household) store.set('nearby.wedding.' + W, invite);
+  if (!site.locked) { if (password) store.set('nearby.wedding.pw.' + W, password); }
+  else if (password) { password = ''; store.set('nearby.wedding.pw.' + W, ''); }
   document.body.dataset.theme = site.theme || 'blush';
   document.title = `${site.name1} & ${site.name2} · PowHour`;
   answers = {}; noteSaved();
@@ -126,7 +129,7 @@ function render() {
   if (s.locked) {
     app.innerHTML = `<header><div class="kicker">The wedding of</div><h1>${esc(s.name1)} <span class="amp">&amp;</span> ${esc(s.name2)}</h1></header>
       <div class="card"><h3>This page is private</h3><p class="note">Type the password from your invitation, or your invite code.</p>
-        ${s.bad_invite || password ? '<p class="note" role="alert">That didn’t work. Check it and try again.</p>' : ''}
+        ${s.bad_invite || pwTyped ? '<p class="note" role="alert">That didn’t work. Check it and try again.</p>' : ''}
         <label class="lab" for="pw">Password or invite code</label><input id="pw" autocomplete="off" autocapitalize="off">
         <p><button class="btn" id="unlock">Open</button></p></div>`;
     document.getElementById('unlock').onclick = () => {
@@ -134,7 +137,7 @@ function render() {
       if (!v) return;
       // Either one: an invite code (6 letters and numbers) or the site password.
       if (/^[A-Z0-9]{6}$/i.test(v)) invite = v.toUpperCase();
-      password = v; store.set('nearby.wedding.pw.' + W, v);
+      password = v; pwTyped = true; // kept on the phone once it has opened the page (load)
       load();
     };
     return;
@@ -210,6 +213,13 @@ function bindRsvp(s, h) {
   app.querySelectorAll('[data-meal-g]').forEach(sel => sel.onchange = () => set(sel.dataset.mealG, sel.dataset.mealE, { meal: sel.value }));
   app.querySelectorAll('[data-plus-g]').forEach(c => c.onchange = () => set(c.dataset.plusG, c.dataset.plusE, { plus_one: c.checked }));
   document.getElementById('send').onclick = send;
+  // Something changed after it was sent: "Your RSVP is in" would read as if that went too.
+  const card = document.getElementById('send').closest('.card');
+  card.oninput = card.onchange = () => {
+    const ok = card.querySelector('.ok');
+    if (!ok || !thanks) return;
+    thanks = false; ok.className = 'note'; ok.id = 'unsent'; ok.textContent = 'Not sent yet: tap Send RSVP to save this change.';
+  };
 }
 // Typed names and dietary notes survive a redraw.
 function keepFields() {

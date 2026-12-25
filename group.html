@@ -252,7 +252,7 @@ async function copyLink(url) {
 }
 
 // ---------------------------------------------------------------- a group's page
-let g = null, loadFailed = false, busy = false, error = '', showAllMembers = false;
+let g = null, loadFailed = false, busy = false, lastWrite = 0, error = '', showAllMembers = false;
 const freshKey = 'nearby.group.new';
 const isFresh = () => { try { return sessionStorage.getItem(freshKey) === code; } catch { return false; } };
 const typing = () => !!document.activeElement && ['jname', 'post'].includes(document.activeElement.id);
@@ -343,7 +343,12 @@ function renderGroup() {
 }
 
 async function loadGroup(force = false) {
-  try { g = await rpc('get_group', { p_code: code, p_key: me }); loadFailed = false; }
+  const startedAt = Date.now();
+  try {
+    const fresh = await rpc('get_group', { p_code: code, p_key: me }); loadFailed = false;
+    if (!force && (busy || lastWrite >= startedAt)) return; // older than what was just saved
+    g = fresh;
+  }
   catch { loadFailed = !g; }
   if (force || (!typing() && !sheetOpen)) renderGroup();
   if (g && mainNl === undefined) loadMainNl();
@@ -363,7 +368,7 @@ async function act(fn, body, fallback, after) {
   busy = true; error = '';
   try { g = await rpc(fn, { p_code: code, p_key: me, ...body }) || g; if (after) after(); return true; }
   catch (e) { error = say(e, fallback); return false; }
-  finally { busy = false; renderGroup(); }
+  finally { busy = false; lastWrite = Date.now(); renderGroup(); }
 }
 function shareGroup() { share(g.name, groupUrl(g.code || code)); }
 // A poster, flyer card or stickers with a QR code that opens the group (qr.html). Never the organizer link.
@@ -386,7 +391,11 @@ async function acceptOrgLink(token) {
     g = await rpc('accept_group_invite', { p_code: code, p_key: me, p_token: token, p_name: myName || null, p_push: null }) || g;
     if (window.PH) PH.confetti();
     toast(g && g.name ? `🔑 You’re an organizer of ${g.name} now` : 'You’re an organizer of this group now');
-  } catch (e) { error = say(e, 'That organizer link didn’t work. Ask for a new one.'); }
+  } catch (e) {
+    // No answer (weak signal): the link still works, so it stays for a reload.
+    if (!e || !e.user) { error = 'Couldn’t reach us. Check your connection, then reload this page to use your organizer link.'; renderGroup(); return; }
+    error = say(e, 'That organizer link didn’t work. Ask for a new one.');
+  }
   history.replaceState(null, '', `group.html?c=${encodeURIComponent(code)}`);
   renderGroup();
 }
@@ -445,7 +454,7 @@ function editSheet() {
       clearDrafts('e-name', 'e-kind', 'e-emoji', 'e-area', 'e-schedule', 'e-about', 'e-list');
       s.close(); toast('Saved');
     } catch (e) { errEl.textContent = say(e, 'Couldn’t save. Try again.'); errEl.hidden = false; }
-    finally { busy = false; if (!sheetOpen) renderGroup(); }
+    finally { busy = false; lastWrite = Date.now(); if (!sheetOpen) renderGroup(); }
   });
 }
 
@@ -467,7 +476,7 @@ function claimSheet() {
       g = await rpc('request_group_claim', { p_code: code, p_key: me, p_name: n, p_contact: c, p_note: field('c-note') || null }) || g;
       clearDrafts('c-name', 'c-contact', 'c-note'); s.close();
     } catch (e) { errEl.textContent = say(e, 'Couldn’t send that. Try again.'); errEl.hidden = false; }
-    finally { busy = false; if (!sheetOpen) renderGroup(); }
+    finally { busy = false; lastWrite = Date.now(); if (!sheetOpen) renderGroup(); }
   });
 }
 
@@ -600,9 +609,8 @@ function startSheet() {
       if (!newCode) throw new Error('no code');
       if (who) saveName(who);
       try { sessionStorage.setItem(freshKey, newCode); } catch {}
-      location.href = `group.html?c=${newCode}`;
-    } catch (e) { fail(say(e, 'Couldn’t start the group. Try again.')); }
-    finally { busy = false; }
+      location.href = `group.html?c=${newCode}`; // stays busy while it opens: a second tap made a second group
+    } catch (e) { busy = false; fail(say(e, 'Couldn’t start the group. Try again.')); }
   });
 }
 function suggestSheet() {

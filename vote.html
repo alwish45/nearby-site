@@ -85,7 +85,7 @@
   .namecard { background:#fdf1ee; border:1.5px solid #f4d3cc; border-radius:14px; padding:12px; margin:0 0 12px; text-align:left; }
   .namecard .namerow { margin-top:8px; }
   .askname { position:fixed; inset:0; background:rgba(20,17,13,.45); display:flex; align-items:flex-end; justify-content:center; z-index:50; }
-  .askname .sheet { background:#f5f8fc; width:100%; max-width:520px; border-radius:18px 18px 0 0; padding:18px 16px 22px; text-align:left; }
+  .askname .sheet { background:#f5f8fc; width:100%; max-width:520px; max-height:90vh; overflow:auto; overscroll-behavior:contain; border-radius:18px 18px 0 0; padding:18px 16px 22px; text-align:left; }
   .askname .t { font-size:19px; font-weight:800; }
   .hopbetween { font-size:13px; font-weight:700; color:#5a687b; text-align:center; margin:2px 0 6px; }
   .dayhead { font-size:22px; font-weight:900; margin:26px 0 10px; padding:10px 14px; text-align:left; background:var(--win); border-left:6px solid var(--accent); border-radius:12px; }
@@ -400,6 +400,7 @@ const pageKey = () => JSON.stringify([poll, bring, rides, fests, setRows, loadFa
 function refresh() { if (pageKey() !== drawn || Date.now() - drawnAt >= 60000) render(); }
 function render() { drawn = pageKey(); drawnAt = Date.now(); if (window.PH && PH.keepFocus) PH.keepFocus(app, renderPage); else renderPage(); }
 function renderPage() {
+  if (poll && stopSig(poll) !== shownSig) moveDrafts(shownParts, poll.parts || []);
   shownSig = stopSig(poll); shownParts = (poll && poll.parts) || [];
   if (!poll && loadFailed) { app.innerHTML = '<h1>Couldn’t load the plan</h1><p class="sub">Check your connection. We’ll keep trying every few seconds.</p><button class="linkbtn" onclick="load()">Try again now</button>'; return; }
   if (!poll) { app.innerHTML = '<h1>Plan not found</h1><p class="sub">The link may be incomplete. Ask the person who sent it to send it again.</p>'; return; }
@@ -1316,6 +1317,20 @@ const notesOpen = () => !(poll.closed && new Date(poll.closes_at).getTime() < Da
 // Each stop's own thread ("Can we do 10:30?"), under its places. Shown when it
 // has comments or its "Comment" button is tapped. Needs comments with a part.
 const threadOpen = new Set(), threadTyped = {};
+// Stops were added, moved or taken out: a half-typed comment goes to its stop's new number (same
+// name, day and time; else the only one with that name), with its box still open.
+function moveDrafts(was, now) {
+  const typed = Object.entries(threadTyped).filter(([, t]) => String(t || '').trim());
+  for (const k in threadTyped) delete threadTyped[k];
+  for (const k in threadAbout) delete threadAbout[k];
+  const key = q => `${q.name}@${q.date || ''} ${q.time || ''}`;
+  for (const [pi, t] of typed) {
+    const q = was[pi]; if (!q) continue;
+    let to = now.findIndex(x => key(x) === key(q));
+    if (to < 0) { const same = now.map((x, i) => (x.name === q.name ? i : -1)).filter(i => i >= 0); if (same.length === 1) to = same[0]; }
+    if (to >= 0) { threadTyped[to] = t; threadOpen.add(to); }
+  }
+}
 const threadAbout = {}; // stop -> the option a comment is about (null: the time itself)
 const optName = o => o.own ? o.title : (o.business || o.title);
 function threadHtml(pi, p) {
@@ -1422,13 +1437,13 @@ async function acceptOrgLink() {
 (async () => {
   const t = new URLSearchParams(location.search).get('stop') || '';
   if (!/^[a-f0-9]{32,80}$/.test(t)) return;
-  try { history.replaceState(null, '', `${location.pathname}?p=${code}`); } catch {}
+  // The link stays in the address bar until it has worked, so reloading tries again.
   try {
     const r = await fetch('https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/plan-email', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ stop_token: t }) });
     const j = await r.json().catch(() => ({}));
-    if (j && j.stopped) { if (poll) poll.my_email = null; toast('Done. No more emails about this plan.'); return; }
+    if (j && j.stopped) { try { history.replaceState(null, '', `${location.pathname}?p=${code}`); } catch {} if (poll) poll.my_email = null; toast('Done. No more emails about this plan.'); return; }
   } catch {}
-  alert('Couldn’t stop the emails just now. Try the link again in a minute.');
+  alert('Couldn’t stop the emails just now. Reload this page to try again.');
 })();
 // Texts for new notes: add a US number to get a text when someone else leaves
 // a note (newer database: get_poll has my_text).
@@ -2644,7 +2659,7 @@ async function pickAt(pi) {
 }
 async function lockIn(kept = null, chosen = null) {
   if (!isOrg() || saving) return;
-  const parts = poll.parts || [];
+  const base = poll, parts = poll.parts || []; // as they started picking: stops go by number
   if (parts.length && altDays()) {
     const days = [...new Set(parts.map(partDay))].sort();
     const c = poll.time_counts || [], top = Math.max(0, ...c), lead = c.map((x, i) => (x === top && top ? poll.times[i].day : null)).filter(d => d && days.includes(d));
@@ -2660,6 +2675,7 @@ async function lockIn(kept = null, chosen = null) {
     }
     const others = [...new Set(parts.map(partDay))].filter(d => d !== win).map(wday).join(' and ');
     if (!confirm(`Lock in ${wday(win)}'s plan? ${others}'s stops come out and voting stops. People with the app get a notification; send the plan to the group so everyone knows.`)) return;
+    if (!(await stopsUnchanged(base))) return;
     const drop = parts.map((q, pi) => (partDay(q) !== win ? pi : -1)).filter(pi => pi >= 0).sort((a, b) => b - a);
     try { for (const pi of drop) poll = await rpc('remove_poll_stop', { p_code: code, p_creator_key: me, p_part: pi }); }
     catch { alert("Couldn't take the other day's stops out. Try again."); render(); return; }
@@ -2704,17 +2720,18 @@ async function lockIn(kept = null, chosen = null) {
     if (slot && slot.day) final.day = slot.day;
     if (slot && slot.time) final.time = String(slot.time).slice(0, 5);
   }
-  // The day: one day's plan keeps its day; else the day most people can make (pick if tied), else the plan's.
+  // The day most people can make (pick if tied), as in the app; with no day votes, the day its stops are on, else the plan's.
   const ds = [...new Set(parts.map(partDay))];
   if (kept) final.day = kept; // the day kept from a plan for each day (its stops may have no date of their own)
-  else if (ds.length === 1 && parts.some(q => q.date) && dayOptions().includes(ds[0])) final.day = ds[0];
   else if (!final.day && !multiDay() && Array.isArray(poll.times) && poll.times.length) {
     const c = poll.time_counts || [], top = Math.max(0, ...c), lead = c.map((x, i) => (x === top && top ? i : -1)).filter(i => i >= 0);
     if (lead.length === 1) final.day = poll.times[lead[0]].day;
     else if (lead.length > 1) { const d = await askPick('Which day?', 'These days are tied. Pick one.', lead.map(i => ({ v: poll.times[i].day, label: longDay(poll.times[i].day) })), 'Use this day'); if (!d) return; final.day = d; }
   }
+  if (!final.day && ds.length === 1 && parts.some(q => q.date) && dayOptions().includes(ds[0])) final.day = ds[0];
   if (!final.day && poll.plan_day) final.day = poll.plan_day;
   if (!chosen && !confirm(`Make it final${final.day ? ` for ${longDay(final.day)}` : ''}? Voting stops and people with the app get a notification. Then send the plan to the group so everyone knows.`)) return; // a day's plan was confirmed already
+  if (parts.length && !(await stopsUnchanged(base))) return;
   await once(async () => { try { poll = await rpc('lock_poll', { p_code: code, p_creator_key: me, p_final: final }); render(); toast('It’s final · send it to the group so everyone knows'); if (navigator.share) inviteMore(); }
     catch (e) {
       // A co-organizer made it final first: show their plan instead of replacing it.
@@ -2866,7 +2883,7 @@ async function load() {
   if (saving || lastWrite >= startedAt) return;
   // A stop added in front moves every stop's number: close an open suggestion list and other-times rows.
   // Stops added, removed or re-sorted: open boxes and drafts are for stops that moved.
-  if (fresh && poll && stopSig(fresh) !== stopSig(poll)) { threadOpen.clear(); for (const k in threadTyped) delete threadTyped[k]; moveOpen = null; if (typeof addPart === 'number') adding = false; ptOpen.clear(); }
+  if (fresh && poll && stopSig(fresh) !== stopSig(poll)) { threadOpen.clear(); moveOpen = null; if (typeof addPart === 'number') adding = false; ptOpen.clear(); }
   if (fresh !== undefined) poll = fresh;
   // Don't redraw under someone typing their name, a note or a search, or picking a time.
   if (!addingTime && !typingIn()) refresh();
