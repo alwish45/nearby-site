@@ -90,6 +90,7 @@
     <button class="nav-btn active" onclick="showSection('add-deal')">➕ Add Deal</button>
     <button class="nav-btn" onclick="showSection('deals-list')">📋 All Deals</button>
     <button class="nav-btn" onclick="showSection('verify-deals')">✅ Verify Deals</button>
+    <button class="nav-btn" onclick="showSection('ask-places')">💬 Ask Restaurants</button>
     <button class="nav-btn" onclick="showSection('businesses')">🏢 Businesses</button>
     <button class="nav-btn" onclick="showSection('fix-location')">📍 Fix Location</button>
     <button class="nav-btn" onclick="showSection('claims')">🔑 Business Claims</button>
@@ -241,6 +242,12 @@
     </div>
 
     <!-- BUSINESSES -->
+    <div id="ask-places" class="section">
+      <h1>Ask Restaurants</h1>
+      <p style="font-size:13px;color:#7f8da0;margin-bottom:16px;line-height:1.5">Make a private link where a place checks its own listings. Nothing is sent from here: copy the message and send it yourself.</p>
+      <div class="card"><div id="ask-table">Loading…</div></div>
+    </div>
+
     <div id="businesses" class="section">
       <h1>Businesses</h1>
       <div class="card">
@@ -388,6 +395,7 @@ function showSection(id) {
   event.target.closest('.nav-btn').classList.add('active');
   if (id === 'deals-list') loadDeals();
   if (id === 'verify-deals') loadVerifyDeals();
+  if (id === 'ask-places') loadAskPlaces();
   if (id === 'businesses') loadBusinesses();
   if (id === 'reps') loadReps();
   if (id === 'claims') loadBizClaims();
@@ -563,7 +571,7 @@ async function loadVerifyDeals() {
     .select('id, title, is_active, needs_review, verified_at, source, created_at, deal_type, start_time, end_time, check_result, check_note, check_evidence_url, check_suggestion, last_checked_at, businesses(name, city, phone)')
     .eq('is_active', true)
     .is('held_for_region', null) // deals held for an unlaunched region stay out of this queue
-    .or(`needs_review.eq.true,verified_at.is.null,verified_at.lt.${thirtyDaysAgo}`)
+    .or(`needs_review.eq.true,check_result.eq.changed,verified_at.is.null,verified_at.lt.${thirtyDaysAgo}`)
     .order('needs_review', { ascending: false })
     .order('verified_at', { ascending: true, nullsFirst: true })
     .limit(200);
@@ -654,6 +662,55 @@ async function applySuggestion(id) {
   if (error) { toast('Error: ' + error.message, true); return; }
   document.getElementById('vrow-' + id)?.remove();
   toast('Fix applied and verified ✓');
+}
+
+// ── Ask restaurants (confirm.html, deal-finder-v2 scripts/add_confirm_links.sql) ──
+let askPlaces = [];
+const askUrl = t => new URL('confirm.html', location.href).href.split(/[?#]/)[0] + '#k=' + t;
+const askMessage = (p, t) => `Hi! PowHour is a free local app that lists specials and events around Salt Lake. Is what we have for ${p.name} still right? You can check it in about a minute, no account needed: ${askUrl(t)}`;
+async function loadAskPlaces() {
+  const box = document.getElementById('ask-table');
+  box.textContent = 'Loading…';
+  const { data, error } = await db.rpc('hq_confirm_places');
+  if (error || !Array.isArray(data)) { box.textContent = 'Error loading'; return; }
+  askPlaces = data;
+  const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const WORD = { yes: 'Still right', change: 'Fix', ended: 'Ended', new: 'Missed special' };
+  const day = d => new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const small = 'style="padding:6px 12px;font-size:12px"';
+  box.innerHTML = data.length ? data.map((p, i) => `
+    <div class="deal-row" style="align-items:flex-start;gap:12px">
+      <div style="flex:1;min-width:0">
+        <div class="deal-name">${esc(p.name)}</div>
+        <div class="deal-sub">${esc([p.city, p.phone, p.waiting ? `${p.waiting} waiting for review` : ''].filter(Boolean).join(' · '))}
+          ${p.link ? ` · link ${p.link.opened_at ? `opened ${day(p.link.opened_at)}` : 'not opened yet'}, works until ${day(p.link.expires_at)}` : ''}</div>
+        ${(p.answers || []).map(a => `<div style="margin-top:6px;font-size:13px;${a.handled ? 'opacity:.55' : ''}"><b>${WORD[a.answer] || esc(a.answer)}</b>${a.title ? `: ${esc(a.title)}` : ''}${a.note ? ` “${esc(a.note)}”` : ''}
+          ${a.handled ? '' : `<button class="btn btn-secondary" style="padding:3px 9px;font-size:11px;margin-left:6px" onclick="askHandled(${Number(a.id)})">Done</button>`}</div>`).join('')}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="btn btn-primary" ${small} onclick="askCopy(${i}, true)">Copy message</button>
+        <button class="btn btn-secondary" ${small} onclick="askCopy(${i}, false)">Copy link</button>
+        ${p.link ? `<button class="btn btn-secondary" ${small} onclick="askRevoke(${i})">Turn off link</button>` : ''}
+      </div>
+    </div>`).join('') : '<p style="padding:12px">No places are waiting.</p>';
+}
+async function askCopy(i, message) {
+  const p = askPlaces[i];
+  const { data: t, error } = await db.rpc('hq_confirm_link', { p_business: p.id });
+  if (error || !t) { toast('Couldn’t make the link', true); return; }
+  const text = message ? askMessage(p, t) : askUrl(t);
+  try { await navigator.clipboard.writeText(text); toast(message ? 'Message copied' : 'Link copied'); }
+  catch { prompt('Copy this:', text); }
+}
+async function askRevoke(i) {
+  const { error } = await db.rpc('hq_confirm_revoke', { p_business: askPlaces[i].id });
+  if (error) { toast('Error: ' + error.message, true); return; }
+  toast('Link turned off'); loadAskPlaces();
+}
+async function askHandled(id) {
+  const { error } = await db.rpc('hq_confirm_handled', { p_answer: id });
+  if (error) { toast('Error: ' + error.message, true); return; }
+  loadAskPlaces();
 }
 
 async function verifyDeal(id) {

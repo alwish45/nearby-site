@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Are your specials still right? · PowHour</title>
+<meta name="description" content="A one-minute check of what PowHour lists for your place. Free, no account.">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<style>
+  :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5a687b; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; --green:#1e7a46; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:17px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; overflow-wrap:anywhere; }
+  main { max-width:560px; margin:0 auto; padding:18px 16px 60px; }
+  a { color:var(--fill); }
+  a:focus-visible, button:focus-visible { outline:3px solid #2d6cdf; outline-offset:2px; }
+  .logo { font-weight:800; font-size:20px; letter-spacing:-0.5px; text-decoration:none; color:var(--ink); }
+  .logo span { color:var(--accent); }
+  h1 { font-size:29px; line-height:1.15; letter-spacing:-0.5px; margin:18px 0 4px; }
+  h2 { font-size:21px; letter-spacing:-0.3px; margin:28px 0 8px; }
+  .sub { color:var(--muted); margin:0 0 16px; }
+  .card { background:#fff; border:1.5px solid var(--line); border-radius:14px; padding:14px; margin:0 0 12px; }
+  .card h3 { font-size:18px; line-height:1.3; margin:0; }
+  .when { font-size:14px; font-weight:800; color:var(--fill); margin:0; }
+  .d { color:#26364b; font-size:15px; margin:4px 0 0; }
+  .tag { display:inline-block; font-size:13px; font-weight:700; color:#7a5300; background:#fff4d6; border-radius:6px; padding:1px 8px; margin-top:6px; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+  button { font:inherit; font-size:16px; font-weight:800; min-height:46px; border-radius:12px; padding:9px 14px; border:1.5px solid #c9d4e0; background:#fff; color:var(--ink); cursor:pointer; }
+  button.yes { flex:1 1 100%; background:var(--green); border-color:var(--green); color:#fff; }
+  button.main { background:var(--fill); border-color:var(--fill); color:#fff; }
+  .btns button:not(.yes) { flex:1; }
+  button:disabled { opacity:.55; cursor:default; }
+  .done { display:flex; justify-content:space-between; align-items:center; gap:10px; margin:12px 0 0; font-weight:800; color:var(--green); }
+  .done button { min-height:40px; font-size:14px; padding:5px 12px; }
+  label, legend { display:block; font-size:15px; font-weight:700; margin:12px 0 4px; padding:0; }
+  fieldset { border:0; margin:0; padding:0; }
+  input[type=text], input[type=time], textarea { width:100%; font:inherit; padding:11px 13px; border:1.5px solid #c9d4e0; border-radius:12px; background:#fff; color:var(--ink); }
+  textarea { min-height:84px; resize:vertical; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .days { display:flex; flex-wrap:wrap; gap:6px; }
+  .days label { margin:0; font-size:15px; border:1.5px solid #c9d4e0; border-radius:10px; padding:9px 11px; background:#fff; cursor:pointer; }
+  .days input { position:absolute; opacity:0; }
+  .days label:has(input:checked) { background:var(--ink); border-color:var(--ink); color:#fff; }
+  .days label:has(input:focus-visible) { outline:3px solid #2d6cdf; }
+  .err { color:#a8210f; font-weight:700; font-size:15px; margin:10px 0 0; }
+  .small { font-size:14px; color:var(--muted); }
+  .claim { display:block; background:#fff8e6; border:1.5px solid #f3d9a4; border-radius:14px; padding:12px 14px; margin:24px 0 0; color:var(--ink); text-decoration:none; }
+  .claim b { display:block; } .claim span { color:#5c430c; font-size:15px; }
+  footer { color:var(--muted); font-size:14px; text-align:center; margin-top:30px; }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" href="index.html">Pow<span>Hour</span></a>
+  <div id="app"><p class="sub" style="margin-top:18px">Loading your listings…</p></div>
+</main>
+<script>
+// "Still right?": a restaurant checks its own listings from a private link,
+// confirm.html#k=<token> (deal-finder-v2 scripts/add_confirm_links.sql). The
+// token is after the # so it isn't in server logs. Opening the page changes
+// nothing (link previews and mail scanners open links): only a tap does.
+const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/rpc/';
+const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const app = document.getElementById('app');
+const token = () => (new URLSearchParams(location.hash.slice(1)).get('k') || '').trim().toLowerCase();
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clock = t => { const [h, m] = String(t).split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
+const dateText = d => new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const dated = d => d.deal_type === 'limited_run' || d.deal_type === 'flash';
+
+async function rpc(fn, body) {
+  let r;
+  try { r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch { throw new Error('Couldn’t reach PowHour. Check your connection and try again.'); }
+  const data = await r.json().catch(() => null);
+  // P0001: a message written for the person reading it. Anything else is ours to deal with.
+  if (!r.ok) throw new Error(data?.code === 'P0001' && data.message ? data.message : 'Something went wrong on our side. Try again in a minute.');
+  return data;
+}
+
+function when(d) {
+  const ds = (Array.isArray(d.recurring_days) ? d.recurring_days.map(Number) : []).slice().sort((a, b) => a - b);
+  const day = dated(d) ? (d.valid_from ? dateText(d.valid_from) + (d.valid_until && d.valid_until !== d.valid_from ? ` to ${dateText(d.valid_until)}` : '') : 'No date listed')
+    : ds.length && ds.length < 7 ? ds.map(n => DAYS[n]).join(', ') : 'Every day';
+  const time = d.start_time ? clock(d.start_time) + (d.end_time ? ` to ${clock(d.end_time)}` : '') : d.end_time ? `until ${clock(d.end_time)}` : 'no time listed';
+  return `${day} · ${time}`;
+}
+const SAID = { yes: '✓ Thanks, marked as right', change: '✓ Got it. We’ll update this', ended: '✓ Taken down' };
+
+function card(d) {
+  return `<section class="card" data-id="${esc(d.id)}">
+    <p class="when">${esc(when(d))}</p>
+    <h3>${esc(d.title)}</h3>
+    ${d.price_info ? `<p class="d"><b>${esc(d.price_info)}</b></p>` : ''}
+    ${d.description ? `<p class="d">${esc(d.description)}</p>` : ''}
+    ${d.live || d.answer ? '' : '<span class="tag">Not showing yet: we weren’t sure about it</span>'}
+    <div class="act">${d.answer ? done(d.answer) : buttons()}</div></section>`;
+}
+const buttons = () => `<div class="btns"><button type="button" class="yes" data-do="yes">Yes, still right</button>
+  <button type="button" data-do="fix">Fix or add details</button><button type="button" data-do="ended">We don’t do this</button></div>`;
+const done = a => `<p class="done" role="status"><span>${SAID[a]}</span><button type="button" data-do="undo">Change answer</button></p>`;
+
+function fixForm(d) {
+  const ds = Array.isArray(d.recurring_days) ? d.recurring_days.map(Number) : [];
+  const n = d.id;
+  return `<form>
+    ${dated(d) ? '' : `<fieldset><legend>Days</legend><div class="days">${DAYS.map((x, i) => `<label><input type="checkbox" name="day" value="${i}"${ds.includes(i) ? ' checked' : ''}>${x}</label>`).join('')}</div></fieldset>`}
+    <div class="two"><div><label for="s-${n}">Starts</label><input type="time" id="s-${n}" name="start" value="${esc(String(d.start_time || '').slice(0, 5))}"></div>
+      <div><label for="e-${n}">Ends</label><input type="time" id="e-${n}" name="end" value="${esc(String(d.end_time || '').slice(0, 5))}"></div></div>
+    <label for="p-${n}">Price or offer</label><input type="text" id="p-${n}" name="price" maxlength="80" value="${esc(d.price_info || '')}" placeholder="e.g. $4 tacos">
+    <label for="n-${n}">Anything else?</label><textarea id="n-${n}" name="note" maxlength="300" placeholder="e.g. dine-in only"></textarea>
+    <div class="btns"><button type="submit" class="main">Send fix</button><button type="button" data-do="cancel">Cancel</button></div></form>`;
+}
+
+let place = null;
+function showError(box, msg) {
+  let e = box.querySelector('.err');
+  if (!e) { e = document.createElement('p'); e.className = 'err'; e.setAttribute('role', 'alert'); box.appendChild(e); }
+  e.textContent = msg;
+}
+async function send(box, d, answer, fix) {
+  const act = box.querySelector('.act'), all = act.querySelectorAll('button');
+  all.forEach(b => { b.disabled = true; });
+  try {
+    await rpc('confirm_answer', { p_token: token(), p_deal: d.id, p_answer: answer, p_fix: fix || {} });
+    d.answer = answer;
+    act.innerHTML = done(answer);
+    box.querySelector('.tag')?.remove();
+    act.querySelector('button').focus({ preventScroll: true });
+  } catch (e) { all.forEach(b => { b.disabled = false; }); showError(act, e.message); }
+}
+
+function render(p) {
+  place = p;
+  const n = p.deals.length;
+  document.title = `${p.name}: still right? · PowHour`;
+  app.innerHTML = `
+    <h1>${esc(p.name)}: is this still right?</h1>
+    <p class="sub">${n ? 'PowHour lists these for people looking for somewhere to go. Tap an answer for each. It’s free and there’s no account.'
+      : 'We don’t have any specials for you yet. Tell us below and we’ll list them free.'}</p>
+    <div id="list">${p.deals.map(card).join('')}</div>
+    <h2>Did we miss one?</h2>
+    <form class="card" id="new"><label for="new-note" style="margin-top:0">Tell us the special, the days and the times</label>
+      <textarea id="new-note" name="note" maxlength="300" required placeholder="e.g. Taco Tuesday, $3 tacos, 4pm to close"></textarea>
+      <div class="btns"><button type="submit" class="main">Send</button></div><div id="new-said"></div></form>
+    ${p.claimed ? '' : `<a class="claim" href="claim.html?b=${encodeURIComponent(p.id)}"><b>Want to update these yourself?</b><span>Claim your page free and post specials any time.</span></a>`}
+    <footer>This link is private to ${esc(p.name)}. Questions, or want off PowHour? <a href="mailto:support@powhour.com?subject=${encodeURIComponent(`${p.name} on PowHour`)}">support@powhour.com</a></footer>`;
+}
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('button[data-do]');
+  if (!b) return;
+  if (b.dataset.do === 'retry') { load(); return; }
+  const box = b.closest('.card'), d = place?.deals.find(x => x.id === box?.dataset.id);
+  if (!d) return;
+  const act = box.querySelector('.act');
+  if (b.dataset.do === 'yes' || b.dataset.do === 'ended') send(box, d, b.dataset.do);
+  else if (b.dataset.do === 'fix') { act.innerHTML = fixForm(d); act.querySelector('input').focus(); }
+  else act.innerHTML = b.dataset.do === 'cancel' && d.answer ? done(d.answer) : buttons();
+});
+app.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.id === 'new') {
+    const note = f.elements.note.value.trim(), btn = f.querySelector('button'), said = f.querySelector('#new-said');
+    if (!note) return;
+    btn.disabled = true; said.innerHTML = '';
+    try {
+      await rpc('confirm_answer', { p_token: token(), p_deal: null, p_answer: 'new', p_fix: { note } });
+      f.reset();
+      said.innerHTML = '<p class="done" role="status">✓ Thanks. We’ll add it</p>';
+    } catch (x) { showError(said, x.message); }
+    btn.disabled = false;
+    return;
+  }
+  const box = f.closest('.card'), d = place.deals.find(x => x.id === box.dataset.id);
+  // Only what they changed: an untouched field isn't a fix.
+  const fix = {}, days = [...f.querySelectorAll('[name=day]:checked')].map(x => Number(x.value));
+  const was = (Array.isArray(d.recurring_days) ? d.recurring_days.map(Number) : []).slice().sort((a, b) => a - b);
+  if (!dated(d) && days.length && days.join() !== was.join()) fix.recurring_days = days;
+  const s = f.elements.start.value, en = f.elements.end.value, price = f.elements.price.value.trim(), note = f.elements.note.value.trim();
+  if (s && s !== String(d.start_time || '').slice(0, 5)) fix.start_time = s;
+  if (en && en !== String(d.end_time || '').slice(0, 5)) fix.end_time = en;
+  if (price && price !== (d.price_info || '')) fix.price_info = price;
+  if (note) fix.note = note;
+  if (!Object.keys(fix).length) { showError(f, 'Change something above, or tell us what’s different.'); return; }
+  send(box, d, 'change', fix);
+});
+
+async function load() {
+  if (!/^[0-9a-f]{24}$/.test(token())) { app.innerHTML = '<h1>That link looks incomplete.</h1><p class="sub">Open it again from our message, or email <a href="mailto:support@powhour.com">support@powhour.com</a>.</p>'; return; }
+  app.innerHTML = '<p class="sub" style="margin-top:18px">Loading your listings…</p>';
+  try {
+    const p = await rpc('confirm_page', { p_token: token() });
+    if (!p) { app.innerHTML = '<h1>This link has expired.</h1><p class="sub">Email <a href="mailto:support@powhour.com">support@powhour.com</a> and we’ll send a new one.</p>'; return; }
+    render(p);
+  } catch (e) { app.innerHTML = `<h1>Couldn’t load your listings.</h1><p class="sub">${esc(e.message)}</p><button type="button" class="main" data-do="retry">Try again</button>`; }
+}
+window.addEventListener('hashchange', load);
+load();
+</script>
+</body>
+</html>
