@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://powhour.com/</loc></url>
   <url><loc>https://powhour.com/weekend.html</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://powhour.com/gifts.html</loc><changefreq>monthly</changefreq></url>
   <url><loc>https://powhour.com/claim.html</loc></url>
   <url><loc>https://powhour.com/for-business.html</loc></url>
   <url><loc>https://powhour.com/menu.html</loc><changefreq>monthly</changefreq></url>

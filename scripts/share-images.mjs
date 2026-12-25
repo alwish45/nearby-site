@@ -26,6 +26,8 @@ const bar = (w, h = 22, c = '#dfe6ee') => `<span class="ph" style="width:${w}px;
 const row = (w, pct, on) => `<div class="opt${on ? ' on' : ''}"><div class="bar" style="width:${pct}%"></div><span class="tick">${on ? check : ''}</span>${bar(w)}<span class="n">${Math.round(pct / 25)}</span></div>`;
 const cal = '<svg width="56" height="56" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="#fdf1ee" stroke="#c93f2a" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="#c93f2a" stroke-width="2" stroke-linecap="round"/></svg>';
 
+const gift = '<svg width="150" height="150" viewBox="0 0 24 24"><rect x="3" y="10" width="18" height="11" rx="1.6" fill="#fdf1ee" stroke="#c93f2a" stroke-width="1.4"/><rect x="2" y="7" width="20" height="4" rx="1.2" fill="#fff" stroke="#c93f2a" stroke-width="1.4"/><path d="M12 7v14M12 7C9 7 7 6 7 4.400S9 2 10 3.200 12 7 12 7zm0 0c3 0 5-1 5-2.600S15 2 14 3.200 12 7 12 7z" fill="none" stroke="#c93f2a" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+
 const KINDS = {
   plan: {
     head: 'Vote on<br>the plan', sub: 'Tap the places and times that work, then say you’re in.',
@@ -56,6 +58,11 @@ const KINDS = {
       <div class="line">${clock}${bar(210)}</div><div class="line">${clock}${bar(170)}</div>
       <div class="line">${pin}${bar(130)}<span class="m" style="margin:0 0 0 auto">5 min walk</span></div>
       <div class="btns"><span class="b main" style="flex:1">Plan with your group</span></div>`,
+  },
+  gifts: {
+    head: 'Local<br>gift ideas', sub: 'Flowers, spa days, chocolate, classes and dinner out from Utah places.',
+    card: `<div style="text-align:center;padding:8px 0 4px">${gift}</div><div class="line">${bar(230)}</div><div class="line">${bar(180)}</div>
+      <div class="btns"><span class="b main" style="flex:1">See the list</span></div>`,
   },
   newsletter: {
     head: 'A local<br>newsletter', sub: 'Read the latest issue right here, free.',

@@ -33,6 +33,7 @@
     [/^\/guide\/?$/i, function () { return 'guide.html'; }],
     [/^\/v\/([a-z0-9][a-z0-9-]{0,39})\/?$/i, function (c) { return 'visit.html?h=' + c.toLowerCase(); }],
     [/^\/visit\/?$/i, function () { return 'visit.html' + location.search; }],
+    [/^\/gifts?\/?$/i, function () { return 'gifts.html'; }],
     [/^\/hotels\/?$/i, function () { return 'hotels.html'; }],
   ];
   for (var i = 0; i < routes.length; i++) {
