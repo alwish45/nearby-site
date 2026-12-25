@@ -201,7 +201,8 @@ async function loadPlaces() {
       rows = await rpc('deals_near_v3', { in_lat: state.at.lat, in_lng: state.at.lng, in_radius_m: 8000 }) || [];
     } else {
       const day = state.day, dow = new Date(day + 'T12:00:00').getDay();
-      const sets = await Promise.all(['events', 'weekly', 'ongoing'].map(k => rpc('deals_around', { in_lat: state.at.lat, in_lng: state.at.lng, in_radius_m: 8000, in_kind: k }).catch(() => [])));
+      const sets = await Promise.all(['events', 'weekly', 'ongoing'].map(k => rpc('deals_around', { in_lat: state.at.lat, in_lng: state.at.lng, in_radius_m: 8000, in_kind: k }).catch(() => null)));
+      if (sets.every(x => x === null)) throw new Error('nothing loaded'); // offline: say so, not "nothing nearby"
       const inDates = r => (!r.valid_from || r.valid_from <= day) && (!r.valid_until || r.valid_until >= day);
       const onDow = r => !(r.recurring_days || []).length || r.recurring_days.map(Number).includes(dow);
       rows = sets.flat().filter(Boolean)
@@ -212,11 +213,8 @@ async function loadPlaces() {
     }
   } catch { state.loadErr = true; }
   if (state.listKey !== key) return; // a newer day or place was picked meanwhile
-  // One card per place (its nearest listing), nearest first.
-  const seen = new Set();
   state.list = rows.filter(r => r.deal_id && goodPlace(r, state.day))
-    .sort((a, b) => (a.distance_m ?? 1e9) - (b.distance_m ?? 1e9))
-    .filter(r => { const k = (r.business_name || r.title || '').toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+    .sort((a, b) => (a.distance_m ?? 1e9) - (b.distance_m ?? 1e9));
   state.shown = 12;
   // Only the list: someone may be typing in a box above or below it.
   if (!state.done) renderListOnly();
@@ -228,11 +226,17 @@ function shownList() {
   if (!state.list) return [];
   const want = KINDS.find(k => k[0] === state.kind)[4];
   const q = state.q.trim().toLowerCase();
-  return state.list.filter(d => {
+  const hits = state.list.filter(d => {
     const text = `${d.business_name || ''} ${d.title || ''} ${d.category || ''} ${(d.category_tags || []).join(' ')}`;
     if (q) return text.toLowerCase().includes(q);
     return !want || MATCH[want].test(text);
   });
+  // One card per place, nearest first, after matching: a bar's trivia was lost to its
+  // happy hour. The listing already picked is the one shown.
+  const key = d => (d.business_name || d.title || '').toLowerCase();
+  const byPlace = new Map();
+  for (const d of hits) if (!byPlace.has(key(d)) || pickedHas(d.deal_id)) byPlace.set(key(d), d);
+  return [...byPlace.values()];
 }
 const miles = m => m == null ? '' : m < 160 ? 'nearby' : `${(m / 1609.34).toFixed(m < 16093 ? 1 : 0)} mi`;
 function dealLine(d) {

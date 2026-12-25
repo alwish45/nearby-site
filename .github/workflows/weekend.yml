@@ -3,10 +3,10 @@ name: Weekend guide
 # Rebuilds weekend.html ("This weekend in Salt Lake") from PowHour's events
 # with the public key, and commits it if it changed (scripts/weekend.mjs).
 on:
-  schedule:
-    - cron: '23 14 * * 1'   # Monday, so last weekend doesn't linger
-    - cron: '23 14 * * 3'   # Wednesday ~7am Utah time
-    - cron: '23 14 * * 5'   # Friday, to pick up late additions
+  schedule:   # GitHub starts these 5–6 hours late, so ~10am Utah time in practice
+    - cron: '23 10 * * 1'   # Monday, so last weekend doesn't linger
+    - cron: '23 10 * * 3'   # Wednesday
+    - cron: '23 10 * * 5'   # Friday, to pick up late additions
   workflow_dispatch:
     inputs:
       date:

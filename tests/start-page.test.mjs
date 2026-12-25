@@ -192,3 +192,24 @@ test('a name goes on the plan, so friends see who’s asking; without one the pl
   assert.equal(u.calls('set_down').length, 0);
   await u.close();
 });
+
+test('a bar found by its trivia is listed even when its happy hour comes first, still as one card', async () => {
+  const t = await openStart('', { deals_near_v3: () => [
+    near({ deal_id: 'hh', title: 'Happy hour', business_name: 'Corner Bar', category: 'bar', distance_m: 300 }),
+    near({ deal_id: 'quiz', title: 'Pub trivia', business_name: 'Corner Bar', category: 'bar', distance_m: 300 }),
+  ] });
+  assert.deepEqual(await cardNames(t.page), ['Corner Bar']);
+  await t.page.fill('#q', 'trivia');
+  assert.deepEqual(await cardNames(t.page), ['Corner Bar']);
+  await t.page.click('[data-pick="quiz"]');
+  await t.page.fill('#q', '');
+  assert.equal(await t.page.getAttribute('[data-pick]', 'data-pick'), 'quiz'); // the picked one stays the card
+  await t.close();
+});
+
+test('no connection for another day says so, with Try again, not “nothing nearby”', async () => {
+  const t = await openStart('', { deals_around: () => ({ __status: 500, __body: { message: 'down' } }) });
+  await t.page.click('[data-day="2026-12-20"]');
+  await t.page.waitForSelector('#retry');
+  await t.close();
+});
