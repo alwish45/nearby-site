@@ -174,3 +174,21 @@ test('?lat=&lng=&near= (from a hotel guest page) lists places near that spot; an
     await o.close();
   }
 });
+
+test('a name goes on the plan, so friends see who’s asking; without one the plan still sends', async () => {
+  const t = await openStart('', { set_down: () => ({}) });
+  await t.page.click('[data-pick="taco"]');
+  await t.page.fill('#who', ' Sam ');
+  await t.page.click('#send');
+  await t.page.waitForSelector('#link');
+  assert.deepEqual(t.calls('set_down').map(c => c.body), [{ p_code: 'k7m2x9qa4rtd', p_voter_key: VOTER, p_down: true, p_name: 'Sam', p_status: 'in' }]);
+  await t.page.click('#again');
+  assert.equal(await t.page.inputValue('#who'), 'Sam', 'remembered for the next one');
+  await t.close();
+  const u = await openStart('', { set_down: () => ({}) });
+  await u.page.click('[data-pick="taco"]');
+  await u.page.click('#send');
+  await u.page.waitForSelector('#link');
+  assert.equal(u.calls('set_down').length, 0);
+  await u.close();
+});

@@ -154,6 +154,7 @@ const startAt = (() => {
 const state = {
   title: '', kind: startKind, day: startDay, time: startTime || KINDS.find(k => k[0] === startKind)[3], picked: [], q: '',
   at: startAt, list: null, listKey: '', loadErr: false, ownOpen: false, busy: false, err: '', done: null, shown: 12,
+  who: (() => { try { return localStorage.getItem('nearby.name') || ''; } catch { return ''; } })(), // the sender's name, kept in this browser
   ownName: '', ownPlace: '', touched: false, // touched: they've set the day, time or kind themselves
 };
 // Past tonight's start, a plan for today starts on the next half hour instead.
@@ -278,6 +279,9 @@ function renderPage() {
       : `<button class="ghost" type="button" id="ownopen">＋ Add your own place</button>`}
     <h2><label for="title" style="all:inherit;margin:0">Name it (optional)</label></h2>
     <input type="text" id="title" maxlength="80" placeholder="${esc(autoTitle())}" value="${esc(state.title)}">
+    <h2><label for="who" style="all:inherit;margin:0">Your first name</label></h2>
+    <input type="text" id="who" maxlength="30" autocomplete="given-name" placeholder="So friends know who’s asking" value="${esc(state.who)}">
+    <p class="note">Shown on the plan. You’re counted as in; change that on the plan any time.</p>
     ${state.err ? `<p class="err" role="alert">${esc(state.err)}</p>` : ''}
     ${recent.length ? `<h2>Your recent plans</h2><div class="recent">${recent.map(r => `<a href="vote.html?p=${esc(r.code)}">${esc(r.title || 'Plan')}</a>`).join('')}</div>` : ''}`;
   bind();
@@ -307,6 +311,7 @@ function bind() {
   document.getElementById('time').addEventListener('change', e => { if (e.target.value) { state.touched = true; state.time = e.target.value.slice(0, 5); renderBar(); } });
   document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; state.shown = 12; renderListOnly(); });
   document.getElementById('title').addEventListener('input', e => { state.title = e.target.value; });
+  document.getElementById('who').addEventListener('input', e => { state.who = e.target.value; });
   document.getElementById('locate').addEventListener('click', locate);
   document.getElementById('ownopen')?.addEventListener('click', () => { state.ownOpen = true; render(); document.getElementById('ownname').focus(); });
   document.getElementById('ownname')?.addEventListener('input', e => { state.ownName = e.target.value; });
@@ -377,6 +382,12 @@ async function send() {
     const code = await rpc('create_poll_parts', { p_parts: [part], p_title: title, p_creator_key: me, p_creator_push: null, p_day: state.day });
     if (!code) throw new Error('no code');
     rememberPlan(code, title);
+    // The name friends see ("Sam invited you"). The plan is made either way.
+    const who = state.who = state.who.trim();
+    if (who) {
+      try { localStorage.setItem('nearby.name', who); } catch { /* private mode */ }
+      try { await rpc('set_down', { p_code: code, p_voter_key: me, p_down: true, p_name: who, p_status: 'in' }); } catch { /* they can add it on the plan */ }
+    }
     state.done = { code, title, names: [...new Set(state.picked.map(placeName).filter(Boolean))], day: state.day, time: state.time };
     if (window.PH) PH.confetti();
   } catch (e) {
