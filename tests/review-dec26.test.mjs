@@ -11,13 +11,13 @@ after(closeBrowser);
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
 const ID = 'dd489063-864c-49ac-9969-b22d3e39994f';
-async function open(path, handlers, now) {
+async function open(path, handlers, now, name = '') {
   const context = await (await getBrowser()).newContext({ timezoneId: 'America/Denver', viewport: { width: 390, height: 900 } });
   const page = await context.newPage();
   const calls = [], dialogs = [], errors = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('dialog', d => { dialogs.push(d.message()); d.accept(); });
-  await context.addInitScript(k => { try { localStorage.setItem('nearby.voter', k); } catch {} }, VOTER);
+  await context.addInitScript(([k, n]) => { try { localStorage.setItem('nearby.voter', k); if (n) localStorage.setItem('nearby.name', n); } catch {} }, [VOTER, name]);
   await page.clock.setFixedTime(new Date(now));
   await context.route('**/*', async route => {
     const req = route.request(), u = new URL(req.url());
@@ -91,10 +91,8 @@ test('left open past midnight, Today is the new day; 12:30am tonight stays; a pi
 test('after answering an event, a changed +1 offers Update and sends it', async () => {
   const ev = { code: 'ev12345', title: 'Sam turns 30', kind: 'event', is_organizer: false, my_rsvp: 'in', my_guests: 0, comments: [], heads: { heads: 1 }, guests: [],
     event: { kind: 'birthday', date: '2026-12-28', start: '19:00', place: { title: 'My place' }, plus_ones: 2, show_guests: true } };
-  const t = await open('event.html?e=ev12345', { get_event: () => ev, get_poll_bring: () => [], rsvp_event: b => ({ ...ev, my_guests: b.p_guests }) }, '2026-12-26T12:00:00-07:00');
+  const t = await open('event.html?e=ev12345', { get_event: () => ev, get_poll_bring: () => [], rsvp_event: b => ({ ...ev, my_guests: b.p_guests }) }, '2026-12-26T12:00:00-07:00', 'Pat');
   await t.page.waitForSelector('#name');
-  await t.page.evaluate(() => localStorage.setItem('nearby.name', 'Pat'));
-  await t.page.reload(); await t.page.waitForSelector('#name');
   assert.equal(await t.page.isHidden('#rsvp-update'), true);
   await t.page.click('[aria-label="More guests"]');
   assert.equal(await t.page.isVisible('#rsvp-update'), true);
