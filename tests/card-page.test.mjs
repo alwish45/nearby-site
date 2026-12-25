@@ -27,12 +27,12 @@ test('a hotel’s card: its name, the pitch, and a QR that opens its guest page'
   const t = await openPage('card.html?h=demo');
   const { page } = t;
   await page.waitForSelector('.qr svg');
-  const url = 'https://alwish45.github.io/nearby-site/visit.html?h=demo';
+  const url = 'https://powhour.com/visit.html?h=demo';
   assert.equal(await page.textContent('.panel .hname'), 'Sample Hotel');
   assert.equal(await page.textContent('.panel .sample'), 'SAMPLE');
   assert.equal(await page.textContent('.panel .pitch'), PITCH);
   assert.equal(await page.getAttribute('.qr', 'data-url'), url);
-  assert.equal(await page.textContent('.panel .url'), 'alwish45.github.io/nearby-site/visit.html?h=demo');
+  assert.equal(await page.textContent('.panel .url'), 'powhour.com/visit.html?h=demo');
   assert.deepEqual(await drawn(page), svgFor(url));
   assert.equal(await page.getAttribute('#target', 'href'), url);
   assert.equal(await page.title(), 'Sample Hotel guest QR card · PowHour');
@@ -71,17 +71,17 @@ test('an area card, and an unknown hotel falls back to one with a note', async (
   await t.page.waitForSelector('.qr svg');
   assert.equal(await t.page.textContent('.panel .for'), 'Staying in');
   assert.equal(await t.page.textContent('.panel .hname'), 'Park City');
-  assert.equal(await t.page.getAttribute('.qr', 'data-url'), 'https://alwish45.github.io/nearby-site/visit.html?stay=parkcity');
+  assert.equal(await t.page.getAttribute('.qr', 'data-url'), 'https://powhour.com/visit.html?stay=parkcity');
   assert.equal(await t.page.isHidden('#notice'), true);
   await t.close();
   const u = await openPage('card.html?h=nope');
   await u.page.waitForSelector('.qr svg');
   assert.match(await u.page.textContent('#notice'), /couldn’t find that hotel/);
-  assert.equal(await u.page.getAttribute('.qr', 'data-url'), 'https://alwish45.github.io/nearby-site/visit.html?stay=downtown');
+  assert.equal(await u.page.getAttribute('.qr', 'data-url'), 'https://powhour.com/visit.html?stay=downtown');
   await u.close();
 });
 
-test('cards point at the github.io pages until powhour.com short links are switched on', () => {
+test('cards point at the full powhour.com pages until powhour.com short links are switched on', () => {
   const html = readFileSync(resolve(ROOT, 'card.html'), 'utf8');
   assert.match(html, /^const USE_SHORT = false;$/m);
   assert.match(html, /`\$\{SHORT\}\/v\/\$\{encodeURIComponent\(hotelKey\)\}`/);

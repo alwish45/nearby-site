@@ -15,7 +15,7 @@ after(closeBrowser);
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(resolve(ROOT, f), 'utf8');
 const qrcode = createRequire(import.meta.url)(resolve(ROOT, 'vendor/qrcode.js'));
-const SITE = 'https://alwish45.github.io/nearby-site/';
+const SITE = 'https://powhour.com/';
 const ID = '0b9d8f5e-1111-4a2b-9c3d-123456789abc';
 const q = (u, more = {}) => `qr.html?${new URLSearchParams({ u, ...more })}`;
 // The modules a link should give, made with the same library here.
@@ -36,7 +36,7 @@ test('a group’s poster: its title, “Scan to join”, and a code that opens t
   assert.equal(await page.textContent('.panel .head'), 'Wasatch Run Club');
   assert.equal(await page.textContent('.panel .line'), 'Scan to join, no app needed.');
   assert.equal(await page.getAttribute('.qr', 'data-url'), url);
-  assert.equal(await page.textContent('.panel .url'), 'alwish45.github.io/nearby-site/group.html?c=wasatch12');
+  assert.equal(await page.textContent('.panel .url'), 'powhour.com/group.html?c=wasatch12');
   assert.deepEqual(await drawn(page), want(url));
   assert.equal(await page.getAttribute('#forlink', 'href'), url);
   assert.equal(await page.getAttribute('[data-format="poster"]', 'aria-pressed'), 'true');
@@ -160,7 +160,7 @@ test('downloads: the bare code as PNG and SVG, with a white border', async () =>
   await t.close();
 });
 
-test('codes point at the github.io pages until powhour.com short links are switched on', () => {
+test('codes point at the full powhour.com pages until powhour.com short links are switched on', () => {
   const html = read('qr.html');
   assert.match(html, /^const USE_SHORT = false;$/m);
   assert.match(html, /USE_SHORT \? `\$\{SHORT\}\/\$\{known\[2\]\}\/\$\{code\}`/);
@@ -223,6 +223,6 @@ test('a newsletter links to a QR code among its small links; the plan page gets 
 test('the QR code page stays out of search; the menu page is listed', () => {
   const map = read('sitemap.xml');
   assert.doesNotMatch(map, /qr\.html/);
-  assert.match(map, /<loc>https:\/\/alwish45\.github\.io\/nearby-site\/menu\.html<\/loc>/);
+  assert.match(map, /<loc>https:\/\/powhour\.com\/menu\.html<\/loc>/);
   assert.match(read('for-business.html'), /<h2>Free QR menu and table cards<\/h2>[\s\S]*href="menu\.html"/);
 });

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
-const SITE = 'https://alwish45.github.io/nearby-site/';
+const SITE = 'https://powhour.com/';
 const APP = 'https://apps.apple.com/us/app/id6812937568';
 // Greater Salt Lake: the Wasatch Front and the nearby mountains.
 const AREA = new Set(['salt lake city', 'south salt lake', 'west valley city', 'murray', 'millcreek', 'holladay', 'cottonwood heights', 'midvale', 'sandy', 'draper', 'west jordan', 'south jordan', 'taylorsville', 'herriman', 'riverton', 'bluffdale', 'kearns', 'magna', 'west haven', 'bountiful', 'north salt lake', 'woods cross', 'centerville', 'farmington', 'kaysville', 'layton', 'syracuse', 'clearfield', 'ogden', 'park city', 'alta', 'snowbird', 'brighton', 'solitude', 'heber city', 'midway', 'lehi', 'american fork', 'pleasant grove', 'orem', 'provo', 'sundance', 'eagle mountain', 'saratoga springs', 'powder mountain', 'spanish fork', 'tooele']);

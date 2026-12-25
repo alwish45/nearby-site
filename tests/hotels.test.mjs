@@ -61,7 +61,7 @@ test('the new pages are linked, in the sitemap, and their short links go through
   assert.match(read('index.html'), /href="visit\.html"/);
   assert.match(read('for-business.html'), /href="hotels\.html"/);
   const sitemap = read('sitemap.xml');
-  for (const p of ['visit.html', 'hotels.html']) assert.match(sitemap, new RegExp(`<loc>https://alwish45\\.github\\.io/nearby-site/${p.replace('.', '\\.')}</loc>`));
+  for (const p of ['visit.html', 'hotels.html']) assert.match(sitemap, new RegExp(`<loc>https://powhour\\.com/${p.replace('.', '\\.')}</loc>`));
   const routes = JSON.parse(read('_routes.json')).include;
   for (const r of ['/v/*', '/visit', '/visit.html']) assert.ok(routes.includes(r), r);
 });

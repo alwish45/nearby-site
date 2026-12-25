@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>You’re invited · PowHour</title>
-<meta property="og:image" content="https://alwish45.github.io/nearby-site/img/share-event.png">
+<meta property="og:image" content="https://powhour.com/img/share-event.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -266,11 +266,18 @@ function afterRsvp(status) {
   } else if (status === 'maybe') PH.toast('Got it: you’re a maybe. Change it any time.');
   else if (status === 'out') PH.toast('Thanks for letting the host know.');
 }
+// The name in the box, saved on first use: a dish or a note added before the
+// RSVP used to show as "Someone".
+function typedName() {
+  const n = ((document.getElementById('name') || {}).value || '').trim();
+  if (n && n !== myName) saveName(n);
+  return n || myName || null;
+}
 async function addBring() {
   const it = ((document.getElementById('bring') || {}).value || '').trim();
   if (!it || saving) return;
   saving = true; bringErr = '';
-  try { bring = await rpc('add_poll_bring', { p_code: code, p_voter_key: me, p_name: myName || null, p_item: it }) || bring; delete drafts.bring; }
+  try { bring = await rpc('add_poll_bring', { p_code: code, p_voter_key: me, p_name: typedName(), p_item: it }) || bring; delete drafts.bring; }
   catch (e) { bringErr = /full/.test(e.message) ? 'The list is full.' : /too many/.test(e.message) ? 'That’s a lot at once. Try again in a few minutes.' : 'Couldn’t add that. Try again.'; }
   finally { saving = false; render(); }
 }
@@ -285,7 +292,7 @@ async function addNote() {
   const b = ((document.getElementById('note') || {}).value || '').trim();
   if (!b || saving) return;
   saving = true; noteErr = '';
-  try { await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: myName || null, p_body: b }); delete drafts.note; await load(true); } catch (e) { noteErr = /reword that|can’t post on PowHour/i.test((e && e.message) || '') ? e.message : 'Couldn’t post that. Try again.'; }
+  try { await rpc('add_poll_comment', { p_code: code, p_voter_key: me, p_name: typedName(), p_body: b }); delete drafts.note; await load(true); } catch (e) { noteErr = /reword that|can’t post on PowHour/i.test((e && e.message) || '') ? e.message : 'Couldn’t post that. Try again.'; }
   finally { saving = false; render(); }
 }
 
