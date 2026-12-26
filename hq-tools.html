@@ -737,7 +737,7 @@ async function deactivateDeal(id) {
 
 async function loadBusinesses() {
   document.getElementById('biz-table').innerHTML = 'Loading…';
-  let q = db.from('businesses').select('id,name,city,category,claimed,claimed_by,claimed_at,phone').order('name').limit(200);
+  let q = db.rpc('hq_businesses').select('id,name,city,category,claimed,claimed_by,claimed_at,phone').order('name').limit(200);
   const city = document.getElementById('biz-city-filter').value;
   const claimed = document.getElementById('biz-claimed-filter').value;
   if (city) q = q.eq('city', city);
