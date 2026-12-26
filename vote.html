@@ -461,7 +461,7 @@ function renderPage() {
   app.innerHTML = `
     <h1>${esc(poll.title || (invite ? 'Who’s in?' : 'Where should we go?'))}</h1>
     ${!isOrg() && !poll.closed ? `<p class="who" style="text-align:left;margin:-6px 0 6px">${poll.host && poll.host !== 'Someone' ? `<b>${esc(poll.host)}</b> invited you${final ? '. Here’s the plan.' : '. Tap what works for you.'}` : final ? 'You’re invited. Here’s the plan.' : 'You’re invited to have your say on this plan.'}</p>` : ''}
-    ${notUtahZone() ? '<p class="who" style="text-align:left;margin:0 0 8px">🕐 Times are Utah time (MT).</p>' : ''}
+    ${notUtahZone() ? `<p class="who" style="text-align:left;margin:0 0 8px">🕐 Times are ${eastern() ? 'Eastern time (ET)' : 'Utah time (MT)'}.</p>` : ''}
     ${peopleHtml()}
     ${activityHtml()}
     ${hangbarHtml(fullyClosed)}
@@ -470,7 +470,7 @@ function renderPage() {
       ? (poll.closed ? 'This invite has closed.' : rsvpShown ? 'Tap “I’m in” if you’re coming. No app needed.' : 'Tap “I’m down” if you’re in. No app needed.')
       : `${poll.closed ? 'Voting has closed.' : final ? 'The plan is final. Say if you’re in below.' : (poll.parts || []).length ? 'Tick the times you can make and vote on places. No app needed.' : multi ? (voted ? 'Thanks! Tap any others you’d be happy with, or tap again to undo.' : 'Tap every one you’d be happy with. No app needed.') : voted ? 'Thanks for voting! Tap another to change it.' : 'Tap your favorite. No app needed.'} ${people ? `· ${people} ${people === 1 ? 'person' : 'people'} voted` : ''}`}</p>
     ${pastDay ? `<p class="off" style="text-align:left">This was for ${esc(day(planDayOf()))}.</p>` : ''}
-    ${!poll.closed && !final && poll.closes_at && !(planDayOf() && isoDay(new Date(new Date(poll.closes_at).toLocaleString('en-US', { timeZone: 'America/Denver' }))) > planDayOf()) ? `<p class="who" style="text-align:left;margin:-4px 0 8px">Voting closes ${esc(new Date(poll.closes_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'America/Denver' }))}</p>` : ''}
+    ${!poll.closed && !final && poll.closes_at && !(planDayOf() && isoDay(new Date(new Date(poll.closes_at).toLocaleString('en-US', { timeZone: zone() }))) > planDayOf()) ? `<p class="who" style="text-align:left;margin:-4px 0 8px">Voting closes ${esc(new Date(poll.closes_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: zone() }))}</p>` : ''}
     ${(() => { if (joined && !poll.my_name && savedName && !nameFilled) { nameFilled = true; saveName(); } return ''; })()}
     ${nameCard ? `<div class="namecard"><div class="t">👋 ${askName ? 'What’s your name?' : 'Others see you as “Someone”'}</div><div class="m">${askName ? 'So the group knows who voted and who’s in.' : 'Add your name so they know it’s you who’s in and voted.'}</div>
       <div class="namerow"><input id="name" maxlength="30" autocomplete="name" placeholder="Your name (e.g. Sam R.)" value="${esc(savedName)}"><button id="savename">Save</button></div></div>`
@@ -702,7 +702,10 @@ const pad = n => String(n).padStart(2, '0');
 const isoDay = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 // Utah's date and time (the places are in Utah), whatever time zone the
 // browser is in: a Date whose local fields read as Mountain time.
-const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }));
+// The plan's clock: where its places are (Eastern in Florida), else Utah's.
+const zone = () => { const o = ((poll && poll.options) || []).find(x => x && x.lat != null && x.lng != null); return o && window.PH && PH.zoneAt ? PH.zoneAt(o.lat, o.lng) : 'America/Denver'; };
+const eastern = () => zone() === 'America/New_York';
+const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: zone() }));
 // The plan the vote started with: the day it was started for (plan_day, e.g.
 // "Thursday?"; older votes fall back to the options' date) and the start
 // time, only when every option starts at that same time.
@@ -1311,7 +1314,7 @@ function redrawFeed() {
 }
 const typingIn = () => { const id = (document.activeElement && document.activeElement.id) || ''; return ['name', 'note', 'find', 'zday', 'phone', 'mailin', 'owntitle', 'ownplace', 'bringitem'].includes(id) || id.startsWith('note-'); };
 const agoText = at => { const m = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
-  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : new Date(at).toLocaleDateString('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric' }); }; // Utah's day, not UTC's
+  return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : new Date(at).toLocaleDateString('en-US', { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric' }); }; // Utah's day, not UTC's
 const noteRow = c => `<div class="cnote"><div><b>${c.mine ? 'You' : esc(c.name)}</b> <span class="who">${esc(agoText(c.at))}</span>${c.mine ? ` <button class="del" data-del="${Number(c.id)}">Delete</button>` : `${isOrg() ? ` <button class="del" data-del="${Number(c.id)}" data-other="1">Remove</button>` : ''} <button class="del" data-rep="${Number(c.id)}">Report</button>`}</div><div>${esc(c.body)}</div></div>`;
 const notesOpen = () => !(poll.closed && new Date(poll.closes_at).getTime() < Date.now() - 864e5);
 // Each stop's own thread ("Can we do 10:30?"), under its places. Shown when it
@@ -2150,7 +2153,7 @@ function lateHtml(f) {
   const today = isoDay(new Date(utahNow().getTime() - 4 * 36e5)), late = poll.late || [], mineL = late.find(l => l.mine);
   const days = Array.isArray(f.parts) && (poll.parts || []).length ? poll.parts.map(partDay) : [f.day || poll.plan_day || today];
   if (!days.includes(today) && !late.length) return '';
-  const at = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'America/Denver' }).toLowerCase().replace(' ', '');
+  const at = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: zone() }).toLowerCase().replace(' ', '');
   return `<div style="margin-top:10px">${late.map(l => `<div class="who" style="color:#82261a">⏰ ${l.mine ? 'You’re' : esc(l.name) + '’s'} running ${lateWord(l.minutes)} late${l.at ? ' · said ' + at(l.at) : ''}</div>`).join('')}
     <div class="who">${mineL ? 'Update it, or tap On time:' : 'Running late? Let everyone know:'}</div>
     <div class="chips" style="padding-top:4px">${LATE_MINS.map(m => `<button class="chip ${mineL && mineL.minutes === m ? 'on' : ''}" data-late="${m}">⏰ ${lateWord(m)}</button>`).join('')}${mineL ? '<button class="chip" data-late="0">✓ On time</button>' : ''}</div></div>`;
@@ -2824,9 +2827,9 @@ function planCalLinksBase(only) {
   }
   const len = late(times[times.length - 1]) - late(times[0]) + 120, shift = late(times[0]) >= 1440 ? 1440 : 0;
   const s0 = at(times[0], shift), s1 = at(times[0], shift + len), c = x => x.replace(/[-:]/g, '');
-  // Outlook reads a bare time in the viewer's zone: give it Utah's offset for that moment.
-  const mt = x => { const [y, m, d, h, mi] = x.split(/[-T:]/).map(Number); const n = new Date(Date.UTC(y, m - 1, d, h + 7, mi)); const dst = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Denver', timeZoneName: 'short' }).format(n).includes('MDT'); return x + (dst ? '-06:00' : '-07:00'); };
-  return { google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${e(title)}&dates=${c(s0)}/${c(s1)}&ctz=America/Denver&details=${e(details)}&location=${e(loc)}`,
+  // Outlook reads a bare time in the viewer's zone: give it the plan's offset for that moment.
+  const mt = x => { const [y, m, d, h, mi] = x.split(/[-T:]/).map(Number); const n = new Date(Date.UTC(y, m - 1, d, h + (eastern() ? 5 : 7), mi)); const dst = new Intl.DateTimeFormat('en-US', { timeZone: zone(), timeZoneName: 'short' }).format(n).includes('DT'); return x + (eastern() ? (dst ? '-04:00' : '-05:00') : dst ? '-06:00' : '-07:00'); };
+  return { google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${e(title)}&dates=${c(s0)}/${c(s1)}&ctz=${zone()}&details=${e(details)}&location=${e(loc)}`,
     outlook: `https://outlook.live.com/calendar/0/action/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent&subject=${e(title)}&startdt=${e(mt(s0))}&enddt=${e(mt(s1))}&body=${e(details)}&location=${e(loc)}` };
 }
 // A calendar file with one entry per stop (two hours each, Utah time).
@@ -2841,14 +2844,15 @@ function downloadIcs() {
     const t = (p && p.time) || f.time || (o.start_time ? String(o.start_time).slice(0, 5) : null);
     // A 12:30am stop is that night's: on the calendar it's the next day.
     const dd0 = p && p.date ? p.date : (f.day || poll.plan_day || isoDay(utahNow())), dd = (t && isNight(t) ? nextIso(dd0) : dd0).replace(/-/g, '');
-    const when = t ? [`DTSTART;TZID=America/Denver:${dd}T${t.replace(':', '')}00`, `DURATION:PT2H`] : [`DTSTART;VALUE=DATE:${dd}`];
+    const when = t ? [`DTSTART;TZID=${zone()}:${dd}T${t.replace(':', '')}00`, `DURATION:PT2H`] : [`DTSTART;VALUE=DATE:${dd}`];
     return ['BEGIN:VEVENT', `UID:${code}-${k}@near.by`, `DTSTAMP:${stamp}`, ...when,
       `SUMMARY:${fold(p ? stopLabel(p, o) : placeName(o))}`, `LOCATION:${fold(o.own ? o.business || '' : [o.business, o.city].filter(Boolean).join(', '))}`,
       `DESCRIPTION:${fold(`${o.title || ''}${o.price_info ? ' · ' + o.price_info : ''}\n${location.href}`)}`, 'END:VEVENT'].join('\r\n');
   });
-  const tz = ['BEGIN:VTIMEZONE', 'TZID:America/Denver',
-    'BEGIN:DAYLIGHT', 'TZOFFSETFROM:-0700', 'TZOFFSETTO:-0600', 'TZNAME:MDT', 'DTSTART:19700308T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'END:DAYLIGHT',
-    'BEGIN:STANDARD', 'TZOFFSETFROM:-0600', 'TZOFFSETTO:-0700', 'TZNAME:MST', 'DTSTART:19701101T020000', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU', 'END:STANDARD',
+  const [std, dst, ab] = eastern() ? ['-0500', '-0400', 'E'] : ['-0700', '-0600', 'M'];
+  const tz = ['BEGIN:VTIMEZONE', `TZID:${zone()}`,
+    'BEGIN:DAYLIGHT', `TZOFFSETFROM:${std}`, `TZOFFSETTO:${dst}`, `TZNAME:${ab}DT`, 'DTSTART:19700308T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=2SU', 'END:DAYLIGHT',
+    'BEGIN:STANDARD', `TZOFFSETFROM:${dst}`, `TZOFFSETTO:${std}`, `TZNAME:${ab}ST`, 'DTSTART:19701101T020000', 'RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU', 'END:STANDARD',
     'END:VTIMEZONE'];
   const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//PowHour//vote//EN', ...tz, ...ev, 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a');
@@ -2870,7 +2874,7 @@ function foodVote() {
 function notUtahZone() {
   try {
     const f = z => new Intl.DateTimeFormat('en-US', { timeZone: z, hour: 'numeric', minute: 'numeric', hour12: false }).format(new Date());
-    return f(Intl.DateTimeFormat().resolvedOptions().timeZone) !== f('America/Denver');
+    return f(Intl.DateTimeFormat().resolvedOptions().timeZone) !== f(zone());
   } catch { return false; }
 }
 let loadFailed = false; // the first load didn't get through (weak signal), not a missing plan

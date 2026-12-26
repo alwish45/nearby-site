@@ -96,7 +96,8 @@ const clip = (s, n) => { const t = String(s ?? '').replace(/\s+/g, ' ').trim(); 
 // A business's website or menu: http(s) only (a bare "example.com" gets https://), anything else no link at all.
 const safeLink = u => { const v = String(u || '').trim(); return /^https?:\/\//i.test(v) ? v : /^[a-z][a-z0-9+.-]*:/i.test(v) || !v ? '' : `https://${v}`; };
 // Salt Lake time, as a Date whose local fields are Utah's.
-const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }));
+let zone = 'America/Denver'; // the place's own clock, once it's loaded (Eastern in Florida, as PH.zoneAt)
+const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: zone }));
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
@@ -254,6 +255,8 @@ function setRobots(noindex) {
 const cap = s => (s ? s[0].toUpperCase() + s.slice(1).replace(/_/g, ' ') : '');
 
 function render(b, list, failed = false) {
+  const spot = point(b.location);
+  if (spot && spot.lat > 24 && spot.lat < 31.1 && spot.lng > -85.1 && spot.lng < -79.5) zone = 'America/New_York';
   const now = utahNow(), open = openNow(b.hours, now);
   const { on, later, week, ahead } = sortListings(list, now, open);
   const menu = safeLink(b.menu_url), site = safeLink(b.website);

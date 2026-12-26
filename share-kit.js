@@ -89,8 +89,23 @@
     try { if (from != null) el.setSelectionRange(from, to); } catch {}
   };
 
+  // The clock a place is on: Eastern for the Florida areas (east of the
+  // Apalachicola), else Utah's. Takes lat and lng, or a business's `location`
+  // as the API sends it (hex EWKB for a point, or GeoJSON).
+  PH.zoneAt = function (lat, lng) {
+    lat = lat == null ? NaN : Number(lat); lng = lng == null ? NaN : Number(lng);
+    return lat > 24 && lat < 31.1 && lng > -85.1 && lng < -79.5 ? 'America/New_York' : 'America/Denver';
+  };
+  PH.zoneOf = function (loc) {
+    if (loc && Array.isArray(loc.coordinates)) return PH.zoneAt(loc.coordinates[1], loc.coordinates[0]);
+    const h = String(loc || '');
+    if (!/^01[0-9a-f]{40,}$/i.test(h)) return PH.zoneAt();
+    const v = new DataView(new ArrayBuffer(8)), at = i => { for (let k = 0; k < 8; k++) v.setUint8(k, parseInt(h.substr(i + k * 2, 2), 16)); return v.getFloat64(0, true); };
+    return PH.zoneAt(at(h.length - 16), at(h.length - 32));
+  };
+
   // Which days a deal is on ('YYYY-MM-DD'), and its next day and a good time to
-  // go, in Utah time: deal.html's "Plan Saturday at…" and start.html's ?d= links.
+  // go, in its own area's time (d._zone; Utah's without one): deal.html's "Plan Saturday at…" and start.html's ?d= links.
   const addDay = (ds, n) => { const [y, m, d] = ds.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
   const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
   PH.runsOn = function (d, ds) {
@@ -99,7 +114,7 @@
     if ((from && ds < from) || (until && ds > until)) return false;
     return !days.length || (oneOff && from === until) || days.includes(new Date(ds + 'T12:00:00').getDay());
   };
-  PH.nextRun = function (d, now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }))) {
+  PH.nextRun = function (d, now = new Date(new Date().toLocaleString('en-US', { timeZone: d._zone || 'America/Denver' }))) {
     const p = n => String(n).padStart(2, '0'), today = `${now.getFullYear()}-${p(now.getMonth() + 1)}-${p(now.getDate())}`, nowM = now.getHours() * 60 + now.getMinutes();
     const s = d.start_time ? mins(d.start_time) : null, e = d.end_time ? mins(d.end_time) : null;
     // Over for today: past its end, or an hour after a start with no end. An end at or before the start is past midnight.

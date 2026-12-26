@@ -105,7 +105,8 @@ async function call(path, body) {
 const rpc = (fn, body) => call('rpc/' + fn, body);
 
 // Utah dates and times.
-const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' }));
+let zone = 'America/Denver'; // the linked place's own clock (prefill), else Utah's
+const utahNow = () => new Date(new Date().toLocaleString('en-US', { timeZone: zone }));
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const addDays = (ds, n) => { const [y, m, d] = ds.split('-').map(Number); const x = new Date(Date.UTC(y, m - 1, d + n)); return x.toISOString().slice(0, 10); };
 let TODAY = iso(utahNow());
@@ -466,11 +467,12 @@ async function prefill() {
   const id = (params.get('d') || '').toLowerCase();
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(id)) return;
   try {
-    const rows = await call(`deals?id=eq.${id}&select=id,title,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,businesses(name,category)`);
+    const rows = await call(`deals?id=eq.${id}&select=id,title,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,businesses(name,category,location)`);
     const d = rows && rows[0];
     if (!d || pickedHas(d.id) || state.done) return;
     // The plan starts on the day and time the deal is on, unless the link or the person already said.
     const dayWas = state.day;
+    if (window.PH && PH.zoneOf) { d._zone = zone = PH.zoneOf(d.businesses?.location); const was = TODAY; TODAY = iso(utahNow()); if (state.day === was && !state.touched && !params.has('day')) state.day = TODAY; }
     const kit = window.PH && PH.runsOn && PH.nextRun, run = kit ? PH.nextRun(d) : null;
     if (run && !state.touched && !(params.get('day') === state.day && PH.runsOn(d, state.day))) { state.day = run.day; if (run.time) state.time = run.time; fixTime(); }
     state.picked.unshift({ deal_id: d.id, title: d.title, business_name: d.businesses?.name, category: d.businesses?.category, deal_type: d.deal_type, recurring_days: d.recurring_days,
