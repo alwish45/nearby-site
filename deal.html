@@ -139,21 +139,22 @@ async function load() {
   const menu = safeLink(b.menu_url), site = safeLink(b.website);
   const over = isOver(d);
   planLink(d, b, over);
-  const where = [b.address, b.city].filter(Boolean).join(', ');
+  // The town once: most addresses already end with it.
+  const where = [b.address, b.address && b.city && b.address.toLowerCase().includes(b.city.toLowerCase()) ? '' : b.city].filter(Boolean).join(', ');
   const maps = where ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${b.name || ''} ${where}`)}` : null;
   document.title = `${d.title}${b.name ? ' at ' + b.name : ''} · PowHour`;
   app.innerHTML = `
     ${d.image_url ? `<img class="photo" src="${esc(d.image_url)}" alt="">` : ''}
     <h1>${esc(d.title)}</h1>
     ${b.name ? `<p class="place">${esc(b.name)}</p>` : ''}
-    ${where ? `<p class="sub">${esc(where)}</p>` : ''}
+    ${where ? `<p class="sub" style="font-size:17px">${esc(where)}</p>
+    <div class="actions" style="margin:10px 0 16px"><a class="ghost" href="${maps}" target="_blank" rel="noopener">📍 Open in Google Maps</a></div>` : ''}
     ${over ? '<p class="when" style="background:#7f1d1d">This one has ended</p>' : whenText(d) ? `<p class="when">${esc(whenText(d))}</p>` : ''}
     ${d.price_info ? `<p class="price">${esc(d.price_info)}</p>` : ''}
     ${d.description ? `<div class="card"><p class="desc">${esc(d.description)}</p></div>` : ''}
     <div class="actions">
       ${over ? '' : `<a class="ghost" href="${ICS}?deal=${id}" target="_blank" rel="noopener">🗓️ Add to calendar</a>`}
       <button class="ghost" type="button" id="sharedeal" style="font:inherit;font-weight:800;cursor:pointer">📤 Send to a friend</button>
-      ${maps ? `<a class="ghost" href="${maps}" target="_blank" rel="noopener">📍 Directions</a>` : ''}
       ${b.phone ? `<a class="ghost" href="tel:${esc(b.phone.replace(/[^0-9+]/g, ''))}">📞 Call</a>` : ''}
       ${menu ? `<a class="ghost" href="${esc(menu)}" target="_blank" rel="noopener">🍽️ Menu</a>` : ''}
       ${site ? `<a class="ghost" href="${esc(site)}" target="_blank" rel="noopener">🌐 Website</a>` : ''}

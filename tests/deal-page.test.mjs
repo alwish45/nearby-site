@@ -47,7 +47,7 @@ test('shows the deal, the place, when it is on, and what to do next', async () =
   assert.match(text, /Quarters/);
   assert.match(text, /Wed · 8pm–11pm/);
   assert.match(text, /Free/);
-  assert.match(text, /Directions/);
+  assert.match(text, /Open in Google Maps/);
   assert.match(text, /Send to a friend/);
   assert.match(text, /Plan Wednesday at Quarters/);
   // Add to calendar: the ics edge function, for this deal.
@@ -94,4 +94,10 @@ test('website and menu links are http(s) only', async () => {
   r = await open([biz({ website: 'quarters.bar', menu_url: 'http://quarters.bar/menu' })]);
   assert.deepEqual(r.links.filter(([t]) => /Website|Menu/.test(t)).map(([, h]) => h), ['http://quarters.bar/menu', 'https://quarters.bar']);
   assert.deepEqual(r.errors, []);
+});
+
+test('the address has its town once', async () => {
+  const at = async b => (await open([deal({ businesses: { ...deal().businesses, ...b } })])).text;
+  assert.match(await at({ address: '520 26th St, Ogden, UT', city: 'Ogden' }), /520 26th St, Ogden, UT\n/);
+  assert.match(await at({ address: '2371 Kiesel Ave', city: 'Ogden' }), /2371 Kiesel Ave, Ogden\n/);
 });

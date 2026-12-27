@@ -70,6 +70,13 @@ function card(e) {
       <div><h3>${esc(e.title)}</h3>${where ? `<p class="where">${esc(where)}</p>` : ''}${meta ? `<p class="meta">${isFree(e) ? '<b class="free">Free</b> ' : ''}${esc(isFree(e) ? when : meta)}</p>` : ''}${e.description ? `<p class="desc">${esc(short(e.description, 160))}</p>` : ''}</div></a></li>`;
 }
 
+// "520 26th St, Ogden, UT": the town and state once, whether or not the address has them.
+export function placeAddress(b) {
+  const a = String(b?.address || '').trim(), c = String(b?.city || '').trim();
+  const town = c && !a.toLowerCase().includes(c.toLowerCase()) ? c : '';
+  return [a, town, /\b(UT|Utah)\b/.test(a) ? '' : 'UT'].filter(Boolean).join(', ');
+}
+
 function jsonLd(events) {
   return events.slice(0, 50).map(e => ({
     '@context': 'https://schema.org', '@type': 'Event', name: e.title,
@@ -78,7 +85,7 @@ function jsonLd(events) {
     ...(e.image_url ? { image: [e.image_url] } : {}),
     url: `${SITE}deal.html?d=${e.id}`,
     eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode', eventStatus: 'https://schema.org/EventScheduled',
-    location: { '@type': 'Place', name: e.businesses?.name || 'Salt Lake area', address: [e.businesses?.address, e.businesses?.city, 'UT'].filter(Boolean).join(', ') },
+    location: { '@type': 'Place', name: e.businesses?.name || 'Salt Lake area', address: placeAddress(e.businesses) },
     ...(isFree(e) ? { isAccessibleForFree: true } : {}),
   }));
 }
