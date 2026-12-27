@@ -52,7 +52,7 @@
     <h1>Claim your business, free</h1>
     <p class="lead">PowHour already lists thousands of Utah bars, restaurants, venues and shops. Find yours and claim it to keep your hours and info right and post your happy hours, specials and events.</p>
     <label for="q" class="muted">Your business name</label>
-    <input id="q" type="search" autocomplete="off" placeholder="e.g. Quarters SLC">
+    <input id="q" type="search" autocomplete="off" placeholder="Name, then city: megaplex sandy">
     <ul class="results" id="results"></ul>
     <p class="muted" id="hint">Not listed? Email <a href="mailto:support@powhour.com?subject=Add%20my%20business%20to%20PowHour">support@powhour.com</a> with its name and address and we'll add it.</p>
   </section>
@@ -152,17 +152,18 @@ function search(q) {
   if (q.trim().length < 2) { list.innerHTML = ''; return; }
   timer = setTimeout(async () => {
     const ask = ++latest;
-    const term = q.trim().replace(/[%*,()]/g, ' ');
+    const filter = PH.bizFilter(q);
+    if (!filter) { list.innerHTML = ''; return; }
     let rows = [], failed = false;
     try {
-      const res = await fetch(`${API}businesses?select=id,name,city,address,claimed&name=ilike.*${encodeURIComponent(term)}*&order=name&limit=15`, { headers: H });
+      const res = await fetch(`${API}businesses?select=id,name,city,address,claimed&${filter}&order=name,city&limit=15`, { headers: H });
       if (res.ok) rows = await res.json(); else failed = true;
     } catch { failed = true; }
     if (ask !== latest) return;
     list.innerHTML = rows.length
       ? rows.map(r => `<li><a href="claim.html?b=${esc(r.id)}"><b>${esc(r.name)}</b><span class="muted">${esc(r.address || r.city || '')}${r.claimed ? ' · already claimed' : ''}</span></a></li>`).join('')
       : failed ? '<li class="muted" role="alert">Couldn’t search right now. Check your connection and try again.</li>'
-        : '<li class="muted">No match yet. Try a shorter name.</li>';
+        : '<li class="muted">No match yet. Try just the first word of the name.</li>';
   }, 300);
 }
 

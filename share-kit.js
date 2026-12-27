@@ -10,6 +10,14 @@
   const PH = (window.PH = window.PH || {});
   const ua = navigator.userAgent;
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  // Finding a business the way the app does (screens/business/ownerLogic.js):
+  // the first word in its name, the rest in its name, city or street, with
+  // either kind of apostrophe. → the filter part of a businesses query, or ''.
+  PH.bizFilter = q => {
+    const words = String(q || '').replace(/[%_,()"\\*]/g, ' ').replace(/['’‘]/g, '_').trim().split(/\s+/).filter(w => w && w !== '_').slice(0, 6);
+    const like = w => `ilike.*${encodeURIComponent(w)}*`;
+    return words.map((w, i) => (i ? `or=(name.${like(w)},city.${like(w)},address.${like(w)})` : `name=${like(w)}`)).join('&');
+  };
   PH.apple = () => /iPhone|iPad|iPod|Macintosh/i.test(ua);
   PH.phone = () => /iPhone|iPad|iPod|Android/i.test(ua);
   const store = () => (window.powhourStore ? window.powhourStore() : { installable: false, href: null });

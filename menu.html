@@ -75,6 +75,7 @@
   <a class="logo" href="index.html">Pow<span>Hour</span></a>
   <div id="app" aria-live="polite"><p class="sub" style="margin-top:18px">🍽️ Loading today’s specials…</p></div>
 </main>
+<script src="share-kit.js"></script>
 <script>
 // A free QR menu page for a restaurant or bar: menu.html?b=<business id>
 // (short link /m/<id>). What a guest at the table sees: what's on now and
@@ -351,9 +352,10 @@ function landing() {
     const q = e.target.value, list = document.getElementById('results');
     if (q.trim().length < 2) { list.innerHTML = ''; return; }
     timer = setTimeout(async () => {
-      const ask = ++latest, term = q.trim().replace(/[%*,()]/g, ' ');
+      const ask = ++latest, filter = PH.bizFilter(q);
+      if (!filter) { list.innerHTML = ''; return; }
       let rows = [], failed = false;
-      try { rows = await get(`businesses?select=id,name,city,address&name=ilike.*${encodeURIComponent(term)}*&order=name&limit=15`); } catch { failed = true; }
+      try { rows = await get(`businesses?select=id,name,city,address&${filter}&order=name,city&limit=15`); } catch { failed = true; }
       if (ask !== latest) return;
       list.innerHTML = rows.length
         ? rows.map(r => `<li><a href="menu.html?b=${esc(r.id)}"><b>${esc(r.name)}</b><span class="small">${esc(r.address || r.city || '')}</span></a></li>`).join('')
