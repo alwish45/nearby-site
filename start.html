@@ -315,12 +315,22 @@ function renderBar() {
   why.textContent = n ? `${dayWord(state.day)} at ${t12(state.time)} · ${n === 1 ? 'friends say if they’re in' : 'friends vote on the place'}` : '';
 }
 
+// A typed date fires "change" at every half-typed step ("1" is January of this
+// year): act once typing is done (Enter or leaving the box). A tap on the calendar acts at once.
+function onDate(el, fn) {
+  if (!el) return;
+  let typing = false;
+  const start = el.value, done = () => { typing = false; if (el.value && el.value !== start) fn(el.value); };
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') done(); else if (e.key !== 'Tab') typing = true; });
+  el.addEventListener('change', () => { if (!typing) done(); });
+  el.addEventListener('blur', () => { if (typing) done(); });
+}
 function bind() {
   app.querySelectorAll('[data-kind]').forEach(b => b.addEventListener('click', () => {
     state.touched = true; state.kind = b.dataset.kind; if (!state.timeSet) state.time = KINDS.find(k => k[0] === state.kind)[3]; fixTime(); state.shown = 12; render();
   }));
   app.querySelectorAll('[data-day]').forEach(b => b.addEventListener('click', () => setDay(b.dataset.day)));
-  document.getElementById('date').addEventListener('change', e => { if (e.target.value) setDay(e.target.value); });
+  onDate(document.getElementById('date'), setDay);
   document.getElementById('time').addEventListener('change', e => { if (e.target.value) { state.touched = state.timeSet = true; state.time = e.target.value.slice(0, 5); renderBar(); } });
   document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; state.shown = 12; renderListOnly(); });
   document.getElementById('title').addEventListener('input', e => { state.title = e.target.value; });
@@ -385,6 +395,11 @@ function locate() {
 
 async function send() {
   if (state.busy || !state.picked.length) return;
+  // The app stops these too: a time already gone (9 for 9pm), and 2 to 5am, which a plan can't keep.
+  const t = mins(state.time), now = utahNow(), m = now.getHours() * 60 + now.getMinutes();
+  const why = t > 120 && t < 300 ? 'Plans run from 5am to 2am. Pick another time.'
+    : state.day === TODAY && t <= m && !(m >= 300 && t <= 120) ? `${t12(state.time)} has passed today. Pick a later time, or another day.` : null;
+  if (why) { state.err = why; alert(why); render(); return; }
   state.busy = true; state.err = ''; renderBar();
   const title = (state.title.trim() || autoTitle()).slice(0, 80);
   const part = {

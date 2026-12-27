@@ -972,6 +972,16 @@ function zoomHtml(win) {
     ${action}
   </div>`;
 }
+// A typed date fires "change" at every half-typed step ("1" is January of this
+// year): act once typing is done (Enter or leaving the box). A tap on the calendar acts at once.
+function onDate(el, fn) {
+  if (!el) return;
+  let typing = false;
+  const start = el.value, done = () => { typing = false; if (el.value && el.value !== start) fn(el.value); };
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') done(); else if (e.key !== 'Tab') typing = true; });
+  el.addEventListener('change', () => { if (!typing) done(); });
+  el.addEventListener('blur', () => { if (typing) done(); });
+}
 function bindZoom(win) {
   document.getElementById('zoom')?.addEventListener('click', () => { zoom = zoom ? null : zoomStart(win); render(); });
   if (!zoom) return;
@@ -982,7 +992,7 @@ function bindZoom(win) {
     const c = Math.min(LAST_T - 90, Math.max(FIRST_T + 90, mins(zoom.center) + Number(b.dataset.zstep)));
     zoom.center = toT(Math.round(c / 30) * 30); render();
   }));
-  document.getElementById('zday')?.addEventListener('change', e => { if (e.target.value) { zoom.day = e.target.value; render(); } });
+  onDate(document.getElementById('zday'), d => { if (!zoom) return; zoom.day = d; render(); });
   app.querySelectorAll('[data-ztick]').forEach(b => b.addEventListener('click', () => toggleTime(Number(b.dataset.ztick))));
   document.getElementById('zadd')?.addEventListener('click', () => suggestTime(zoom.day, zoom.time));
 }
@@ -1683,8 +1693,9 @@ async function stopsUnchanged(base = null) { // base: the plan as it was when th
 }
 async function togglePartTime(pi, t) {
   if (saving) return void stillSaving();
+  const base = poll; // as it was at the tap: it refreshes behind the name box, and the number could be another stop's by then
   if (!(await askNameFirst())) return;
-  if (!(await stopsUnchanged())) return;
+  if (!(await stopsUnchanged(base))) return;
   return once(async () => {
     const n = myName(); if (n) nameAsk = false;
     try { poll = await rpc('toggle_part_time', { p_code: code, p_voter_key: me, p_part: pi, p_time: t, p_name: n }); render(); }
@@ -1999,10 +2010,14 @@ function askNameFirst() {
 
 async function vote(i) {
   if (saving) return void stillSaving();
+  const base = poll; // as it was at the tap (see togglePartTime)
   if (!(await askNameFirst())) return;
   if (saving) return void stillSaving();
   saving = true;
-  if ((poll.parts || []).length && !(await stopsUnchanged())) { saving = false; return; }
+  if ((poll.parts || []).length && !(await stopsUnchanged(base))) { saving = false; return; }
+  // A place moved or taken out renumbers the rest: only vote if this is still the one tapped.
+  const same = o => `${o?.deal_id || ''}|${o?.title || ''}|${o?.part ?? ''}`;
+  if (same(base.options?.[i]) !== same(poll.options?.[i])) { saving = false; render(); alert('The plan just changed. Have a look, then vote again.'); return; }
   // The typed name, or the one saved earlier (the box is gone once it's saved).
   const name = myName();
   if (name) nameAsk = false; // voting with a name typed saves it

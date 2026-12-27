@@ -880,7 +880,18 @@ function playbookSheet() {
 // ------------------------------------------------------------------ 4. inbox
 const TSTATUS = { needs_you: 'red', failed: 'red', drafted: 'blue', open: 'blue', sending: 'blue', waiting: 'amber', replied: 'green', sent: 'green', closed: '', done: '', spam: '' };
 const EDITABLE = ['drafted', 'needs_you', 'waiting', 'send_failed'];
-function renderInbox() {
+// Redraws a view without losing what's typed in it: a reply half written on one
+// ticket went when another was marked done. Only boxes that belong to a row
+// (an id, or a form with data-id / data-code) come back, by that row.
+function keepTyped(view, draw) {
+  const key = el => (el.id ? '#' + el.id : el.form && (el.form.dataset.id || el.form.dataset.code) && el.name ? `${el.form.dataset.form}|${el.form.dataset.id || el.form.dataset.code}|${el.name}|${el.type === 'checkbox' ? el.value : ''}` : null);
+  const boxes = () => [...$(view).querySelectorAll('input, textarea')];
+  const typed = new Map(boxes().filter(el => key(el) && (el.type === 'checkbox' ? el.checked !== el.defaultChecked : el.value !== el.defaultValue)).map(el => [key(el), el.type === 'checkbox' ? el.checked : el.value]));
+  draw();
+  if (typed.size) boxes().forEach(el => { const k = key(el); if (typed.has(k)) { if (el.type === 'checkbox') el.checked = typed.get(k); else el.value = typed.get(k); } });
+}
+function renderInbox() { keepTyped('view-inbox', drawInbox); }
+function drawInbox() {
   const list = S.tickets || [], ov = S.ov?.inbox || {};
   const neverAny = !ov.last_at && !list.length;
   const filters = [['needs_you', 'To answer'], ['open', 'Open'], ['closed', 'Done'], ['all', 'All']];
@@ -955,7 +966,8 @@ async function ticketSet(id, args, msg) {
 
 // ------------------------------------------------------------------ 5. groups
 const LISTING = { listed: 'green', pending: 'amber', suggested: 'amber', private: '', rejected: 'red' };
-function renderGroups() {
+function renderGroups() { keepTyped('view-groups', drawGroups); }
+function drawGroups() {
   const G = S.groups || {}, list = Array.isArray(G.groups) ? G.groups : [], claims = Array.isArray(G.claims) ? G.claims : [], tot = G.totals || {};
   const filters = [['queue', 'Queue'], ['listed', 'Listed'], ['hidden', 'Hidden'], ['all', 'All']];
   $('view-groups').innerHTML = `${viewHead('Groups', '<button class="btn sm" data-act="newGroup" title="Add an existing group">+ Add group</button>')}

@@ -503,7 +503,8 @@ async function loadDeals() {
 }
 
 async function toggleDeal(id, current) {
-  await db.from('deals').update({ is_active: !current }).eq('id', id);
+  const { data, error } = await db.from('deals').update({ is_active: !current }).eq('id', id).select('id');
+  if (error || !data?.length) alert(`That didn’t save, so the deal is still ${current ? 'on' : 'off'}. ${error?.message || 'You may need to sign in again.'}`);
   loadDeals();
 }
 

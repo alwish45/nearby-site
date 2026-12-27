@@ -52,7 +52,7 @@
     <h1>Claim your business, free</h1>
     <p class="lead">PowHour already lists thousands of Utah bars, restaurants, venues and shops. Find yours and claim it to keep your hours and info right and post your happy hours, specials and events.</p>
     <label for="q" class="muted">Your business name</label>
-    <input id="q" type="search" autocomplete="off" placeholder="Name, then city: megaplex sandy">
+    <input id="q" type="search" autocomplete="off" placeholder="e.g. Megaplex Sandy">
     <ul class="results" id="results"></ul>
     <p class="muted" id="hint">Not listed? Email <a href="mailto:support@powhour.com?subject=Add%20my%20business%20to%20PowHour">support@powhour.com</a> with its name and address and we'll add it.</p>
   </section>
@@ -149,7 +149,7 @@ let timer = null, latest = 0;
 function search(q) {
   clearTimeout(timer);
   const list = document.getElementById('results');
-  if (q.trim().length < 2) { list.innerHTML = ''; return; }
+  if (q.trim().length < 2) { latest++; list.innerHTML = ''; return; } // a search still out doesn't fill an empty box
   timer = setTimeout(async () => {
     const ask = ++latest;
     const filter = PH.bizFilter(q);
