@@ -119,6 +119,23 @@ test('claim and menu search: a failed search says so', async () => {
   }
 });
 
+test('claim and menu search: name, then city or street, with either apostrophe', async () => {
+  for (const f of ['claim.html', 'menu.html']) {
+    const p = await openPage(f, { handlers: { businesses: () => [{ id: ID, name: 'Moe’s', city: 'Sandy' }] } });
+    const ask = async q => {
+      const [r] = await Promise.all([p.page.waitForRequest(x => x.url().includes('/businesses?')), p.page.fill('#q', q)]);
+      return new URL(r.url()).searchParams;
+    };
+    let u = await ask("Moe's Sandy");
+    assert.equal(u.get('name'), 'ilike.*Moe_s*');
+    assert.deepEqual(u.getAll('or'), ['(name.ilike.*Sandy*,city.ilike.*Sandy*,address.ilike.*Sandy*)']);
+    await p.page.waitForFunction(() => /Moe’s/.test(document.getElementById('results').textContent));
+    u = await ask('Bar (X),*& y=1'); // nothing typed can add a filter of its own
+    assert.deepEqual([...u.keys()].sort(), ['limit', 'name', 'or', 'or', 'or', 'order', 'select']);
+    await p.close();
+  }
+});
+
 test('Android is never sent to the App Store from the guide or the weekend page', async () => {
   for (const f of ['guide.html', 'weekend.html']) {
     const p = await openPage(f, { ua: ANDROID });
