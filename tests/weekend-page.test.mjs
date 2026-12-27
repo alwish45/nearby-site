@@ -1,7 +1,7 @@
 // The weekend guide generator (scripts/weekend.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekendOf, isFree, pick, render, stillRunning, t12 } from '../scripts/weekend.mjs';
+import { weekendOf, isFree, pick, render, stillRunning, t12, placeAddress } from '../scripts/weekend.mjs';
 
 test('weekendOf picks the coming Friday, or the current weekend from Friday on', () => {
   assert.equal(weekendOf('2026-12-16').fri, '2026-12-18'); // Wednesday
@@ -58,4 +58,10 @@ test('runs that opened earlier get their own section, soonest to end first', () 
   assert.match(html, /Through Jan 9/);
   assert.match(html, /1 events, plus <a href="#running">3 still running<\/a>/);
   assert.doesNotMatch(render([day], wk), /Still running|#running/);
+});
+
+test('an address has its town and state once', () => {
+  assert.equal(placeAddress({ address: '520 26th St, Ogden, UT 84401', city: 'Ogden' }), '520 26th St, Ogden, UT 84401');
+  assert.equal(placeAddress({ address: '2371 Kiesel Ave', city: 'Ogden' }), '2371 Kiesel Ave, Ogden, UT');
+  assert.equal(placeAddress(null), 'UT');
 });
