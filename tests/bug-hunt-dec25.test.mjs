@@ -1,13 +1,17 @@
 // Bugs found Dec 25 2026: locking a plan, half-typed comments, links that spent themselves, tall sheets.
 import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { pathToFileURL, fileURLToPath } from 'node:url';
-import { resolve, dirname } from 'node:path';
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve, dirname, extname } from 'node:path';
 import { openPlan, closeBrowser, getBrowser, makePoll, opt, SUPA_HOST, VOTER, FRI, SAT } from './helpers.mjs';
 
 after(closeBrowser);
 const CORS = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
-const file = f => pathToFileURL(resolve(dirname(fileURLToPath(import.meta.url)), '..', f)).href;
+// Pages open at a web address, not file://: there Chromium can lose what the page
+// just saved (localStorage) when it's reloaded right away, as the wedding test does.
+const SITE = 'https://site.test/', root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 async function openPage(path, rpc) {
   const context = await (await getBrowser()).newContext({ timezoneId: 'America/Denver', viewport: { width: 390, height: 800 } });
   const page = await context.newPage(), calls = [], errors = [];
@@ -15,7 +19,10 @@ async function openPage(path, rpc) {
   await context.addInitScript(k => { try { localStorage.setItem('nearby.voter', k); } catch {} }, VOTER);
   await context.route('**/*', async route => {
     const u = new URL(route.request().url());
-    if (u.protocol === 'file:') return route.continue();
+    if (u.origin + '/' === SITE) {
+      const path = resolve(root, '.' + u.pathname);
+      return existsSync(path) ? route.fulfill({ path, contentType: TYPES[extname(path)] }) : route.fulfill({ status: 404 });
+    }
     if (u.hostname !== SUPA_HOST) return route.abort();
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     const fn = u.pathname.split('/').pop(), body = JSON.parse(route.request().postData() || '{}');
@@ -25,7 +32,7 @@ async function openPage(path, rpc) {
     return route.fulfill({ status: res?.__status || 200, headers: { ...CORS, 'content-type': 'application/json' }, body: JSON.stringify(res ?? null) });
   });
   const [f, q] = path.split('?');
-  await page.goto(`${file(f)}?${q}`);
+  await page.goto(`${SITE}${f}?${q}`);
   return { page, calls, n: fn => calls.filter(c => c.fn === fn).length, close: async () => { assert.deepEqual(errors, []); await context.close(); } };
 }
 const friday = (over = {}) => makePoll({ plan_day: FRI, is_organizer: true, parts: [{ name: 'Dinner', time: '18:00', date: FRI }, { name: 'Drinks', time: '20:00', date: FRI }],
