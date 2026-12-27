@@ -28,16 +28,37 @@ export const isFree = e => /\bfree\b/i.test(e.price_info || '') && !/\$\s?\d/.te
 const dayName = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
 const short = (s, n) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).replace(/\s\S*$/, '') + '…' : t; };
 
+const inArea = e => { const city = (e.businesses?.city || '').trim().toLowerCase(); return !city || AREA.has(city); };
 export function pick(rows) {
   const seen = new Set();
   return rows.filter(e => {
-    const city = (e.businesses?.city || '').trim().toLowerCase();
-    if (city && !AREA.has(city)) return false;
+    if (!inArea(e)) return false;
     const k = `${(e.title || '').toLowerCase()}|${e.valid_from}|${e.start_time || ''}`;
     if (seen.has(k)) return false;
     seen.add(k);
     return true;
   });
+}
+
+// Runs that started before the weekend and are still going (light shows,
+// exhibits, plays): soonest to end first, one per place, without anything the
+// day lists already have or that is only on weekdays.
+export function stillRunning(rows, events = []) {
+  const key = e => `${(e.title || '').trim().toLowerCase()}|${(e.businesses?.name || '').trim().toLowerCase()}`;
+  const seen = new Set(events.map(key));
+  return rows
+    .filter(e => inArea(e) && ( !e.recurring_days?.length || e.recurring_days.some(d => [5, 6, 0].includes(Number(d)))))
+    .sort((a, b) => a.valid_until.localeCompare(b.valid_until) || a.title.localeCompare(b.title))
+    .filter(e => !seen.has(key(e)) && seen.add(key(e)));
+}
+
+function runCard(e, wk) {
+  const where = [e.businesses?.name, e.businesses?.city].filter(Boolean).join(' · ');
+  const d = new Date(e.valid_until + 'T12:00:00');
+  const ends = e.valid_until <= wk.sun ? `Last day ${d.toLocaleDateString('en-US', { weekday: 'long' })}`
+    : `Through ${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+  const price = isFree(e) ? '' : short(e.price_info, 40);
+  return `<li><a class="ev" href="deal.html?d=${esc(e.id)}"><div><h3>${esc(e.title)}</h3>${where ? `<p class="where">${esc(where)}</p>` : ''}<p class="meta">${isFree(e) ? '<b class="free">Free</b> ' : ''}${esc([ends, price].filter(Boolean).join(' · '))}</p></div></a></li>`;
 }
 
 function card(e) {
@@ -62,7 +83,7 @@ function jsonLd(events) {
   }));
 }
 
-export function render(events, wk, builtAt = new Date()) {
+export function render(events, wk, builtAt = new Date(), running = []) {
   const md = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   // "Dec 18–20", or "Jan 30–Feb 1" across a month end.
   const range = `${md(wk.fri)}–${wk.sun.slice(5, 7) === wk.fri.slice(5, 7) ? Number(wk.sun.slice(8)) : md(wk.sun)}`;
@@ -71,6 +92,7 @@ export function render(events, wk, builtAt = new Date()) {
     const list = events.filter(e => e.valid_from === d);
     return list.length ? `<section><h2>${esc(dayName(d))} <span>${list.length}</span></h2><ul>${list.map(card).join('')}</ul></section>` : '';
   }).join('\n');
+  const runs = running.length ? `<section id="running"><h2>Still running <span>${running.length}</span></h2><p class="note">Shows, lights and exhibits that opened earlier. Some aren’t on every day, so check before you go.</p><ul>${running.map(e => runCard(e, wk)).join('')}</ul></section>` : '';
   const title = `Things to do in Salt Lake this weekend (${range})`;
   const desc = `${events.length} events around Salt Lake this weekend, ${range}${free ? `, ${free} of them free` : ''}: concerts, markets, shows, family events and more, from PowHour.`;
   return `<!doctype html>
@@ -109,6 +131,8 @@ export function render(events, wk, builtAt = new Date()) {
   .meta { color:var(--muted); font-size:16px; }
   .desc { color:var(--muted); font-size:16px; margin-top:4px !important; }
   .free { color:#1e7a46; }
+  .note { color:var(--muted); font-size:16px; margin:0 0 12px; }
+  .lead a { color:var(--fill); font-weight:600; }
   .cta { display:block; text-align:center; background:var(--fill); color:#fff; font-weight:800; text-decoration:none; padding:16px; border-radius:16px; margin:22px 0 8px; font-size:19px; }
   .biz { background:#fff; border:1.5px solid var(--line); border-radius:16px; padding:16px; margin-top:28px; }
   .biz a { color:var(--fill); font-weight:700; }
@@ -120,9 +144,10 @@ export function render(events, wk, builtAt = new Date()) {
 <main>
   <a class="logo" href="index.html">Pow<span>Hour</span></a>
   <h1>This weekend in Salt Lake</h1>
-  <p class="lead">${esc(range)} · ${events.length} events${free ? `, ${free} free` : ''}. Tap one for times, the address and directions.</p>
+  <p class="lead">${esc(range)} · ${events.length} events${free ? `, ${free} free` : ''}${running.length ? `, plus <a href="#running">${running.length} still running</a>` : ''}. Tap one for times, the address and directions.</p>
   <a class="cta" href="${APP}">Get PowHour: happy hours, events and specials near you</a>
 ${sections || '<p class="lead">No events listed for this weekend yet. Check back Friday.</p>'}
+${runs}
   <div class="biz"><b>Hosting something?</b> Businesses can claim their listing free and post events, specials and happy hours. <a href="claim.html">Claim your business</a></div>
   <footer>Updated ${esc(builtAt.toLocaleDateString('en-US', { timeZone: 'America/Denver', weekday: 'short', month: 'short', day: 'numeric' }))}. Times can change: check with the venue. <a href="index.html">About PowHour</a> · <a href="privacy.html">Privacy</a></footer>
 </main>
@@ -135,11 +160,15 @@ ${sections || '<p class="lead">No events listed for this weekend yet. Check back
 async function main() {
   const today = process.argv[2] || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
   const wk = weekendOf(today);
-  const q = new URLSearchParams({ select: 'id,title,description,start_time,end_time,price_info,image_url,valid_from,businesses(name,city,address)', deal_type: 'eq.limited_run', is_active: 'eq.true', needs_review: 'not.is.true', order: 'valid_from,start_time.nullslast,title', limit: '400' });
-  const res = await fetch(`${API}deals?${q}&valid_from=gte.${wk.fri}&valid_from=lte.${wk.sun}`, { headers: { apikey: KEY } });
-  if (!res.ok) throw new Error(`Events: HTTP ${res.status} ${await res.text()}`);
-  const events = pick(await res.json());
-  writeFileSync(new URL('../weekend.html', import.meta.url), render(events, wk));
-  console.log(`weekend.html: ${events.length} events, ${wk.fri} to ${wk.sun}`);
+  const get = async (fields, range, order) => {
+    const q = new URLSearchParams({ select: `id,title,description,start_time,end_time,price_info,image_url,valid_from,${fields}businesses(name,city,address)`, deal_type: 'eq.limited_run', is_active: 'eq.true', needs_review: 'not.is.true', order, limit: '400' });
+    const res = await fetch(`${API}deals?${q}&${range}`, { headers: { apikey: KEY } });
+    if (!res.ok) throw new Error(`Events: HTTP ${res.status} ${await res.text()}`);
+    return res.json();
+  };
+  const events = pick(await get('', `valid_from=gte.${wk.fri}&valid_from=lte.${wk.sun}`, 'valid_from,start_time.nullslast,title'));
+  const running = stillRunning(await get('valid_until,recurring_days,', `valid_from=lt.${wk.fri}&valid_until=gte.${wk.fri}`, 'valid_until,title'), events);
+  writeFileSync(new URL('../weekend.html', import.meta.url), render(events, wk, new Date(), running));
+  console.log(`weekend.html: ${events.length} events and ${running.length} still running, ${wk.fri} to ${wk.sun}`);
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) main().catch(e => { console.error(e.message); process.exit(1); });
