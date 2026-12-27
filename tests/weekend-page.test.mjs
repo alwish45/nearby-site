@@ -1,7 +1,7 @@
 // The weekend guide generator (scripts/weekend.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { weekendOf, isFree, pick, render, t12 } from '../scripts/weekend.mjs';
+import { weekendOf, isFree, pick, render, stillRunning, t12 } from '../scripts/weekend.mjs';
 
 test('weekendOf picks the coming Friday, or the current weekend from Friday on', () => {
   assert.equal(weekendOf('2026-12-16').fri, '2026-12-18'); // Wednesday
@@ -37,4 +37,25 @@ test('render escapes text, groups by day and links each event', () => {
   assert.match(html, /Dec 18–20 · 1 events, 1 free/);
   assert.match(html, /"@type":"Event"/);
   assert.match(html, /href="claim.html"/);
+});
+
+test('runs that opened earlier get their own section, soonest to end first', () => {
+  const wk = weekendOf('2026-12-26');
+  const e = (id, title, until, more = {}) => ({ id, title, valid_from: '2026-11-20', valid_until: until, start_time: '17:00:00', businesses: { name: 'Hall', city: 'Draper' }, ...more });
+  const day = { id: 'd', title: 'Annie', valid_from: '2026-12-26', businesses: { name: 'Hall', city: 'Draper' } };
+  const runs = stillRunning([
+    e('1', 'Lanterns', '2027-01-09'), e('2', 'Nutcracker', '2026-12-26', { price_info: 'Free' }),
+    e('3', 'Lanterns', '2027-01-09', { valid_from: '2026-02-01' }),                    // the same run listed twice
+    e('4', 'Lanterns', '2027-01-10', { businesses: { name: 'Park', city: 'Lehi' } }),  // another place
+    e('5', 'Annie', '2026-12-30'),                                                    // already under Saturday
+    e('6', 'Swim', '2027-04-30', { recurring_days: [1, 3] }),                          // weekdays only
+    e('7', 'Far away', '2027-01-01', { businesses: { name: 'X', city: 'Orlando' } }),
+  ], [day]);
+  assert.deepEqual(runs.map(x => x.id), ['2', '1', '4']);
+  const html = render([day], wk, new Date('2026-12-26T15:00:00Z'), runs);
+  assert.match(html, /Still running <span>3</);
+  assert.match(html, /Last day Saturday/);
+  assert.match(html, /Through Jan 9/);
+  assert.match(html, /1 events, plus <a href="#running">3 still running<\/a>/);
+  assert.doesNotMatch(render([day], wk), /Still running|#running/);
 });
