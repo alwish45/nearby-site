@@ -137,10 +137,15 @@ test('skiing: pass or tickets advice that changes with days and where, resorts n
   assert.deepEqual(await page.locator('.resorts b').allTextContents(), ['Park City Mountain', 'Deer Valley', 'Woodward Park City']);
   assert.doesNotMatch(await page.textContent('#advice'), /Alta is skiers only/);
   await page.click('[data-skidays="6+"]');
-  assert.match(await page.textContent('#advice li >> nth=0'), /An Epic Pass is unlimited at Park City Mountain/);
-  assert.equal(await page.getAttribute('#advice li >> nth=0 >> a', 'href'), 'https://www.skiutah.com/passes');
+  // A pass that can't be bought any more isn't recommended (the app's advice too).
+  assert.match(await page.textContent('#advice li >> nth=0'), /The Epic Pass is off sale for this season/);
+  assert.equal(await page.getAttribute('#advice li >> nth=0 >> a', 'href'), 'https://www.skiutah.com/blog/authors/erika/scoring-the-best-deal-on-daily-lift');
   await page.click('[data-skiwhere="cottonwoods"]');
-  assert.match(await page.textContent('#advice li >> nth=0'), /An Ikon Pass covers Solitude/);
+  const said = (days, where, day) => page.evaluate(a => skiAdvice(...a).map(x => x.text).join(' '), [days, where, day]);
+  assert.match(await said('6+', 'cottonwoods', '2026-12-17'), /An Ikon Pass covers Solitude/);
+  assert.match(await said('6+', 'cottonwoods', '2026-12-18'), /The Ikon Pass is off sale/);
+  assert.match(await said('6+', 'parkcity', '2026-12-06'), /An Epic Pass is unlimited/);
+  assert.doesNotMatch(await said('3-5', 'mix', '2026-12-18'), /Mountain Collective/);
   assert.match(await page.textContent('#advice'), /Alta is skiers only/);
   const resorts = await page.locator('.resorts b').allTextContents();
   assert.deepEqual(resorts, ['Solitude', 'Brighton', 'Alta', 'Snowbird']);

@@ -171,17 +171,21 @@ const RESORTS = [
 const SKI_DAYS = [['1-2', '1–2 days'], ['3-5', '3–5 days'], ['6+', '6+ days']];
 const SKI_WHERE = [['cottonwoods', 'Alta, Snowbird, Brighton, Solitude'], ['parkcity', 'Park City, Deer Valley'], ['mix', 'A mix']];
 // Pass or day tickets? The same advice as the app (lib/visitors.js skiAdvice).
-function skiAdvice(days, where) {
-  const out = [];
+// Last day each pass was sold for 2026–27 (the app's lib/skiGuide.js PASS_SALES, checked
+// 2026-12-24): one that can't be bought isn't recommended. Update both each spring.
+const PASS_LAST_DAY = { ikon: '2026-12-17', epic: '2026-12-06', collective: null };
+function skiAdvice(days, where, today = TODAY) {
+  const out = [], open = k => !!PASS_LAST_DAY[k] && today <= PASS_LAST_DAY[k]; // null: already off sale
+  const off = name => ({ icon: '🚫', text: `The ${name} is off sale for this season. For this trip, compare multi-day tickets and buy them online ahead of time.`, tab: 'deals' });
   if (days === '1-2') {
     out.push({ icon: '🎟️', text: 'Day tickets. Buy them online before you go: the ticket window is usually the most expensive way to buy, and weekdays cost less than weekends and holidays.', tab: 'deals' });
   } else if (days === '3-5') {
     out.push({ icon: '🎟️', text: 'A multi-day ticket costs less per day than single days.', tab: 'deals' });
-    if (where !== 'parkcity') out.push({ icon: '🎫', text: 'Mountain Collective gives 2 days each at Alta, Snowbird and Snowbasin (plus a third day at one) and half off extra days, with no blackout dates.', tab: 'guide' });
+    if (where !== 'parkcity' && open('collective')) out.push({ icon: '🎫', text: 'Mountain Collective gives 2 days each at Alta, Snowbird and Snowbasin (plus a third day at one) and half off extra days, with no blackout dates.', tab: 'guide' });
   } else if (days === '6+') {
-    if (where === 'parkcity') out.push({ icon: '🎫', text: 'An Epic Pass is unlimited at Park City Mountain with no blackout dates. Deer Valley is on the Ikon Pass.', tab: 'guide' });
-    else out.push({ icon: '🎫', text: 'An Ikon Pass covers Solitude, Brighton, Deer Valley, Snowbird, Alta and Snowbasin, and Ikon holders ride the UTA ski buses free.', tab: 'guide' });
-    out.push({ icon: '🗓️', text: 'Big passes usually stop selling early in the season. If yours is off sale, compare multi-day tickets.', tab: 'deals' });
+    if (where === 'parkcity') out.push(open('epic') ? { icon: '🎫', text: 'An Epic Pass is unlimited at Park City Mountain with no blackout dates. Deer Valley is on the Ikon Pass.', tab: 'guide' } : off('Epic Pass'));
+    else out.push(open('ikon') ? { icon: '🎫', text: 'An Ikon Pass covers Solitude, Brighton, Deer Valley, Snowbird, Alta and Snowbasin, and Ikon holders ride the UTA ski buses free.', tab: 'guide' } : off('Ikon Pass'));
+    if (open(where === 'parkcity' ? 'epic' : 'ikon')) out.push({ icon: '🗓️', text: 'Big passes usually stop selling early in the season. If yours is off sale, compare multi-day tickets.', tab: 'deals' });
   }
   if (where === 'cottonwoods' || where === 'mix') out.push({ icon: '🚌', text: 'Skip canyon traffic: UTA ski buses run from valley park & rides. Driving? Weekend parking reservations and the traction law apply.', tab: 'guide' });
   if (where === 'parkcity') out.push({ icon: '🚌', text: 'Park City’s free buses link Main Street with both resorts.', tab: 'guide' });
