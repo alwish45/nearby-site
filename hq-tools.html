@@ -279,7 +279,7 @@
       <h1>Business claims</h1>
       <div class="card">
         <p class="deal-sub" style="margin-bottom:12px">
-          Owners who signed in with an email that doesn't match their website (Gmail, etc.) wait here.
+          Owners we couldn't confirm automatically (Gmail and no code yet, or a chain's shared website) wait here.
           Verify before approving: call the business's <strong>listed</strong> phone number and ask for the person named,
           or check the claimant's email against the business's website or social pages.
           After approving, send the approval email (opens your mail app, pre-filled).
@@ -809,6 +809,7 @@ async function loadBizClaims() {
         ${c.message ? `<div class="deal-sub">"${esc(c.message)}"</div>` : ''}
         <div class="deal-sub">Submitted ${new Date(c.created_at).toLocaleString()}</div>
         <div class="deal-sub" style="margin-top:8px"><strong>${RISK_BADGE[c.ai_risk || c.risk_level] || 'Not scored yet'}</strong>${c.ai_risk && c.risk_level && c.ai_risk !== c.risk_level ? ` <span style="color:#7f8da0">(rules: ${esc(c.risk_level)})</span>` : ''}</div>
+        ${c.proven_email ? `<div class="deal-sub"><strong>✓ Read a code sent to ${esc(c.proven_email)}</strong> (so they work there; check it's the right location)</div>` : ''}
         ${(c.risk_flags || []).length ? `<div class="deal-sub">${c.risk_flags.map(f => esc(CLAIM_FLAGS[f] || f)).join(' · ')}</div>` : ''}
         ${c.ai_summary ? `<div class="deal-sub" style="white-space:pre-wrap;background:#f2f6fa;border-radius:8px;padding:8px;margin-top:6px">🤖 ${esc(c.ai_summary)}</div>` : ''}
       </div>
@@ -823,7 +824,7 @@ function claimEmail(c, approved, reason) {
   const subject = approved ? `Your PowHour listing for ${c.business_name} is approved` : `About your PowHour claim for ${c.business_name}`;
   const body = approved
     ? `Hi ${c.contact_name || 'there'},\n\nGood news: your claim for ${c.business_name} on PowHour is approved.\n\nOpen PowHour, go to the You tab and sign in with ${c.claimant_email} to post your first special (it takes about a minute), see views and calls, and print free QR table cards for your page.\n\nShort on time? Reply with your happy hour or specials and we'll post them for you.\n\nThanks,\nPowHour\nsupport@powhour.com`
-    : `Hi ${c.contact_name || 'there'},\n\nWe couldn't verify your claim for ${c.business_name} on PowHour${reason ? ': ' + reason : ''}.\n\nThe fastest way to get approved: open the claim in the app and use "Verify instantly with your website", sign in with an email at your business's website domain, or reply to this email from the business's official email or with a good time to call the listed phone number.\n\nThanks,\nPowHour`;
+    : `Hi ${c.contact_name || 'there'},\n\nWe couldn't verify your claim for ${c.business_name} on PowHour${reason ? ': ' + reason : ''}.\n\nThe fastest way to get approved: open https://powhour.com/claim.html?b=${c.business_id}, sign in with this email and get a code at your work address (or put the code on your website), or reply to this email from the business's official email or with a good time to call the listed phone number.\n\nThanks,\nPowHour`;
   window.open(`mailto:${encodeURIComponent(c.claimant_email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`);
 }
 
@@ -842,9 +843,8 @@ async function rejectBizClaim(i) {
   const c = bizClaims[i];
   const reason = prompt(`Reject the claim for ${c.business_name}? Reason (sent to the claimant):`, "the listed phone number couldn't confirm it");
   if (reason == null) return;
-  const { error } = await db.from('business_claims')
-    .update({ status: 'rejected', admin_notes: reason, reviewed_at: new Date().toISOString() })
-    .eq('id', c.claim_id).eq('status', 'pending');
+  // Through the function: nobody, admins included, can write to the claims table directly.
+  const { error } = await db.rpc('review_business_claim', { claim_id: c.claim_id, approve: false, notes: reason });
   if (error) { toast(error.message, true); return; }
   toast('Rejected');
   claimEmail(c, false, reason);

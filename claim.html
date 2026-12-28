@@ -40,6 +40,16 @@
   .cta { display:block; text-align:center; background:var(--fill); color:#fff; text-decoration:none; font-weight:800; font-size:18px; padding:16px; border-radius:14px; margin-top:14px; min-height:48px; }
   .cta.alt { background:#fff; color:var(--ink); border:1.5px solid #c9d4e0; }
   .done { background:#e3f4ea; border-color:#bfe3cc; }
+  button.cta { width:100%; border:0; font-family:inherit; cursor:pointer; }
+  button.cta:disabled { opacity:.6; cursor:default; }
+  .link { background:none; border:0; padding:12px 0; min-height:44px; font:inherit; font-size:16px; color:var(--fill); text-decoration:underline; cursor:pointer; }
+  form label { display:block; font-weight:700; font-size:16px; margin:14px 0 4px; }
+  form label small { font-weight:400; color:var(--muted); font-size:15px; }
+  h2 { font-size:22px; line-height:1.25; margin:0 0 6px; }
+  h3 { font-size:18px; margin:0 0 4px; }
+  .err { color:#a3261a; font-weight:600; font-size:16px; margin:10px 0 0; }
+  .code { font:800 22px/1.3 ui-monospace, Menlo, Consolas, monospace; background:var(--bg); border-radius:12px; padding:10px 14px; margin:8px 0; user-select:all; }
+  .at { display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .at input { flex:1 1 130px; width:auto; min-width:0; } .at span { font-weight:700; }
   a { color:var(--fill); }
   [hidden] { display:none !important; }
 </style>
@@ -59,6 +69,15 @@
 
   <section id="one" hidden>
     <div class="card" id="bizcard"></div>
+    <div id="claimbox">
+      <!-- Claiming works right here on any device; the steps are drawn by step(). -->
+      <div class="card" id="claimstep" aria-live="polite"></div>
+      <div id="byapp">
+        <p class="muted">Have an iPhone? You can also claim it in the app: <a id="store" href="https://apps.apple.com/us/app/id6812937568">get PowHour on the App Store</a>.</p>
+        <div id="haveapp"></div>
+      </div>
+      <p class="muted">Stuck, or want something fixed or removed instead? <a id="mail" href="mailto:support@powhour.com">Email us</a>.</p>
+    </div>
     <div class="card">
       <strong>What you get, free</strong>
       <ul class="perks">
@@ -69,18 +88,6 @@
         <li>🎉 Party, event and catering requests, with no fees</li>
       </ul>
       <p class="muted">No ads to buy, no fees, no vouchers. Every customer pays your normal price.</p>
-    </div>
-    <div id="claimbox">
-      <!-- Email first: it works on any device. On an iPhone the App Store goes first (showOne). -->
-      <div id="byemail">
-        <a class="cta" id="mail" href="mailto:support@powhour.com">✉️ Claim it by email</a>
-        <p class="muted">No app needed: email us from your business email and we'll set it up, and post your first special for you if you send it. Want something fixed or removed instead? Email us that too.</p>
-      </div>
-      <div id="byapp">
-        <a class="cta alt" id="store" href="https://apps.apple.com/us/app/id6812937568">Get PowHour on the App Store</a>
-        <p class="muted">In the iPhone app it takes a few minutes: sign in with your email and we'll confirm you run it (business email, a code on your website, or a quick call to your listed number).</p>
-        <div id="haveapp"></div>
-      </div>
     </div>
     <p><a href="claim.html">← Find a different business</a></p>
   </section>
@@ -133,16 +140,206 @@ async function showOne() {
     document.getElementById('claimbox').hidden = true;
     return;
   }
-  // An iPhone can install the app: that way first. A nearby:// link only works
-  // with the app already there, so it's a small link, never the button.
-  const box = document.getElementById('claimbox');
-  if (window.powhourStore && powhourStore().installable) {
-    box.prepend(document.getElementById('byapp'));
-    document.getElementById('store').className = 'cta'; document.getElementById('mail').className = 'cta alt';
-    document.getElementById('mail').textContent = '✉️ Or claim it by email';
-  }
   document.getElementById('haveapp').innerHTML = window.PH ? PH.openAppLink(`nearby://claim/${id}`) : '';
   document.getElementById('mail').href = `mailto:support@powhour.com?subject=${encodeURIComponent(`Claim ${b.name} on PowHour`)}&body=${encodeURIComponent(`Hi, I run ${b.name}${b.city ? ` in ${b.city}` : ''} and would like to claim the listing.\n\nListing: ${id}\nMy name and role:\nBest phone:\n`)}`;
+  biz = b;
+  await loadSite();
+  // Carries on by itself only with the claim this tab was part-way through:
+  // opening another listing must never claim it without being asked.
+  const s = signedIn();
+  if (s && s.id === id) resume(); else { who = (s && s.who) || {}; step.start(); }
+}
+
+// ── Claiming ────────────────────────────────────────────────────────────────
+// Sign in with an emailed code (the same account the app uses), then ask for the
+// listing. An address at the business's own website is approved on the spot
+// (request_business_claim); anyone else can read a code sent to one
+// (verify-claim), put a code on their website, or wait for a call.
+let biz = null, site = '', who = {}, claim = null;
+const box = () => document.getElementById('claimstep');
+const AUTH = 'https://vieoqoczhqbcxpflyjcp.supabase.co/auth/v1/';
+const FN = 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/verify-claim';
+const NET = 'Couldn’t reach PowHour. Check your connection and try again.';
+// Sites whose addresses or pages prove nothing about one business.
+const SHARED = /(^|\.)(facebook|instagram|google|yelp|tripadvisor|doordash|ubereats|grubhub|tiktok|x|twitter|linktr|toasttab|order|opentable|resy|yellowpages|mapquest|foursquare|nextdoor|reddit|wixsite|squarespace|weebly|godaddysites|square|wordpress|blogspot|business|myshopify|webflow|clover)\.(com|ee|online|co|site|io)$/;
+const siteOf = w => { try { return new URL(/^https?:\/\//i.test(w) ? w : `https://${w}`).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
+// Kept for this tab only: a reload while finding the code shouldn't start over.
+const session = () => { try { const s = JSON.parse(sessionStorage.getItem('powhour.claim') || 'null'); return s && s.until > Date.now() ? s : null; } catch { return null; } };
+let mem = null; // for browsers that block storage
+const keep = s => { mem = s; try { s ? sessionStorage.setItem('powhour.claim', JSON.stringify(s)) : sessionStorage.removeItem('powhour.claim'); } catch { /* kept in mem */ } };
+const signedIn = () => session() || (mem && mem.until > Date.now() ? mem : null);
+
+// → { ok, status, data }. Throws only when nothing came back.
+async function post(url, body, asUser) {
+  const s = asUser && signedIn();
+  let res;
+  try { res = await fetch(url, { method: body ? 'POST' : 'GET', headers: { ...H, ...(s ? { Authorization: `Bearer ${s.token}` } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) }); }
+  catch { throw new Error(NET); }
+  return { ok: res.ok, status: res.status, data: await res.json().catch(() => null) };
+}
+async function loadSite() {
+  site = '';
+  try {
+    const { ok, data } = await post(`${API}businesses?select=website,phone&id=eq.${id}`);
+    if (ok && data && data[0]) { const h = siteOf(data[0].website || ''); site = SHARED.test(h) ? '' : h; biz.hasPhone = !!data[0].phone; }
+  } catch { /* the page works without it */ }
+}
+function draw(html) { box().className = 'card'; box().innerHTML = html; }
+function say(form, msg) {
+  let e = form.querySelector('.err');
+  if (!e) { e = document.createElement('p'); e.className = 'err'; e.setAttribute('role', 'alert'); form.appendChild(e); }
+  e.textContent = msg || '';
+}
+// One form at a time: the button waits, a failure is said under it.
+function onSend(sel, fn) {
+  const f = box().querySelector(sel);
+  if (!f) return;
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    const b = f.querySelector('button[type=submit]');
+    if (b.disabled) return;
+    b.disabled = true; say(f, '');
+    try { await fn(f, m => say(f, m)); } catch (x) { say(f, x.message || NET); }
+    b.disabled = false;
+  });
+}
+const digits = v => String(v || '').replace(/\D/g, '');
+const codeInput = n => `<input name="code" id="${n}" inputmode="numeric" autocomplete="one-time-code" maxlength="12" required>`;
+
+const step = {
+  start() {
+    draw(`<h2>Claim ${esc(biz.name)}</h2>
+      <p class="muted" style="margin:0">Free, and it takes a couple of minutes. ${site ? `Use your work email if you have one: an address @${esc(site)} is usually approved right away.` : 'Use your work email if you have one.'}</p>
+      <form id="f-start">
+        <label for="c-name">Your name</label><input id="c-name" name="name" autocomplete="name" maxlength="80" required value="${esc(who.name || '')}">
+        <label for="c-role">Your role <small>(optional)</small></label><input id="c-role" name="role" maxlength="60" placeholder="e.g. owner, manager" value="${esc(who.role || '')}">
+        <label for="c-email">Your email</label><input id="c-email" name="email" type="email" autocomplete="email" autocapitalize="none" maxlength="200" required placeholder="you@${esc(site || 'yourbusiness.com')}" value="${esc(who.email || '')}">
+        <label for="c-phone">Best phone to reach you <small>(optional)</small></label><input id="c-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="${esc(who.phone || '')}">
+        <button class="cta" type="submit">Email me a code</button>
+      </form>
+      <p class="muted" style="margin:12px 0 0;font-size:15px">By continuing you agree to our <a href="business-terms.html">business terms</a> and <a href="privacy.html">privacy policy</a>.</p>`);
+    onSend('#f-start', async (f, err) => {
+      const v = k => f.elements[k].value.trim();
+      who = { name: v('name'), role: v('role'), email: v('email').toLowerCase(), phone: v('phone') };
+      if (!who.name) return err('Add your name, so we know who to ask for.');
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(who.email)) return err('Check the email address.');
+      if (who.phone && digits(who.phone).length < 10) return err('Add the phone number with its area code, or leave it empty.');
+      const s = signedIn();
+      if (s && s.email === who.email) { keep({ ...s, who, id }); return ask(); } // just signed in for another of their places
+      const said = await sendLogin();
+      if (said) return err(said);
+      step.code();
+    });
+  },
+  code() {
+    draw(`<h2>Check your email</h2><p class="muted" style="margin:0">We sent a 6-digit code to <b>${esc(who.email)}</b>. It can take a minute; look in spam too.</p>
+      <form id="f-code"><label for="c-code">Code</label>${codeInput('c-code')}<button class="cta" type="submit">Continue</button></form>
+      <button class="link" type="button" id="again">Send a new code</button> &nbsp; <button class="link" type="button" id="back">Use a different email</button>`);
+    box().querySelector('#c-code').focus();
+    box().querySelector('#back').onclick = step.start;
+    box().querySelector('#again').onclick = async e => {
+      e.target.disabled = true;
+      let said; try { said = await sendLogin(); } catch (x) { said = x.message; }
+      const f = box().querySelector('#f-code');
+      if (!f) return; // they went back meanwhile
+      say(f, said); if (!said) e.target.textContent = 'Sent. Use the newest email';
+      setTimeout(() => { e.target.disabled = false; e.target.textContent = 'Send a new code'; }, 60000);
+    };
+    onSend('#f-code', async (f, err) => {
+      const token = digits(f.elements.code.value);
+      if (token.length < 6) return err('Enter the 6 digits from the email.');
+      const { ok, status, data } = await post(AUTH + 'verify', { type: 'email', email: who.email, token });
+      if (!ok || !data || !data.access_token) return err(status === 429 ? 'Too many tries. Wait a few minutes and try again.' : status >= 500 ? 'Something went wrong on our side. Try again in a minute.' : 'That code didn’t work. Use the newest email, or send a new code.');
+      const s = { token: data.access_token, email: who.email, who, id, until: Date.now() + (Number(data.expires_in) || 3600) * 1000 - 60000 };
+      keep(s);
+      await ask();
+    });
+  },
+  prove() {
+    const work = site ? `<section style="margin-top:18px"><h3>✉️ Get a code at your work email</h3>
+        <p class="muted" style="margin:0">Any address @${esc(site)} that you can read, like info@ or hello@.</p>
+        <form id="f-work"><label for="w-local">Work email</label><div class="at"><input id="w-local" name="local" autocapitalize="none" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="120" required placeholder="info"><span>@${esc(site)}</span></div>
+        <button class="cta" type="submit">Send the code</button></form><div id="workcode"></div></section>` : '';
+    const web = site && claim.verify_code ? `<section style="margin-top:22px"><h3>🌐 Or put a code on your website</h3>
+        <p class="muted" style="margin:0">Add this anywhere on your home page (small text in the footer is fine), publish, then check. You can remove it afterwards.</p>
+        <p class="code">${esc(claim.verify_code)}</p>
+        <form id="f-web"><button class="cta alt" type="submit" style="border:1.5px solid #c9d4e0">Check ${esc(site)}</button></form></section>` : '';
+    draw(`<h2>${site ? 'Almost there: show us it’s yours' : 'Got it. We’ll check it’s you'}</h2>
+      <p class="muted" style="margin:0">${site ? 'Your claim is saved. Do either of these to be approved now.' : 'Your claim is saved.'}</p>${work}${web}
+      <section style="margin-top:22px"><h3>📞 ${site ? 'Or wait for us' : 'What happens next'}</h3><p class="muted" style="margin:0">${biz.hasPhone || (who.phone || '') ? `We’ll call ${biz.hasPhone ? 'the number listed for your business' : 'the number you gave us'}, usually within one business day, and email <b>${esc(who.email)}</b>.`
+        : `We don’t have a phone number for this business. <a href="${esc(document.getElementById('mail').href)}">Email us</a> how we can confirm it’s you, and we’ll reply to <b>${esc(who.email)}</b>.`}</p></section>`);
+    onSend('#f-work', async (f, err) => {
+      // A whole address typed in the box is fine too.
+      const local = f.elements.local.value.trim().toLowerCase(), email = local.includes('@') ? local : `${local}@${site}`;
+      const d = await verify({ email });
+      if (!d.sent) return err(d.message || 'We couldn’t send it. Try again in a few minutes.');
+      const w = box().querySelector('#workcode');
+      w.innerHTML = `<form id="f-workcode"><label for="w-code">Code we sent to ${esc(d.email || email)}</label>${codeInput('w-code')}<button class="cta" type="submit">Confirm</button></form>`;
+      w.querySelector('input').focus();
+      onSend('#f-workcode', async (g, bad) => {
+        const code = digits(g.elements.code.value);
+        if (code.length !== 6) return bad('Enter the 6 digits from the email.');
+        const r = await verify({ email_code: code });
+        if (r.approved) return step.done();
+        if (r.proven) return step.checking();
+        bad(r.message || 'That code didn’t work. Try again.');
+      });
+    });
+    onSend('#f-web', async (f, err) => {
+      const r = await verify({});
+      if (r.approved) return step.done();
+      err(r.message || 'Not found yet. Try again after your website is updated.');
+    });
+  },
+  // Their address is proven, but the website covers several places.
+  checking() {
+    draw(`<h2>✓ Email confirmed</h2><p style="margin:0">That website covers several places, so one of us takes a quick look before handing over ${esc(biz.name)}. We’ll email <b>${esc(who.email)}</b>, usually within one business day.</p>`);
+  },
+  done() {
+    const mail = `mailto:support@powhour.com?subject=${encodeURIComponent(`Specials for ${biz.name}`)}&body=${encodeURIComponent(`Hi, I manage ${biz.name} on PowHour. Please post:\n\nWhat:\nDays and times:\nPrice:\n`)}`;
+    draw(`<h2>✅ ${esc(biz.name)} is yours</h2>
+      <p style="margin:0 0 4px"><b>On an iPhone:</b> open PowHour, go to the You tab and sign in with <b>${esc(who.email)}</b> to post specials and fix your hours.</p>
+      <a class="cta" href="${esc(document.getElementById('store').href)}">Get PowHour on the App Store</a>
+      <p style="margin:18px 0 0"><b>No iPhone?</b> Send us your specials and hours, and we’ll post them for you.</p>
+      <a class="cta alt" href="${esc(mail)}">✉️ Send us your specials</a>`);
+    box().classList.add('done');
+    document.getElementById('byapp').hidden = true;
+  },
+  retry(msg) {
+    draw(`<h2>We couldn’t finish that</h2><p style="margin:0">${esc(msg)}</p><button class="cta" type="button" id="tryagain">Try again</button>`);
+    box().querySelector('#tryagain').onclick = () => (signedIn() && signedIn().id === id ? resume() : step.start());
+  },
+};
+
+// → what went wrong, or nothing.
+async function sendLogin() {
+  const { ok, status } = await post(AUTH + 'otp', { email: who.email, create_user: true });
+  return ok ? '' : status === 429 ? 'We just sent a code. Wait a minute before asking for another.' : status >= 500 ? 'We couldn’t send the email right now. Try again in a few minutes.' : 'We couldn’t send a code there. Check the address.';
+}
+function signedOut() { keep(null); step.start(); say(box().querySelector('form'), 'You were signed out. Get a new code to carry on.'); }
+async function verify(body) {
+  const { ok, status, data } = await post(FN, { claim_id: claim.id, ...body }, true);
+  if (status === 401) { signedOut(); throw new Error(''); }
+  if (!ok || !data) throw new Error('Something went wrong on our side. Try again in a minute.');
+  return data;
+}
+async function ask() {
+  const { ok, status, data } = await post(API + 'rpc/request_business_claim', { target: id, contact_name: who.name, contact_role: who.role || null, contact_phone: who.phone || null }, true);
+  if (ok && data) {
+    claim = data;
+    return data.status === 'approved' ? step.done() : data.proven_at ? step.checking() : step.prove();
+  }
+  if (status === 401) return signedOut();
+  const m = (data && data.message) || '';
+  if (/already manage this/i.test(m)) return step.done();
+  step.retry(/someone already manages/i.test(m) ? 'Someone else already manages this business. Email us to have it moved to you.'
+    : /too many pending/i.test(m) ? 'You have 5 claims waiting for us already. We’ll get to them soon.' : 'Something went wrong on our side. Try again in a minute.');
+}
+// The page was reloaded part-way: asking again returns the same waiting claim.
+async function resume() {
+  who = signedIn().who || {};
+  draw('<p class="muted" style="margin:0">Loading your claim…</p>');
+  try { await ask(); } catch (e) { step.retry(e.message || NET); }
 }
 
 let timer = null, latest = 0;

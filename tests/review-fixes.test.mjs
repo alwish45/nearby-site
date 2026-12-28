@@ -88,17 +88,17 @@ test('deal: the plan button names the day and passes it on', async () => {
   assert.equal((await at({ is_active: false }))[1], 'start.html');
 });
 
-test('claim: the first button works on every device, and a dead connection isn’t an old link', async () => {
+test('claim: it works on every device, and a dead connection isn’t an old link', async () => {
   const open = (ua, handlers = { business_preview: () => ({ name: 'Bar X', city: 'SLC' }) }) => openPage(`claim.html?b=${ID}`, { ua, handlers });
-  const first = p => p.page.locator('#claimbox .cta').first();
   for (const ua of [ANDROID, undefined]) {
-    const p = await open(ua); await p.page.waitForFunction(() => document.getElementById('mail').href.includes('Listing'));
-    assert.match(await first(p).getAttribute('href'), /^mailto:/);
+    const p = await open(ua); await p.page.waitForSelector('#f-start');
+    assert.match(await p.page.getAttribute('#mail', 'href'), /^mailto:.*Listing/);
     assert.equal(await p.page.locator('a[href^="nearby:"]').count(), 0);
     await p.close();
   }
   const i = await open(IPHONE); await i.page.waitForSelector('#openapp');
-  assert.match(await first(i).getAttribute('href'), /apps\.apple\.com/);
+  await i.page.waitForSelector('#f-start');
+  assert.match(await i.page.getAttribute('#store', 'href'), /apps\.apple\.com/);
   assert.equal(await i.page.getAttribute('#openapp', 'href'), `nearby://claim/${ID}`);
   await i.close();
   let ok = false;
