@@ -15,6 +15,26 @@ window.powhourStore = function () {
   return { href: APP_STORE_URL, store: 'the App Store', installable: apple, android: false };
 };
 
+// On a computer the App Store link stays, and the page's first visible one gets
+// a Google Play link beside it: the visitor's phone could be either kind.
+(function () {
+  if (!PLAY_LIVE || /Android/i.test(navigator.userAgent) || window.powhourStore().installable) return;
+  const first = [...document.querySelectorAll('a[href*="apps.apple.com"]')].find(a => !a.closest('[hidden]'));
+  if (!first) return;
+  const play = document.createElement('a');
+  play.href = PLAY_URL; play.textContent = 'Google Play';
+  if (!first.className) { // a link inside a sentence
+    play.style.cssText = first.style.cssText;
+    first.after(' (iPhone) or ', play, ' (Android)');
+    return;
+  }
+  const line = document.createElement('p');
+  line.style.cssText = 'text-align:center;font-size:15px;margin:10px 0';
+  play.style.color = 'inherit';
+  line.append('On Android? Get it on ', play, '.');
+  first.after(line);
+})();
+
 (function () {
   if (!/Android/i.test(navigator.userAgent)) return;
   document.querySelectorAll('a[href*="apps.apple.com"]').forEach(a => {
