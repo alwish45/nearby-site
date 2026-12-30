@@ -76,6 +76,8 @@ test('a guest sees what’s on now (happy hour first), later today, this week an
   // Not claimed: a quiet way for the owner to claim it, and table cards.
   assert.equal(await page.getAttribute('#claim', 'href'), `claim.html?b=${ID}`);
   assert.match(await page.textContent('#claim'), /Is this your place\?.*Claim it free to post your specials/s);
+  // We made this page, not the place: it says so.
+  assert.match(await page.textContent('footer'), /Billy Blanco’s hasn’t claimed it, and PowHour isn’t affiliated with them\./);
   const cards = new URL(await page.getAttribute('#cards', 'href'), 'https://site.test/');
   assert.equal(cards.pathname, '/qr.html');
   assert.deepEqual(Object.fromEntries(cards.searchParams), { u: `https://site.test/menu.html?b=${ID}`, t: 'Billy Blanco’s', k: 'menu' });
@@ -102,6 +104,7 @@ test('its own menu link comes first; a claimed place has no claim link', async (
   assert.equal(await t.page.textContent('#fullmenu'), '🍽️ Full menu ↗');
   assert.equal(await t.page.getAttribute('#fullmenu', 'href'), 'https://billyblancos.com/menu');
   assert.equal(await t.page.locator('#claim').count(), 0);
+  assert.match(await t.page.textContent('footer'), /^\s*Specials come from Billy Blanco’s/);
   await t.close();
   // A link that isn't a web address is no link.
   const j = await openMenu({ b: biz({ menu_url: 'javascript:alert(1)', website: null }) });
@@ -112,7 +115,7 @@ test('its own menu link comes first; a claimed place has no claim link', async (
 test('nothing listed: it says so politely, keeps the menu link, and invents nothing', async () => {
   const t = await openMenu({ deals: [] });
   const { page } = t;
-  assert.match(await page.textContent('#none'), /No specials posted yet.*Billy Blanco’s hasn’t listed happy hours or specials on PowHour yet\. Ask your server/s);
+  assert.match(await page.textContent('#none'), /No specials posted yet.*PowHour has no happy hours or specials listed for Billy Blanco’s yet\. Ask your server/s);
   assert.equal(await page.locator('a.item').count(), 0);
   assert.equal(await page.getAttribute('#fullmenu', 'href'), 'https://billyblancos.com/');
   assert.equal(await page.getAttribute('meta[name="robots"]', 'content'), 'noindex');

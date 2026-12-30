@@ -101,3 +101,17 @@ test('the address has its town once', async () => {
   assert.match(await at({ address: '520 26th St, Ogden, UT', city: 'Ogden' }), /520 26th St, Ogden, UT\n/);
   assert.match(await at({ address: '2371 Kiesel Ave', city: 'Ogden' }), /2371 Kiesel Ave, Ogden\n/);
 });
+
+test('a listing PowHour made says so, and that it is not affiliated with the place; a business\'s own post does not', async () => {
+  let r = await open([deal({ business_id: 'b1', source: 'admin_entered' })]);
+  assert.deepEqual(r.errors, []);
+  assert.match(r.text, /PowHour lists this from public information and isn’t affiliated with Quarters\. Check with them before you go\./);
+  assert.match(r.text, /Wrong info, or want it removed\? Tell us/);
+  r = await open([deal({ business_id: 'b1', source: 'business_posted' })]);
+  assert.doesNotMatch(r.text, /isn’t affiliated/);
+  const d = deal({ business_id: 'b1', source: 'admin_entered' });
+  d.businesses.claimed = true;
+  r = await open([d]);
+  assert.doesNotMatch(r.text, /isn’t affiliated/);
+  assert.match(r.text, /want it removed\? Tell us/);
+});

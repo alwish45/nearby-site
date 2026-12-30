@@ -286,7 +286,7 @@ function render(b, list, failed = false) {
     ${ahead.length ? `<h2>Coming up</h2>${ahead.map(d => item(d, whenWeek(d))).join('')}` : ''}
     ${failed ? `<div class="empty" id="failed"><b>Couldn’t load today’s specials</b><p>Check your connection and <a href="${esc(location.href)}">try again</a>.</p></div>` : ''}
     ${nothing && !failed ? `<div class="empty" id="none"><b>No specials posted yet</b>
-      <p>${esc(b.name)} hasn’t listed happy hours or specials on PowHour yet. Ask your server what’s on today.</p>
+      <p>PowHour has no happy hours or specials listed for ${esc(b.name)} yet. Ask your server what’s on today.</p>
       ${!menu && !site ? '<p>We don’t have a link to their menu yet either.</p>' : ''}</div>` : ''}
     <h2>Visit</h2>
     <div class="info">
@@ -300,7 +300,7 @@ function render(b, list, failed = false) {
     <a class="cta" id="plan" href="${esc(plan)}">🗓️ Plan a night here</a>
     <p class="why">Pick a time, add a stop or two, text one link. Friends vote, no app needed.</p>
     ${b.claimed ? '' : `<a class="claim" id="claim" href="claim.html?b=${encodeURIComponent(id)}"><b>Is this your place?</b><span>Claim it free to post your specials and happy hour here. No fees, no ads.</span></a>`}
-    <footer>Specials come from ${esc(b.name)} and its PowHour listings. Nothing here is paid or sponsored.<br>
+    <footer>${b.claimed ? `Specials come from ${esc(b.name)} and its PowHour listings.` : `PowHour put this page together from public information. ${esc(b.name)} hasn’t claimed it, and PowHour isn’t affiliated with them.`} Nothing here is paid or sponsored.<br>
       <a id="fix" href="mailto:support@powhour.com?subject=${encodeURIComponent(`Fix or remove: ${b.name} on PowHour`)}&body=${encodeURIComponent(`What should change?\n\n\nListing: ${id}\n`)}">Wrong info, or want it removed? Tell us</a> · 
       <a id="cards" href="qr.html?${new URLSearchParams({ u: `${location.origin}${location.pathname}?b=${id}`, t: clip(b.name, 70), k: 'menu' })}">Print table cards for this page</a> · <a href="index.html">PowHour</a></footer>`;
 }

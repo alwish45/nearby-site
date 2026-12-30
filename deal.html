@@ -105,10 +105,12 @@ const qrHref = (d, b) => `qr.html?${new URLSearchParams({ u: `${location.origin}
 // For the place itself: claim the listing (unless someone has), or ask us to fix or remove it.
 function ownerLinks(d) {
   const el = document.getElementById('owner');
+  // Posted by the business, or its listing is claimed: then it isn't only ours.
+  const fromBusiness = d && (d.source === 'business_posted' || (d.businesses && d.businesses.claimed));
   if (!el || !d || !d.business_id) return;
   const name = (d.businesses && d.businesses.name) || 'this place';
   const fix = `mailto:support@powhour.com?subject=${encodeURIComponent(`Fix or remove: ${name} on PowHour`)}&body=${encodeURIComponent(`What should change?\n\n\nListing: ${d.business_id}\nDeal: ${d.id}\n`)}`;
-  el.innerHTML = `${d.businesses && d.businesses.claimed ? '' : `Own ${esc(name)}? <a href="claim.html?b=${encodeURIComponent(d.business_id)}">Claim it free</a> · `}<a href="${esc(fix)}">Wrong info, or want it removed? Tell us</a>`;
+  el.innerHTML = `${d.businesses && d.businesses.claimed ? '' : `Own ${esc(name)}? <a href="claim.html?b=${encodeURIComponent(d.business_id)}">Claim it free</a> · `}<a href="${esc(fix)}">Wrong info, or want it removed? Tell us</a>${fromBusiness ? '' : `<br><span id="independent">PowHour lists this from public information and isn’t affiliated with ${esc(name)}. Check with them before you go.</span>`}`;
   el.hidden = false;
 }
 // "Plan Saturday at Kilby Court": the button names the deal's next day, and the plan starts on it.
@@ -127,7 +129,7 @@ async function load() {
   if (!/^[0-9a-f-]{36}$/.test(id)) { app.innerHTML = '<h1>That link looks incomplete.</h1><p class="sub">Ask your friend to share it again.</p>'; return; }
   let d = null, failed = false;
   try {
-    const r = await fetch(`${API}deals?id=eq.${id}&select=id,title,description,price_info,image_url,source_url,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,is_active,business_id,businesses(name,category,address,city,phone,website,menu_url,claimed,location)`, { headers: { apikey: KEY } });
+    const r = await fetch(`${API}deals?id=eq.${id}&select=id,title,description,price_info,image_url,source_url,deal_type,recurring_days,valid_from,valid_until,start_time,end_time,is_active,source,business_id,businesses(name,category,address,city,phone,website,menu_url,claimed,location)`, { headers: { apikey: KEY } });
     if (!r.ok) throw new Error(String(r.status));
     d = (await r.json())[0] || null;
     if (d && window.PH && PH.zoneOf) d._zone = zone = PH.zoneOf(d.businesses && d.businesses.location);
