@@ -111,12 +111,12 @@ function linkify(text) {
 }
 const preview = (s, k = 160) => { const t = String(s || '').replace(/\s+/g, ' ').trim(); return t.length > k ? t.slice(0, k - 1) + '…' : t; };
 
-// Subscribing happens in the app. Android has no app yet: say so, and the issues are right here meanwhile.
+// Subscribing happens in the app. These buttons load after app-links.js has run, so they ask it for this phone's store.
 function appButtons(n) {
   const s = window.powhourStore ? window.powhourStore() : {};
   const sub = s.android && !s.installable
     ? '<span class="btn" role="note" style="background:#4a586b;cursor:default">📱 Subscribing comes to Android soon</span>'
-    : `<a class="btn" href="${STORE}">📱 Subscribe free in the PowHour app</a>`;
+    : `<a class="btn" href="${s.href || STORE}">📱 Subscribe free in the PowHour app</a>`;
   return `${sub}
     <button class="ghost" type="button" id="share">📤 Send to a friend</button>
     ${(window.PH ? PH.openAppLink : () => '')(`nearby://newsletter/${encodeURIComponent(n.code)}`)}`;

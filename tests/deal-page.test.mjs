@@ -52,9 +52,9 @@ test('shows the deal, the place, when it is on, and what to do next', async () =
   assert.match(text, /Plan Wednesday at Quarters/);
   // Add to calendar: the ics edge function, for this deal.
   assert.deepEqual(links.filter(([t]) => /calendar/.test(t)).map(([, h]) => h), [`https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/ics?deal=${ID}`]);
-  // No app on Android yet: no Open in app link (it would do nothing), and a note instead of the App Store.
-  assert.equal(openVisible, false);
-  assert.match(text, /Coming soon to Android/);
+  // PowHour is on Google Play: people who have the app can open it there, and nothing says it's coming.
+  assert.equal(openVisible, true);
+  assert.doesNotMatch(text, /Coming soon to Android/);
 });
 
 test('on an iPhone, people who have the app can open it there (a small link, not the main button)', async () => {

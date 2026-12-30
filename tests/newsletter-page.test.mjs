@@ -81,11 +81,11 @@ test('a newsletter shows its issues, with safe links and a way into the app', as
   await context.close();
 });
 
-test('on Android (no app yet) it says subscribing is coming, with no dead-end links', async () => {
+test('on Android, subscribing goes to Google Play, never the App Store', async () => {
   const { page, state, context } = await open('?n=crew123456', {}, ANDROID);
   await page.getByRole('heading', { name: 'The Monday Crew' }).waitFor();
-  assert.match(await page.textContent('.cover'), /Subscribing comes to Android soon/);
-  assert.equal(await page.locator('a[href^="nearby://"], a[href*="apps.apple.com"]').count(), 0);
+  assert.match(await page.getAttribute('.cover a.btn', 'href'), /^https:\/\/play\.google\.com\/store\/apps\/details\?id=com\.nearbyutah\.app$/);
+  assert.equal(await page.locator('a[href*="apps.apple.com"]').count(), 0);
   assert.deepEqual(state.errors, []);
   await context.close();
 });

@@ -1,8 +1,7 @@
 // App store links on every page. On Android, App Store links become Google
-// Play links once PowHour is live there. Until then they say "Coming soon".
-//
-// LAUNCH DAY: when Google Play shows the app as live, set PLAY_LIVE = true.
-const PLAY_LIVE = false;
+// Play links. PowHour has been live there since Dec 29, 2026; if it's ever
+// taken down, set PLAY_LIVE = false and they say "Coming soon" again.
+const PLAY_LIVE = true;
 const PLAY_URL = 'https://play.google.com/store/apps/details?id=com.nearbyutah.app';
 const APP_STORE_URL = 'https://apps.apple.com/us/app/id6812937568';
 
@@ -21,7 +20,7 @@ window.powhourStore = function () {
   document.querySelectorAll('a[href*="apps.apple.com"]').forEach(a => {
     if (PLAY_LIVE) {
       a.href = PLAY_URL;
-      a.textContent = a.textContent.replace(/App Store/g, 'Google Play');
+      a.textContent = a.textContent.replace(/(the )?App Store/g, 'Google Play');
       return;
     }
     const note = document.createElement('span');

@@ -73,7 +73,7 @@
       <!-- Claiming works right here on any device; the steps are drawn by step(). -->
       <div class="card" id="claimstep" aria-live="polite"></div>
       <div id="byapp">
-        <p class="muted">Have an iPhone? You can also claim it in the app: <a id="store" href="https://apps.apple.com/us/app/id6812937568">get PowHour on the App Store</a>.</p>
+        <p class="muted">You can also claim it in the app: <a id="store" href="https://apps.apple.com/us/app/id6812937568">get PowHour on the App Store</a>.</p>
         <div id="haveapp"></div>
       </div>
       <p class="muted">Stuck, or want something fixed or removed instead? <a id="mail" href="mailto:support@powhour.com">Email us</a>.</p>
@@ -298,9 +298,9 @@ const step = {
   done() {
     const mail = `mailto:support@powhour.com?subject=${encodeURIComponent(`Specials for ${biz.name}`)}&body=${encodeURIComponent(`Hi, I manage ${biz.name} on PowHour. Please post:\n\nWhat:\nDays and times:\nPrice:\n`)}`;
     draw(`<h2>✅ ${esc(biz.name)} is yours</h2>
-      <p style="margin:0 0 4px"><b>On an iPhone:</b> open PowHour, go to the You tab and sign in with <b>${esc(who.email)}</b> to post specials and fix your hours.</p>
-      <a class="cta" href="${esc(document.getElementById('store').href)}">Get PowHour on the App Store</a>
-      <p style="margin:18px 0 0"><b>No iPhone?</b> Send us your specials and hours, and we’ll post them for you.</p>
+      <p style="margin:0 0 4px"><b>In the app:</b> open PowHour, go to the You tab and sign in with <b>${esc(who.email)}</b> to post specials and fix your hours.</p>
+      <a class="cta" href="${esc(document.getElementById('store').href)}">Get PowHour on ${esc(window.powhourStore ? powhourStore().store : 'the App Store')}</a>
+      <p style="margin:18px 0 0"><b>Rather not use the app?</b> Send us your specials and hours, and we’ll post them for you.</p>
       <a class="cta alt" href="${esc(mail)}">✉️ Send us your specials</a>`);
     box().classList.add('done');
     document.getElementById('byapp').hidden = true;

@@ -140,7 +140,8 @@ test('Android is never sent to the App Store from the guide or the weekend page'
   for (const f of ['guide.html', 'weekend.html']) {
     const p = await openPage(f, { ua: ANDROID });
     assert.equal(await p.page.locator('a[href*="apps.apple.com"]').count(), 0, f);
-    assert.match(await p.page.textContent('body'), /Coming soon to Android/);
+    assert.ok(await p.page.locator('a[href*="play.google.com/store/apps/details?id=com.nearbyutah.app"]').count(), f);
+    assert.doesNotMatch(await p.page.textContent('body'), /Coming soon to Android/);
     await p.close();
   }
 });

@@ -143,7 +143,7 @@
 
   // "Have the app? Open it there": small, and only where it can work. A phone
   // without the app gets an error from nearby:// links, so this is never the
-  // main button; Android has no app until Google Play is live.
+  // main button. Android shows it only while PLAY_LIVE is on (app-links.js).
   PH.openAppLink = function (deepLink, id = 'openapp') {
     if (!PH.phone()) return '';
     const s = store();
