@@ -28,6 +28,12 @@ test('short and long links to plans, events, groups, deals and newsletters get a
   }
 });
 
+test('a plan’s preview never carries an address', () => {
+  const p = PREVIEW.plan(makePoll({ title: 'Party', options: [{ title: 'Hot tub party', business: 'Sam’s place', own: true, address: '123 Example Lane, Draper', address_private: false }] }));
+  assert.match(p.description, /Hot tub party/);
+  assert.doesNotMatch(JSON.stringify(p), /Example Lane/);
+});
+
 test('a plan’s preview says when, where and how many are going', () => {
   const parts = [{ name: 'Dinner', time: '19:00' }, { name: 'Show', time: '21:00' }];
   const options = [opt({ business: 'Red Iguana', part: 0 }), opt({ business: 'Pago', part: 0 }), opt({ business: 'Kilby Court', part: 1 })];

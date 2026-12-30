@@ -1567,3 +1567,19 @@ describe('run a plan from another device', () => {
     });
   });
 });
+
+describe('a street address on your own stop', () => {
+  const party = over => makePoll({ parts: [{ name: 'Party', time: '19:00' }], options: [{ title: 'Hot tub party', business: 'Sam’s place', own: true, deal_id: null, lat: null, lng: null, part: 0, ...over }] });
+  test('someone not in sees there is one, with no directions', async () => {
+    await withPlan(party({ address_hidden: true }), {}, async t => {
+      assert.match(await t.page.textContent('#app'), /📍 Sam’s place · 🔒 Address shows once you say you’re in/);
+      assert.equal(await t.page.$$eval('a[href*="google.com/maps"]', a => a.length), 0);
+    });
+  });
+  test('someone coming sees it, and directions go to it', async () => {
+    await withPlan(party({ address: '123 Example Lane, Draper', address_private: true }), {}, async t => {
+      assert.match(await t.page.textContent('#app'), /🔒 123 Example Lane, Draper/);
+      assert.ok(await t.page.$('a[href*="query=123%20Example%20Lane"]'));
+    });
+  });
+});

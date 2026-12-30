@@ -118,16 +118,38 @@ test('one place makes an invite, and your own place goes in by name', async () =
   const t = await openStart();
   await t.page.click('#ownopen');
   await t.page.fill('#ownname', 'Liberty Park');
-  await t.page.fill('#ownplace', '600 E 900 S');
+  await t.page.fill('#ownplace', 'Liberty Wells');
   await t.page.click('#ownadd');
   assert.equal(await t.page.textContent('#send'), 'Send the invite');
   assert.equal(await t.page.getAttribute('#title', 'placeholder'), 'Tonight: Liberty Park?');
   await t.page.click('#send');
   await t.page.waitForSelector('#link');
   const body = t.calls('create_poll_parts')[0].body;
-  assert.deepEqual(body.p_parts[0].own, [{ title: 'Liberty Park', place: '600 E 900 S', lat: null, lng: null }]);
+  assert.deepEqual(body.p_parts[0].own, [{ title: 'Liberty Park', place: 'Liberty Wells', lat: null, lng: null }]);
   assert.deepEqual(body.p_parts[0].deal_ids, []);
   assert.equal(body.p_title, 'Tonight: Liberty Park?');
+  await t.close();
+});
+
+test('a street address stays private unless you say so, wherever it was typed', async () => {
+  const t = await openStart();
+  await t.page.click('#ownopen');
+  await t.page.fill('#ownname', 'Hot tub party');
+  await t.page.fill('#ownplace', '123 Example Lane, Draper');
+  await t.page.click('#ownadd'); // the tap isn't lost while the address moves to its own box
+  assert.match(await t.page.textContent('#picked'), /Hot tub party 🔒/);
+  await t.page.click('#ownopen');
+  await t.page.fill('#ownname', 'Meetup');
+  await t.page.fill('#ownaddr', '9 Test Court, Sandy');
+  await t.page.check('#ownaddr-open');
+  await t.page.click('#ownadd');
+  await t.page.click('#send');
+  await t.page.waitForSelector('#link');
+  assert.deepEqual(t.calls('create_poll_parts')[0].body.p_parts[0].own, [
+    { title: 'Hot tub party', place: null, lat: null, lng: null, address: '123 Example Lane, Draper', address_private: true },
+    { title: 'Meetup', place: null, lat: null, lng: null, address: '9 Test Court, Sandy', address_private: false },
+  ]);
+  assert.doesNotMatch(decodeURIComponent(await t.page.getAttribute('#sms', 'href')), /Example Lane|Test Court/);
   await t.close();
 });
 

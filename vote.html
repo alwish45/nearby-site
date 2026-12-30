@@ -216,7 +216,7 @@
   <a class="cta orange" id="getapp" href="start.html">Make your own plan, free, no download</a>
   <p class="note">Pick things happening nearby, invite your friends, settle it together and go. Free. Or <a href="https://apps.apple.com/us/app/id6812937568">get the app</a>.</p>
 </main>
-<script src="share-kit.js"></script>
+<script src="share-kit.js?v=2"></script>
 <script>
 // Friends vote here without the app or an account. Talks to the public
 // get_poll / cast_vote functions (scripts/add_growth_ui.sql) with PowHour's
@@ -376,7 +376,7 @@ function detailsHtml(o, i) {
   </div>`;
 }
 // Directions to your own stop search by where it is ("Liberty Park, Salt Lake City").
-const ownMap = o => (o.business ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.business)}` : o.lat ? `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}` : '');
+const ownMap = o => (PH.ownMapQuery(o) ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(PH.ownMapQuery(o))}` : o.lat ? `https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}` : '');
 function more(o, i) {
   if (o.own) { const m = ownMap(o); return m ? `<div class="more"><a href="${m}" target="_blank" rel="noopener">Map ›</a></div>` : ''; }
   const d = (info && info[o.deal_id]) || {}, b = d.businesses || {};
@@ -405,7 +405,7 @@ function renderPage() {
   if (!poll && loadFailed) { app.innerHTML = '<h1>Couldn’t load the plan</h1><p class="sub">Check your connection. We’ll keep trying every few seconds.</p><button class="linkbtn" onclick="load()">Try again now</button>'; return; }
   if (!poll) { app.innerHTML = '<h1>Plan not found</h1><p class="sub">The link may be incomplete. Ask the person who sent it to send it again.</p>'; return; }
   // Typing your own stop or a search when the nearby list arrives: keep typing there after the redraw.
-  const act = document.activeElement, keep = act && ['owntitle', 'ownplace', 'find'].includes(act.id) ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
+  const act = document.activeElement, keep = act && ['owntitle', 'ownplace', 'ownaddr', 'find'].includes(act.id) ? { id: act.id, s: act.selectionStart, e: act.selectionEnd } : null;
   const total = poll.counts.reduce((a, b) => a + b, 0);
   const top = total ? Math.max(...poll.counts) : 0;
   // A tie has no leader yet: no trophy and no directions until someone breaks it.
@@ -509,7 +509,7 @@ function renderPage() {
         <span class="bar ${secTop && n === secTop ? 'win' : ''}" style="width:${pct}%"></span>
         <span class="row">${img}<span class="grow">
           <div class="t">${isFinal ? '✅ ' : i === w && !fixed && !final ? '🏆 ' : ''}${o.own ? '✏️ ' : ''}${esc(o.title)}</div>
-          <div class="m">${o.own ? (o.business ? '📍 ' + esc(o.business) : 'Your own stop') : esc([o.business, o.category ? cap(o.category) : '', o.price_level || '', o.city, when].filter(Boolean).join(' · '))}</div>
+          <div class="m">${o.own ? esc(PH.ownWhere(o) || 'Your own stop') : esc([o.business, o.category ? cap(o.category) : '', o.price_level || '', o.city, when].filter(Boolean).join(' · '))}</div>
           ${deal}${fitLn}
           ${o.added_by ? `<div class="who">Suggested by ${esc(o.added_by)}${fixed && !final ? '. It’s in the plan unless the organizer removes it. Want something else? Suggest another option.' : ''}</div>` : ''}
           ${names ? `<div class="who">${names}</div>` : ''}
@@ -536,7 +536,7 @@ function renderPage() {
     ${notesHtml(nameCard || savedName ? null : '', typedNote)}
     ${stopHtml()}
     ${fabOn() ? '<button class="fab" id="fab" aria-label="Suggest a place or your own event">＋ Suggest or add an event</button>' : ''}
-    ${go >= 0 && !final && poll.options[go].lat ? `<a class="cta" href="https://maps.google.com/?daddr=${poll.options[go].lat},${poll.options[go].lng}">Directions to ${invite ? '' : 'the leader: '}${esc(poll.options[go].business)}</a>` : ''}
+    ${go >= 0 && !final && poll.options[go].lat ? `<a class="cta" href="https://maps.google.com/?daddr=${poll.options[go].lat},${poll.options[go].lng}">Directions to ${invite ? '' : 'the leader: '}${esc(poll.options[go].business || poll.options[go].title)}</a>` : ''}
     ${(window.PH ? PH.openAppLink : () => '')(`nearby://vote?p=${code}`)}`;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch {} } }
   // Only the places (data-i); time rows and the plan card share the .opt look.
@@ -680,7 +680,7 @@ function nightHtml(winners, people, locked = false, pastDay = false) {
     return `${hopLine}<div class="night-row"><span class="ntime">${showDays() ? esc(wday(pd)) + '<br>' : ''}${p.time ? esc(t12(p.time)) : '—'}</span><span class="grow">
       <div class="t">${o ? esc(stopLabel(p, o)) : st && st.tie ? esc(st.tie) : 'Still voting'}</div>
       ${st ? `<div class="stand ${st.ok ? 'ok' : 'open'}">${esc(st.line)}</div>${st.time ? `<div class="who" style="margin:2px 0 0">${esc(st.time)}</div>` : ''}` : ''}
-      ${o && o.own && o.business ? `<div class="who">📍 ${esc(o.business)}</div>` : ''}
+      ${o && o.own && PH.ownWhere(o) ? `<div class="who">${esc(PH.ownWhere(o))}</div>` : ''}
       ${gone ? `<div class="off">⏰ ${esc(t12(p.time))} has already passed today</div>` : ''}
       ${off ? `<div class="off">⚠️ Not on at ${esc(t12(p.time))} (${esc(whyOff(t, pd))})${near ? `. Closest: ${esc(t12(near))}` : ''}</div>` : ''}
       ${o && o.own ? (ownMap(o) ? `<a href="${ownMap(o)}" target="_blank" rel="noopener">Directions ›</a>` : '') : o && o.lat ? `<a href="${gmaps(o)}" target="_blank" rel="noopener">Directions ›</a>` : ''}
@@ -1322,7 +1322,7 @@ function redrawFeed() {
   body.innerHTML = feedBody();
   bindFeed();
 }
-const typingIn = () => { const id = (document.activeElement && document.activeElement.id) || ''; return ['name', 'note', 'find', 'zday', 'phone', 'mailin', 'owntitle', 'ownplace', 'bringitem'].includes(id) || id.startsWith('note-'); };
+const typingIn = () => { const id = (document.activeElement && document.activeElement.id) || ''; return ['name', 'note', 'find', 'zday', 'phone', 'mailin', 'owntitle', 'ownplace', 'ownaddr', 'bringitem'].includes(id) || id.startsWith('note-'); };
 const agoText = at => { const m = Math.max(0, Math.round((Date.now() - new Date(at).getTime()) / 60000));
   return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : new Date(at).toLocaleDateString('en-US', { timeZone: zone(), weekday: 'short', month: 'short', day: 'numeric' }); }; // Utah's day, not UTC's
 const noteRow = c => `<div class="cnote"><div><b>${c.mine ? 'You' : esc(c.name)}</b> <span class="who">${esc(agoText(c.at))}</span>${c.mine ? ` <button class="del" data-del="${Number(c.id)}">Delete</button>` : `${isOrg() ? ` <button class="del" data-del="${Number(c.id)}" data-other="1">Remove</button>` : ''} <button class="del" data-rep="${Number(c.id)}">Report</button>`}</div><div>${esc(c.body)}</div></div>`;
@@ -1577,13 +1577,13 @@ async function bringOver(from, to) {
       const opts = now >= 0 ? poll.options.filter(o => o.part === now) : [];
       let at = null;
       for (const o of opts) {
-        const own = o.own ? { p_title: o.title, p_place: o.business || null, p_lat: o.lat ?? null, p_lng: o.lng ?? null } : { p_deal_id: o.deal_id };
+        const own = o.own ? { p_title: o.title, p_place: o.business || null, p_lat: o.lat ?? null, p_lng: o.lng ?? null, ...PH.addressArgs({ ...o, address_private: !!o.address_private }) } : { p_deal_id: o.deal_id };
         try {
           if (at == null) {
             poll = await rpc('add_poll_stop', { p_code: code, p_voter_key: me, p_where: 'time', p_name: myName(), p_stop_date: to, p_stop_time: String(p.time || '19:00').slice(0, 5), p_stop_name: p.name, ...own });
             at = (poll.parts || []).findIndex(q => partDay(q) === to && String(q.time || '').slice(0, 5) === String(p.time || '19:00').slice(0, 5));
           } else if (at >= 0) {
-            poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), p_part: at, ...(o.own ? { p_title: o.title, p_place: o.business || null, p_lat: o.lat ?? null, p_lng: o.lng ?? null } : { p_deal_id: o.deal_id }) });
+            poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), p_part: at, ...(o.own ? { p_title: o.title, p_place: o.business || null, p_lat: o.lat ?? null, p_lng: o.lng ?? null, ...PH.addressArgs({ ...o, address_private: !!o.address_private }) } : { p_deal_id: o.deal_id }) });
           }
         } catch { missed++; continue; }
       }
@@ -1713,15 +1713,17 @@ const PARKS = [
 ];
 const OWN_IDEAS = [['🧺', 'Picnic'], ['🎲', 'Games at someone’s place'], ['🍿', 'Movie night in'], ['🛍️', 'Shopping'], ['🚲', 'Bike ride'], ['🏠', 'Hang out at home']];
 const OUTDOOR = /walk|park|hike|trail|garden|bike|canyon|nature|stroll/i;
-let ownDraft = { t: '', p: '' };
+let ownDraft = { t: '', p: '', a: '', shut: true };
 // After adding: empty the boxes too, or the next redraw would read them back.
 function clearOwn() {
-  ownDraft = { t: '', p: '' };
-  ['owntitle', 'ownplace'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  ownDraft = { t: '', p: '', a: '', shut: true };
+  ['owntitle', 'ownplace', 'ownaddr'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
 }
 function saveOwnDraft() {
-  const t = document.getElementById('owntitle'), p = document.getElementById('ownplace');
-  if (t) ownDraft = { t: t.value, p: p ? p.value : '' };
+  const t = document.getElementById('owntitle'), p = document.getElementById('ownplace'), a = document.getElementById('ownaddr'), open = document.getElementById('ownaddr-open');
+  if (t) ownDraft = { t: t.value, p: p ? p.value : '', a: a ? a.value : '', shut: open ? !open.checked : true };
+  // An address typed under Where goes in the address box, or everyone with the link would read it.
+  if (t && document.activeElement !== p && !ownDraft.a.trim() && PH.isStreet(ownDraft.p)) Object.assign(ownDraft, { a: ownDraft.p.trim(), p: '' });
 }
 function ownHtml(outdoors, potluck = false) {
   // A potluck's options are friends' places.
@@ -1729,24 +1731,33 @@ function ownHtml(outdoors, potluck = false) {
     <div class="who" style="margin:0">🏠 Offer your place</div>
     <div class="chips" style="padding-top:6px"><button class="chip ${ownDraft.t === 'My place' ? 'on' : ''}" data-ownidea="My place">🏠 My place</button></div>
     <input id="owntitle" maxlength="60" autocomplete="off" placeholder="Whose place? e.g. Sam’s place" value="${esc(ownDraft.t)}">
-    <input id="ownplace" maxlength="60" autocomplete="off" placeholder="Address (optional), for directions" value="${esc(ownDraft.p)}">
+    ${PH.addressBox('ownaddr', ownDraft.a, ownDraft.shut)}
     <button class="downbtn" id="ownadd">Add it</button></div>`;
   const parks = outdoors ? `<div class="who" style="margin:0">🌳 Parks and walks</div><div class="chips" style="padding-top:6px">${PARKS.map((x, i) => `<button class="chip" data-park="${i}">＋ ${esc(x[0])}</button>`).join('')}</div>` : '';
   return `<div class="ownbox">${parks}
     <div class="who" style="margin:0">✏️ Or add your own</div>
     <div class="chips" style="padding-top:6px">${OWN_IDEAS.map(([icon, t]) => `<button class="chip ${ownDraft.t === t ? 'on' : ''}" data-ownidea="${esc(t)}">${icon} ${esc(t)}</button>`).join('')}</div>
     <input id="owntitle" maxlength="60" autocomplete="off" placeholder="What? e.g. Walk the dog, games at Sam’s" value="${esc(ownDraft.t)}">
-    <input id="ownplace" maxlength="60" autocomplete="off" placeholder="Where? (optional) e.g. Liberty Park" value="${esc(ownDraft.p)}">
+    <input id="ownplace" maxlength="160" autocomplete="off" placeholder="Where? (optional) e.g. Liberty Park" value="${esc(ownDraft.p)}">
+    ${PH.addressBox('ownaddr', ownDraft.a, ownDraft.shut)}
     <button class="downbtn" id="ownadd">Add it</button></div>`;
 }
 function bindOwn() {
   app.querySelectorAll('[data-park]').forEach(b => b.addEventListener('click', () => { const x = PARKS[Number(b.dataset.park)]; addOwn({ title: x[0], place: x[1], lat: x[2], lng: x[3] }); }));
-  app.querySelectorAll('[data-ownidea]').forEach(b => b.addEventListener('click', () => { saveOwnDraft(); ownDraft.t = b.dataset.ownidea; const el = document.getElementById('owntitle'); if (el) el.value = ownDraft.t; render(); document.getElementById('ownplace')?.focus(); }));
+  app.querySelectorAll('[data-ownidea]').forEach(b => b.addEventListener('click', () => { saveOwnDraft(); ownDraft.t = b.dataset.ownidea; const el = document.getElementById('owntitle'); if (el) el.value = ownDraft.t; render(); (document.getElementById('ownplace') || document.getElementById('ownaddr'))?.focus(); }));
+  document.getElementById('ownplace')?.addEventListener('change', e => {
+    // An address typed under Where moves to the address box. In place, not a redraw: this runs as “Add it” is tapped.
+    const a = document.getElementById('ownaddr');
+    if (a && !a.value.trim() && PH.isStreet(e.target.value)) { a.value = e.target.value.trim(); e.target.value = ''; }
+  });
+  document.getElementById('ownaddr-open')?.addEventListener('change', () => { saveOwnDraft(); render(); });
   document.getElementById('ownadd')?.addEventListener('click', () => {
     saveOwnDraft();
     const t = ownDraft.t.trim();
     if (!t) { document.getElementById('owntitle')?.focus(); return; }
-    addOwn({ title: t, place: ownDraft.p.trim() || null, lat: null, lng: null });
+    if (!ownDraft.a.trim() && PH.isStreet(ownDraft.p)) Object.assign(ownDraft, { a: ownDraft.p.trim(), p: '' });
+    if (/https?:\/\/|www\./i.test(ownDraft.a)) { alert('Leave links out of the address.'); return; }
+    addOwn({ title: t, place: ownDraft.p.trim().slice(0, 60) || null, lat: null, lng: null, address: ownDraft.a.trim(), address_private: ownDraft.shut });
   });
 }
 async function addOwn(own) {
@@ -1758,7 +1769,7 @@ async function addOwn(own) {
     if (pick.time) { if (!(await ensureDayOption(pick.date))) return; return addStop(null, 'after', own, pick.time, pick.date); }
     if ((poll.parts || []).length && !(await stopsUnchanged(base))) return;
     return once(async () => { try {
-      poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), ...(pick.vote ? {} : { p_part: pick.part }), p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng });
+      poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), ...(pick.vote ? {} : { p_part: pick.part }), p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng, ...PH.addressArgs(own) });
       clearOwn(); adding = false; stopOpen = false; render(); toast('Added · others can vote on it'); }
     catch (e) { alert(/part is full/.test(e.message) ? 'That stop already has 6 places.' : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is final, so it can’t change now.' : "Couldn't add that. Try again."); } });
   }
@@ -1766,7 +1777,7 @@ async function addOwn(own) {
   if (!(await stopsUnchanged())) return;
   return once(async () => {
     try {
-      poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), p_part: addPart, p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng });
+      poll = await rpc('add_poll_option', { p_code: code, p_voter_key: me, p_name: myName(), p_part: addPart, p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng, ...PH.addressArgs(own) });
       clearOwn(); if (!poll.can_add) adding = false; render();
     } catch (e) { alert(/could not find the function/i.test(e.message) ? 'Adding your own stops isn’t switched on yet.' : /part is full/.test(e.message) ? 'That stop already has 6 places.' : /full/.test(e.message) ? 'This vote is full.' : /plan is set/.test(e.message) ? 'The plan is final, so it can’t change now.' : "Couldn't add that. Try again."); }
   });
@@ -1875,7 +1886,7 @@ function addStop(id, where, own = null, at = null, onDate = null) {
       }
     }
     poll = await rpc('add_poll_stop', { p_code: code, p_voter_key: me, p_where: at ? 'time' : where, p_name: myName(), ...(onDate && (showDays() || dayChoices().length > 1) ? { p_stop_date: onDate } : {}),
-      ...(own ? { p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng } : { p_deal_id: id }),
+      ...(own ? { p_title: own.title, p_place: own.place, p_lat: own.lat, p_lng: own.lng, ...PH.addressArgs(own) } : { p_deal_id: id }),
       p_stop_name: own ? (OUTDOOR.test(`${own.title} ${own.place || ''}`) ? 'A walk' : own.title.slice(0, 30)) : stopKind(d, time) || (where === 'before' ? 'Before' : 'After'), p_stop_time: time,
       p_main_name: kinds.length && kinds.every(k => k && k === kinds[0]) ? kinds[0] : null,
       p_main_time: slot && slot.time ? String(slot.time).slice(0, 5) : null });
@@ -2802,7 +2813,7 @@ function finalHtml(f) {
   const stops = picks.map((i, k) => {
     const o = poll.options[i] || {}, p = Array.isArray(f.parts) ? poll.parts[k] : null;
     return `<div class="stop"><div class="t">${p ? `${p.time ? esc(t12(p.time)) + ' · ' : ''}${esc(stopLabel(p, o))}` : esc(placeName(o))}</div>
-      ${o.title && o.business ? `<div class="m">${o.own ? '📍 ' + esc(o.business) : esc(o.title)}${o.price_info ? ' · ' + esc(o.price_info) : ''}</div>` : ''}
+      ${o.own ? (PH.ownWhere(o) ? `<div class="m">${esc(PH.ownWhere(o))}</div>` : '') : o.title && o.business ? `<div class="m">${esc(o.title)}${o.price_info ? ' · ' + esc(o.price_info) : ''}</div>` : ''}
       ${o.own ? (ownMap(o) ? `<a href="${ownMap(o)}" target="_blank" rel="noopener">Directions ›</a>` : '') : o.lat ? `<a href="${gmaps(o)}" target="_blank" rel="noopener">Directions ›</a>` : ''}${k === 0 ? waysHtml(o) : ''}${k === picks.length - 1 && isEvening((p && p.time) || f.time || o.start_time) ? waysHtml(o, true) : ''}${ticketsHtml(o)}</div>`;
   }).join('');
   const fday = f.day || poll.plan_day;
@@ -2834,7 +2845,7 @@ function planCalLinksBase(only) {
   const title = (poll.title || 'Plans') + (only && multiDay() ? ` (${wday(only)})` : ''), e = encodeURIComponent;
   const details = [...rows.map(r => `${r.t ? t12(r.t) + ' ' : ''}${r.p ? stopLabel(r.p, r.o) : placeName(r.o)}`), '', location.href].join('\n');
   const first = rows[0] ? rows[0].o : {};
-  const loc = first.own ? first.business || '' : [first.business, first.city].filter(Boolean).join(', ');
+  const loc = first.own ? first.address || first.business || '' : [first.business, first.city].filter(Boolean).join(', ');
   if (!times.length) {
     const next = at('00:00', 1440).slice(0, 10);
     return { google: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${e(title)}&dates=${date.replace(/-/g, '')}/${next.replace(/-/g, '')}&details=${e(details)}&location=${e(loc)}`,
@@ -2861,7 +2872,7 @@ function downloadIcs() {
     const dd0 = p && p.date ? p.date : (f.day || poll.plan_day || isoDay(utahNow())), dd = (t && isNight(t) ? nextIso(dd0) : dd0).replace(/-/g, '');
     const when = t ? [`DTSTART;TZID=${zone()}:${dd}T${t.replace(':', '')}00`, `DURATION:PT2H`] : [`DTSTART;VALUE=DATE:${dd}`];
     return ['BEGIN:VEVENT', `UID:${code}-${k}@near.by`, `DTSTAMP:${stamp}`, ...when,
-      `SUMMARY:${fold(p ? stopLabel(p, o) : placeName(o))}`, `LOCATION:${fold(o.own ? o.business || '' : [o.business, o.city].filter(Boolean).join(', '))}`,
+      `SUMMARY:${fold(p ? stopLabel(p, o) : placeName(o))}`, `LOCATION:${fold(o.own ? o.address || o.business || '' : [o.business, o.city].filter(Boolean).join(', '))}`,
       `DESCRIPTION:${fold(`${o.title || ''}${o.price_info ? ' · ' + o.price_info : ''}\n${location.href}`)}`, 'END:VEVENT'].join('\r\n');
   });
   const [std, dst, ab] = eastern() ? ['-0500', '-0400', 'E'] : ['-0700', '-0600', 'M'];
