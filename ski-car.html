@@ -115,7 +115,7 @@ const longDay = ds => new Date(ds + 'T12:00:00').toLocaleDateString('en-US', { w
 const t12 = t => { const [h, m] = String(t).split(':').map(Number); return `${((h + 11) % 12) + 1}${m ? ':' + String(m).padStart(2, '0') : ''}${h < 12 ? 'am' : 'pm'}`; };
 const mins = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
 // The next Saturday and Sunday that haven't started.
-function weekend() { const t = TODAY(), d = utahNow().getDay(), sat = addDays(t, d === 6 ? 7 : 6 - d); return [sat, addDays(sat, 1)]; }
+function weekend() { const t = TODAY(), d = utahNow().getDay(); if (d === 6) return [addDays(t, 1), addDays(t, 7)]; const sat = addDays(t, 6 - d); return [sat, addDays(sat, 1)]; }
 
 // Suggested only where they're on the way: Park City's two park and rides.
 const MEET = ['Jeremy Ranch park and ride', 'Ecker Hill park and ride'];
@@ -166,7 +166,7 @@ function render() {
   const deal = () => { document.getElementById('deal').innerHTML = dealHtml(); };
   on('#resort', 'change', e => { state.resort = e.target.value; redraw('#resort'); });
   on('[data-day]', 'click', e => { state.day = e.currentTarget.dataset.day; redraw(`[data-day="${state.day}"]`); });
-  on('#date', 'change', e => { if (okDay(e.target.value)) { state.day = e.target.value; redraw('#date'); } });
+  onDate(document.getElementById('date'), setDay);
   on('#time', 'change', e => { if (e.target.value) { state.time = e.target.value; deal(); } });
   on('[data-meet]', 'click', e => { state.meet = e.currentTarget.dataset.meet; redraw(`[data-meet="${state.meet}"]`); });
   on('#meet', 'input', e => { state.meet = e.target.value; app.querySelectorAll('[data-meet]').forEach(b => b.setAttribute('aria-pressed', b.dataset.meet === state.meet)); });
@@ -175,7 +175,21 @@ function render() {
   on('#who', 'input', e => { state.who = e.target.value; });
   renderBar();
 }
-function redraw(focus) { state.err = ''; render(); app.querySelector(focus)?.focus(); }
+// A typed date fires "change" at every half-typed step: act once typing is done
+// (Enter or leaving the box). A tap on the calendar acts at once. Same as start.html.
+function onDate(el, fn) {
+  let typing = false;
+  const start = el.value, done = () => { typing = false; if (el.value !== start) fn(el.value); };
+  el.addEventListener('keydown', e => { if (e.key === 'Enter') done(); else if (e.key !== 'Tab') typing = true; });
+  el.addEventListener('change', () => { if (!typing) done(); });
+  el.addEventListener('blur', () => { if (typing) done(); });
+}
+// A day the plan can't take is said out loud, and the box goes back to the day in use.
+function setDay(d) {
+  if (!okDay(d)) { alert('Pick a day in the next 60 days.'); return redraw(); }
+  state.day = d; redraw();
+}
+function redraw(focus) { state.err = ''; render(); if (focus) app.querySelector(focus)?.focus(); }
 function renderBar() {
   const btn = document.getElementById('send');
   document.getElementById('bar').hidden = !!state.done;
