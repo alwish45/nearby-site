@@ -162,6 +162,8 @@ const FN = 'https://vieoqoczhqbcxpflyjcp.supabase.co/functions/v1/verify-claim';
 const NET = 'Couldn’t reach PowHour. Check your connection and try again.';
 // Sites whose addresses or pages prove nothing about one business.
 const SHARED = /(^|\.)(facebook|instagram|google|yelp|tripadvisor|doordash|ubereats|grubhub|tiktok|x|twitter|linktr|toasttab|order|opentable|resy|yellowpages|mapquest|foursquare|nextdoor|reddit|wixsite|squarespace|weebly|godaddysites|square|wordpress|blogspot|business|myshopify|webflow|clover)\.(com|ee|online|co|site|io)$/;
+// Booking sites salons use as their website: nobody there has an address at it.
+const BOOKING = /(^|\.)(vagaro|booksy|glossgenius|schedulicity|styleseat|fresha|squareup|setmore|massagebook|solasalonstudios|simplybook|acuityscheduling|calendly|urable|as)\.(com|me)$/;
 const siteOf = w => { try { return new URL(/^https?:\/\//i.test(w) ? w : `https://${w}`).hostname.toLowerCase().replace(/^www\./, ''); } catch { return ''; } };
 // Kept for this tab only: a reload while finding the code shouldn't start over.
 const session = () => { try { const s = JSON.parse(sessionStorage.getItem('powhour.claim') || 'null'); return s && s.until > Date.now() ? s : null; } catch { return null; } };
@@ -181,7 +183,7 @@ async function loadSite() {
   site = '';
   try {
     const { ok, data } = await post(`${API}businesses?select=website,phone&id=eq.${id}`);
-    if (ok && data && data[0]) { const h = siteOf(data[0].website || ''); site = SHARED.test(h) ? '' : h; biz.hasPhone = !!data[0].phone; }
+    if (ok && data && data[0]) { const h = siteOf(data[0].website || ''); site = SHARED.test(h) || BOOKING.test(h) ? '' : h; biz.hasPhone = !!data[0].phone; }
   } catch { /* the page works without it */ }
 }
 function draw(html) { box().className = 'card'; box().innerHTML = html; }
