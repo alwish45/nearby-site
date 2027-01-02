@@ -1,6 +1,6 @@
 name: Today page
 
-# Rebuilds today.json (council meetings and headlines for the app's Today page)
+# Rebuilds today.json (headlines for the app's Today page)
 # and commits it if it changed. See scripts/today.mjs.
 on:
   schedule:   # morning, noon, late afternoon and night in Utah
