@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ski car page preview</title>
+<meta name="claude:search" content="Working preview of PowHour's ski car page: start a car for a resort and a day, then see what a friend sees when they claim a seat. Two views in a phone-sized frame, with made-up people.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#0b3a5b,#071f31);--ink:#fff;--on:#ffd84d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:620px;margin:0 auto;padding:18px 12px 24px}
+h1{font-size:24px;line-height:1.15;margin:0 4px 4px}
+p{margin:0 4px 12px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 10px}
+button{font:inherit;font-weight:700;min-height:48px;padding:8px;border-radius:12px;border:2px solid #ffffff66;background:transparent;color:#fff;cursor:pointer}
+button[aria-selected=true]{background:var(--on);border-color:var(--on);color:#10202e}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+iframe{display:block;width:100%;height:78vh;min-height:520px;border:0;border-radius:16px;background:#f5f8fc}
+[hidden]{display:none}
+</style>
+</head>
+<body>
+<main>
+  <h1>Ski car page preview</h1>
+  <p>Tap through it like the real page. The people are made up, nothing is saved, and no one gets a message.</p>
+  <div class="tabs" role="tablist" aria-label="Whose view">
+    <button role="tab" id="t1" aria-controls="v1" aria-selected="true">You start it</button>
+    <button role="tab" id="t2" aria-controls="v2" aria-selected="false">Your friend opens it</button>
+  </div>
+  <iframe id="v1" role="tabpanel" aria-labelledby="t1" title="Start a ski car" src="ski-car.html"></iframe>
+  <iframe id="v2" role="tabpanel" aria-labelledby="t2" title="What a friend sees" src="vote.html?p=sample123" hidden></iframe>
+</main>
+<script>{
+  const show = n => { for (const i of [1, 2]) { document.getElementById('t' + i).setAttribute('aria-selected', i === n); document.getElementById('v' + i).hidden = i !== n; } };
+  document.getElementById('t1').addEventListener('click', () => show(1));
+  document.getElementById('t2').addEventListener('click', () => show(2));
+}</script>
+</body>
+</html>
