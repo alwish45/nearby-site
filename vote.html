@@ -468,7 +468,8 @@ function renderPage() {
   const rsvpShown = rsvpOn && (go >= 0 || parted || !!final || invite);
   // A ski car is one question, answered in its own card. The day, place and
   // times show once someone taps “Suggest a change”, or it's made final.
-  const justCar = !!skiResort() && !final && !suggestOn();
+  // So does the organizer's “Change the stops”, and a rain check, which needs the day vote.
+  const justCar = !!skiResort() && !final && !suggestOn() && !editing && !poll.rain_day;
   app.innerHTML = `
     <h1>${esc(poll.title || (invite ? 'Who’s in?' : 'Where should we go?'))}</h1>
     ${!isOrg() && !poll.closed ? `<p class="who" style="text-align:left;margin:-6px 0 6px">${poll.host && poll.host !== 'Someone' ? `<b>${esc(poll.host)}</b> invited you${final ? '. Here’s the plan.' : '. Tap what works for you.'}` : final ? 'You’re invited. Here’s the plan.' : 'You’re invited to have your say on this plan.'}</p>` : ''}
@@ -2085,6 +2086,10 @@ function cheerIn() {
   PH.confetti();
   PH.toast(poll.final ? 'You’re in! 🙌 See you there.' : 'You’re in! 🙌 The group can see it.');
 }
+// Someone who isn't coming doesn't keep a seat in the ski car.
+async function freeSeat() {
+  if (skiResort() && (rides || []).some(r => r.mine)) rides = await rpc('set_poll_ride', { p_code: code, p_voter_key: me, p_name: myName(), p_role: null, p_seats: null });
+}
 // In / Maybe / Can't make it (tap your answer again to take it back).
 async function setRsvp(st) {
   if (!(await askNameFirst())) return;
@@ -2094,8 +2099,8 @@ async function setRsvp(st) {
     const next = cur === st ? null : st;
     if (nameAsk && myName()) nameAsk = false;
     try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next });
-      // In a ski car, "Can't" gives the seat back too.
-      if (next === 'out' && skiResort() && (rides || []).some(r => r.mine)) rides = await rpc('set_poll_ride', { p_code: code, p_voter_key: me, p_name: myName(), p_role: null, p_seats: null });
+      // In a ski car, "Can't" gives the seat back too, and so does taking "I'm in" back.
+      if (next === 'out' || !next) await freeSeat();
       render(); if (next === 'in' && cur !== 'in') cheerIn(); else if (next && next !== cur) toast(next === 'maybe' ? '✓ Saved: maybe' : next === 'out' ? '✓ Saved: can’t make it' : '✓ Saved'); }
     catch (e) { alert(/closed/.test(e.message) ? 'Voting has closed.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
   });
@@ -2170,7 +2175,7 @@ async function setRainCheck() {
   if (!(await askNameFirst())) return;
   return once(async () => {
     const on = !poll.my_rain_check;
-    try { poll = await rpc('set_rain_check', { p_code: code, p_voter_key: me, p_on: on, p_name: myName() }); render();
+    try { poll = await rpc('set_rain_check', { p_code: code, p_voter_key: me, p_on: on, p_name: myName() }); if (on) await freeSeat(); render();
       if (on) toast(poll.final ? 'Rain check taken · the organizers know' : 'Rain check taken · suggest a day that works'); }
     catch (e) { alert(/closed/.test(e.message) ? 'This plan has closed.' : saveErr(e, "Couldn't save that. Try again.")); }
   });
