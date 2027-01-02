@@ -11,6 +11,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<script src="ski-cars.js"></script>
 <meta property="og:title" content="You’re invited · a plan on PowHour">
 <meta property="og:description" content="See the plan and say if you’re in. Takes 10 seconds, no app or account.">
 <meta name="description" content="See the plan, vote on places and times, or suggest your own. No app or account needed.">
@@ -223,7 +224,6 @@
   <p class="note">Pick things happening nearby, invite your friends, settle it together and go. Free. Or <a href="https://apps.apple.com/us/app/id6812937568">get the app</a>.</p>
 </main>
 <script src="share-kit.js"></script>
-<script src="ski-cars.js"></script>
 <script>
 // Friends vote here without the app or an account. Talks to the public
 // get_poll / cast_vote functions (scripts/add_growth_ui.sql) with PowHour's
@@ -465,6 +465,9 @@ function renderPage() {
   }
   // "Are you in?" shows once there's somewhere to be in for.
   const rsvpShown = rsvpOn && (go >= 0 || parted || !!final || invite);
+  // A ski car is one question, answered in its own card. The day, place and
+  // times show once someone taps “Suggest a change”, or it's made final.
+  const justCar = !!skiResort() && !final && !suggestOn();
   app.innerHTML = `
     <h1>${esc(poll.title || (invite ? 'Who’s in?' : 'Where should we go?'))}</h1>
     ${!isOrg() && !poll.closed ? `<p class="who" style="text-align:left;margin:-6px 0 6px">${poll.host && poll.host !== 'Someone' ? `<b>${esc(poll.host)}</b> invited you${final ? '. Here’s the plan.' : '. Tap what works for you.'}` : final ? 'You’re invited. Here’s the plan.' : 'You’re invited to have your say on this plan.'}</p>` : ''}
@@ -483,20 +486,20 @@ function renderPage() {
     ${nameCard ? `<div class="namecard"><div class="t">👋 ${askName ? 'What’s your name?' : 'Others see you as “Someone”'}</div><div class="m">${askName ? 'So the group knows who voted and who’s in.' : 'Add your name so they know it’s you who’s in and voted.'}</div>
       <div class="namerow"><input id="name" maxlength="30" autocomplete="name" placeholder="Your name (e.g. Sam R.)" value="${esc(savedName)}"><button id="savename">Save</button></div></div>`
       : !poll.closed && savedName ? `<p class="voting-as">Voting as <b>${esc(savedName)}</b> · <button id="chname">Change</button></p>` : ''}
-    ${parted ? nightHtml(final ? final.parts : partWin, people, !!final, pastDay) : ''}
+    ${parted && !justCar ? nightHtml(final ? final.parts : partWin, people, !!final, pastDay) : ''}
     ${isOrg() && !final && !poll.closed && poll.options.length ? `<div class="lockbox"><button class="lockbtn" id="lockin">✅ Make it final</button><div class="who" style="margin:6px 0 0">When the group has decided: makes it the final plan (the winning place at each time, and the day and times most can make) and stops the voting. People with the app get a notification. Send the plan to the group so everyone knows.</div></div>` : ''}
     ${isPotluckPoll() ? bringHtml(fullyClosed) : ''}
     ${poll.options.length && !skiResort() ? showPlanHtml(fullyClosed) : ''}
     ${parted && rsvpShown ? rsvpHtml(final, fullyClosed) : ''}
     ${canSuggest() ? `<button class="edittoggle ${suggestOn() ? 'on' : ''}" id="changeplan" aria-expanded="${suggestOn()}"><b>${suggestOn() ? '✓ Done suggesting' : '✏️ Suggest a change'}</b><span>${suggestOn() ? 'Suggest another place, time or day below' : 'A new time, day or place'}</span></button>` : ''}
-    ${stepsHtml(sections, mine, final, invite, parted, rsvpShown)}
-    ${parted && !final && !poll.closed ? '<h2 class="sec">Help shape it</h2>' : ''}
+    ${justCar ? '' : stepsHtml(sections, mine, final, invite, parted, rsvpShown)}
+    ${parted && !final && !poll.closed && !justCar ? '<h2 class="sec">Help shape it</h2>' : ''}
     ${final ? finalHtml(final) : !invite && !parted ? summaryHtml(sections, partWin, win, lead, mine, people) : ''}
     ${!parted && !invite ? '<div id="step-vote"></div>' : ''}
     ${poll.rain_day && !final ? `<div class="box" style="background:#eef4fb;border-color:#bcd3ea"><h2>🌧️ Rain check on ${esc(wday(poll.rain_day))}</h2><p class="m" style="margin:0">The plan’s moving to another day.${parted && Array.isArray(poll.times) ? ' Tick the days that work below, or suggest one.' : ''}${isOrg() ? ' Make it final again once the group has a day.' : ''}</p></div>` : ''}
-    ${parted && Array.isArray(poll.times) && !final && !poll.closed && !multiDay() ? dayVoteHtml() : ''}
+    ${parted && Array.isArray(poll.times) && !final && !poll.closed && !multiDay() && !justCar ? dayVoteHtml() : ''}
     ${parted && isOrg() && !final && !poll.closed ? `<button class="edittoggle ${editing ? 'on' : ''}" id="edittoggle" aria-expanded="${editing}"><b>${editing ? '✓ Done changing' : '✏️ Change the stops'}</b><span>${editing ? 'Tap ↔ under a place to move it to another time, or ✕ by a time to take that stop out' : 'Only you: move a place to another time, or take a stop out'}</span></button>` : ''}
-    ${sections.map(({ p, pi, idxs }) => {
+    ${(justCar ? [] : sections).map(({ p, pi, idxs }) => {
       // A plan ("Dinner → Drinks"): each part has its own places and winner.
       const w = p ? partWin[pi] : win, secTop = Math.max(0, ...idxs.map(i => poll.counts[i] || 0));
       const fixed = !!p && idxs.length === 1;
@@ -2666,7 +2669,7 @@ function skiCarHtml(fullyClosed) {
     : mine.role === 'need' ? `<div class="m">${waiting ? (c.drivers.length ? 'No open seat yet. You’re in line for the next one.' : 'You’re on the list. Someone still has to drive.') : '✓ You have a seat.'} <button class="linkbtn" data-claim="leave">${waiting ? 'Leave the line' : 'Give up my seat'}</button> <button class="linkbtn" data-claim="drive">I can drive</button></div>`
     : `<div class="chips"><span class="who" style="margin:0 4px 0 0">Your free seats:</span>${[1, 2, 3, 4, 5, 6].map(x => `<button class="chip ${mine.seats === x ? 'on' : ''}" data-seats="${x}" aria-pressed="${mine.seats === x}" aria-label="${x} free seat${x === 1 ? '' : 's'}">${x}</button>`).join('')}</div><button class="linkbtn" data-claim="leave">I can’t drive after all</button>`;
   return `<div class="down skicar" id="step-rides"><h2>${s.ok ? '✅' : '🎿'} ${rides == null ? 'Loading the car…' : esc(s.text)}</h2>
-    <div class="m">${[ds ? esc(longDay(ds)) : '', t ? `leaving ${esc(t12(t))}` : ''].filter(Boolean).join(', ')}${poll.options[0].business ? ` · 📍 Meet at ${esc(poll.options[0].business)}` : ''}</div>
+    <div class="m">${[ds ? esc(longDay(ds)) : '', t ? `leaving ${esc(t12(t))}` : ''].filter(Boolean).join(', ')}${poll.options[0].business ? ` · 📍 Meet at ${esc(poll.options[0].business)}${ownMap(poll.options[0]) ? ` <a href="${esc(ownMap(poll.options[0]))}" target="_blank" rel="noopener">Map</a>` : ''}` : ''}</div>
     ${seats ? `<div class="seats">${seats}</div>` : ''}
     ${c.waiting.length && c.drivers.length ? `<div class="who">In line: ${c.waiting.map(nm).join(', ')}</div>` : ''}
     ${buttons}
