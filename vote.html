@@ -168,11 +168,12 @@
   .gstart .downbtn { max-width:280px; }
   @media (prefers-reduced-motion: reduce) { .floaty, .game.shake { animation:none; } .floaty { display:none; } }
   .lockbox { margin:0 0 14px; text-align:left; }
-  .seats { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 2px; }
-  .seat { display:inline-flex; flex-direction:column; align-items:center; gap:2px; width:72px; padding:8px 4px; border-radius:12px; border:1.5px solid #9fd8b0; background:#eefaf1; font-size:13px; font-weight:700; overflow-wrap:anywhere; text-align:center; }
+  .seats { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin:10px 0 2px; }
+  .seat { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-height:66px; gap:2px; width:72px; padding:8px 4px; border-radius:12px; border:1.5px solid #9fd8b0; background:#eefaf1; font-size:13px; font-weight:700; overflow-wrap:anywhere; text-align:center; }
   .seat > span { font-size:20px; line-height:1.2; }
   .seat.open { border:1.5px dashed #c9d4e0; background:#fff; color:#5a687b; }
   .skicar .rsvp button.alt { background:#fff; color:var(--fill); }
+  .skicar a { color:#a8321f; font-weight:700; }
   .skicar .linkbtn { padding:10px 6px 10px 0; }
   .lockbtn { display:block; width:100%; font:inherit; font-size:17px; font-weight:800; color:#fff; background:var(--ink); border:0; border-radius:14px; padding:14px; cursor:pointer; }
   .actrow { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--line); font-size:15px; text-align:left; }
@@ -478,7 +479,7 @@ function renderPage() {
     ${skiCarHtml(fullyClosed)}
     ${isOrg() && !poll.closed && !poll.final ? '<button class="downbtn" id="invitemore" style="margin:4px 0 12px">📣 Send the link to the group</button>' : ''}
     <p class="sub">${invite
-      ? (poll.closed ? 'This invite has closed.' : skiResort() ? 'Claim a seat above. No app needed.' : rsvpShown ? 'Tap “I’m in” if you’re coming. No app needed.' : 'Tap “I’m down” if you’re in. No app needed.')
+      ? (poll.closed ? 'This invite has closed.' : skiResort() ? 'No app or account needed.' : rsvpShown ? 'Tap “I’m in” if you’re coming. No app needed.' : 'Tap “I’m down” if you’re in. No app needed.')
       : `${poll.closed ? 'Voting has closed.' : final ? 'The plan is final. Say if you’re in below.' : (poll.parts || []).length ? 'Tick the times you can make and vote on places. No app needed.' : multi ? (voted ? 'Thanks! Tap any others you’d be happy with, or tap again to undo.' : 'Tap every one you’d be happy with. No app needed.') : voted ? 'Thanks for voting! Tap another to change it.' : 'Tap your favorite. No app needed.'} ${people ? `· ${people} ${people === 1 ? 'person' : 'people'} voted` : ''}`}</p>
     ${pastDay ? `<p class="off" style="text-align:left">This was for ${esc(day(planDayOf()))}.</p>` : ''}
     ${!poll.closed && !final && poll.closes_at && !(planDayOf() && isoDay(new Date(new Date(poll.closes_at).toLocaleString('en-US', { timeZone: zone() }))) > planDayOf()) ? `<p class="who" style="text-align:left;margin:-4px 0 8px">Voting closes ${esc(new Date(poll.closes_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: zone() }))}</p>` : ''}
