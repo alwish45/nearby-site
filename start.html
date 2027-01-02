@@ -70,7 +70,7 @@
   <footer>PowHour: plans for Salt Lake, free. Friends vote and RSVP from the link, no app or account needed.</footer>
 </main>
 <div class="bar" id="bar" hidden><div><button class="btn" id="send" type="button" disabled>Pick a place</button><div class="why" id="why"></div></div></div>
-<script src="share-kit.js"></script>
+<script src="share-kit.js?v=2"></script>
 <script>
 const API = 'https://vieoqoczhqbcxpflyjcp.supabase.co/rest/v1/';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
@@ -156,7 +156,7 @@ const state = {
   title: '', kind: startKind, day: startDay, time: startTime || KINDS.find(k => k[0] === startKind)[3], picked: [], q: '',
   at: startAt, list: null, listKey: '', loadErr: false, ownOpen: false, busy: false, err: '', done: null, shown: 12,
   who: (() => { try { return localStorage.getItem('nearby.name') || ''; } catch { return ''; } })(), // the sender's name, kept in this browser
-  ownName: '', ownPlace: '', touched: false, // touched: they've set the day, time or kind themselves
+  ownName: '', ownPlace: '', ownAddr: '', ownShut: true, touched: false, // touched: they've set the day, time or kind themselves
 };
 // Past tonight's start, a plan for today starts on the next half hour instead.
 // (12am to 2am is that night, so it's still to come.)
@@ -265,13 +265,14 @@ function renderPage() {
   const days = [TODAY, addDays(TODAY, 1)];
   const dayChips = days.map(d => `<button class="chip" type="button" data-day="${d}" aria-pressed="${state.day === d}">${dayWord(d)}</button>`).join('')
     + (days.includes(state.day) ? '' : `<button class="chip" type="button" data-day="${state.day}" aria-pressed="true">${esc(longDay(state.day))}</button>`);
-  const picked = state.picked.map((p, i) => `<span class="pill"><span>${esc(placeName(p))}</span><button type="button" data-unpick="${i}" aria-label="Remove ${esc(placeName(p))}">✕</button></span>`).join('');
+  const picked = state.picked.map((p, i) => `<span class="pill"><span>${esc(placeName(p))}${p.address ? (p.address_private ? ' 🔒' : ' 📍') : ''}</span><button type="button" data-unpick="${i}" aria-label="Remove ${esc(placeName(p))}">✕</button></span>`).join('');
   const recent = myPlans();
   app.innerHTML = `
     <h1>Start a plan</h1>
     <p class="sub">Pick a time and a few places, then text your group one link. They vote and RSVP from the link, no app needed.</p>
     <h2 id="h-what">What for?</h2>
     <div class="chips" role="group" aria-labelledby="h-what">${chips}</div>
+    ${TODAY <= '2027-04-04' ? '<p class="note" style="margin:10px 0 0">🎿 Going skiing? <a href="ski-car.html">Fill a ski car</a></p>' : ''}
     <h2 id="h-when">When?</h2>
     <div class="chips" role="group" aria-labelledby="h-when">${dayChips}</div>
     <div class="row2">
@@ -286,8 +287,10 @@ function renderPage() {
     <div id="list" style="margin-top:10px">${listMarkup(list)}</div>
     ${state.ownOpen ? `<div class="own"><label class="lbl" for="ownname">Your own place</label>
       <input type="text" id="ownname" maxlength="60" placeholder="Liberty Park, Sam’s house, the climbing gym…" value="${esc(state.ownName)}">
-      <label class="lbl" for="ownplace">Address or area (optional)</label>
-      <input type="text" id="ownplace" maxlength="80" placeholder="600 E 900 S" value="${esc(state.ownPlace)}">
+      <label class="lbl" for="ownplace">Place or area everyone sees (optional)</label>
+      <input type="text" id="ownplace" maxlength="160" placeholder="Sam’s place, Sugar House…" value="${esc(state.ownPlace)}">
+      <label class="lbl" for="ownaddr">Street address (optional)</label>
+      ${PH.addressBox('ownaddr', state.ownAddr, state.ownShut)}
       <button class="btn dark" type="button" id="ownadd">Add it</button></div>`
       : `<button class="ghost" type="button" id="ownopen">＋ Add your own place</button>`}
     <h2><label for="title" style="all:inherit;margin:0">Name it (optional)</label></h2>
@@ -339,6 +342,14 @@ function bind() {
   document.getElementById('ownopen')?.addEventListener('click', () => { state.ownOpen = true; render(); document.getElementById('ownname').focus(); });
   document.getElementById('ownname')?.addEventListener('input', e => { state.ownName = e.target.value; });
   document.getElementById('ownplace')?.addEventListener('input', e => { state.ownPlace = e.target.value; });
+  document.getElementById('ownaddr')?.addEventListener('input', e => { state.ownAddr = e.target.value; });
+  document.getElementById('ownaddr-open')?.addEventListener('change', e => { state.ownShut = !e.target.checked; render(); });
+  // An address typed as the place goes in the address box, or everyone with the link would read it.
+  document.getElementById('ownplace')?.addEventListener('change', e => {
+    // In place, not a redraw: this runs as “Add it” is tapped, and a redraw would lose the tap.
+    state.ownPlace = e.target.value;
+    if (settleOwn()) { e.target.value = ''; document.getElementById('ownaddr').value = state.ownAddr; }
+  });
   document.getElementById('ownadd')?.addEventListener('click', addOwn);
   document.getElementById('ownname')?.addEventListener('keydown', e => { if (e.key === 'Enter') addOwn(); });
   bindList();
@@ -376,13 +387,20 @@ function togglePick(id) {
   }
   state.err = ''; render();
 }
+function settleOwn() {
+  if (state.ownAddr.trim() || !PH.isStreet(state.ownPlace)) return false;
+  state.ownAddr = state.ownPlace.trim(); state.ownPlace = '';
+  return true;
+}
 function addOwn() {
-  const name = document.getElementById('ownname').value.trim(), place = document.getElementById('ownplace').value.trim();
+  state.ownPlace = document.getElementById('ownplace').value; state.ownAddr = document.getElementById('ownaddr').value;
+  settleOwn();
+  const name = document.getElementById('ownname').value.trim(), place = state.ownPlace.trim(), address = state.ownAddr.trim();
   if (!name) { document.getElementById('ownname').focus(); return; }
-  if (/https?:\/\/|www\./i.test(name + ' ' + place)) { state.err = 'Leave links out of place names.'; render(); return; }
+  if (/https?:\/\/|www\./i.test(name + ' ' + place + ' ' + address)) { state.err = 'Leave links out of places and addresses.'; render(); return; }
   if (state.picked.length >= MAX) { state.err = `A plan can have up to ${MAX} places.`; render(); return; }
-  state.picked.push({ own: true, title: name.slice(0, 60), business_name: place.slice(0, 80) || null });
-  state.ownOpen = false; state.ownName = state.ownPlace = ''; state.err = ''; render();
+  state.picked.push({ own: true, title: name.slice(0, 60), business_name: place.slice(0, 60) || null, ...(address ? { address: address.slice(0, 160), address_private: state.ownShut } : {}) });
+  state.ownOpen = false; state.ownName = state.ownPlace = state.ownAddr = ''; state.ownShut = true; state.err = ''; render();
 }
 function locate() {
   if (!navigator.geolocation) { state.err = 'This browser can’t share your location.'; render(); return; }
@@ -405,7 +423,7 @@ async function send() {
   const part = {
     name: STOP_NAME[state.kind], time: state.time,
     deal_ids: state.picked.filter(p => !p.own).map(p => p.deal_id),
-    own: state.picked.filter(p => p.own).map(p => ({ title: p.title, place: p.business_name || null, lat: null, lng: null })),
+    own: state.picked.filter(p => p.own).map(p => ({ title: p.title, place: p.business_name || null, lat: null, lng: null, ...(p.address ? { address: p.address, address_private: p.address_private } : {}) })),
   };
   try {
     const code = await rpc('create_poll_parts', { p_parts: [part], p_title: title, p_creator_key: me, p_creator_push: null, p_day: state.day });

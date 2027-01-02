@@ -18,6 +18,26 @@
     const like = w => `ilike.*${encodeURIComponent(w)}*`;
     return words.map((w, i) => (i ? `or=(name.${like(w)},city.${like(w)},address.${like(w)})` : `name=${like(w)}`)).join('&');
   };
+  // Your own stop's place (lib/ownPlace.js in the app): a place name everyone
+  // sees and, if it has one, an address. get_poll sends a private address only to
+  // organizers, whoever added it and people who said they're in; anyone else gets
+  // address_hidden.
+  const DIR = '(?:n|s|e|w|north|south|east|west)\\.?';
+  const ROAD = '(?:street|st|avenue|ave|road|rd|drive|dr|lane|ln|court|ct|circle|cir|boulevard|blvd|way|place|pl|terrace|ter|trail|trl|parkway|pkwy|highway|hwy|loop|cove|cv|row|run|alley|plaza|square|sq)';
+  const STREET = new RegExp(`^\\s*#?\\d+[a-z]?\\s+(?:${DIR}\\s+\\S|(?:[^\\s,]+\\s+){1,4}${ROAD}\\b)`, 'i');
+  PH.isStreet = t => STREET.test(String(t || ''));
+  PH.ownWhere = o => {
+    const place = String(o?.business || o?.business_name || '').trim(), address = String(o?.address || '').trim(), shut = o?.address_private !== false;
+    const at = address ? `${shut ? '🔒 ' : place ? '' : '📍 '}${address}` : o?.address_hidden ? '🔒 Address shows once you say you’re in' : '';
+    return [place && `📍 ${place}`, at].filter(Boolean).join(' · ');
+  };
+  const THEIRS = /^\s*(my|our)\s+(\S+\s+)?(place|house|home|apartment|apt|condo|yard|backyard|garage|pool|hot tub|cabin|basement|office|building|street)\b/i;
+  PH.ownMapQuery = o => String(o?.address || '').trim() || (o?.address_hidden || THEIRS.test(o?.business || '') ? '' : String(o?.business || '').trim());
+  // As add_poll_option / add_poll_stop take it; nothing at all without an address.
+  PH.addressArgs = o => (String(o?.address || '').trim() ? { p_address: String(o.address).trim().slice(0, 160), p_address_private: o.address_private !== false } : {});
+  // The address box and, under it, who will see it (both pages that take one).
+  PH.addressBox = (id, value, shut) => `<input type="text" id="${id}" maxlength="160" autocomplete="off" placeholder="123 Example Lane, Draper (optional)" aria-label="Street address, optional" value="${esc(value)}">
+      <label class="ph-addr"><input type="checkbox" id="${id}-open"${shut ? '' : ' checked'}><span>${shut ? '🔒 Only you and people who say they’re in see the address. Tick to show it to everyone with the link.' : '🌐 Everyone with the link sees the address. Untick to keep it private.'}</span></label>`;
   PH.apple = () => /iPhone|iPad|iPod|Macintosh/i.test(ua);
   PH.phone = () => /iPhone|iPad|iPod|Android/i.test(ua);
   const store = () => (window.powhourStore ? window.powhourStore() : { installable: false, href: null });
@@ -37,6 +57,8 @@
     .ph-app { margin-top:16px; padding-top:14px; border-top:1px solid #e2e9f1; }
     .ph-app p { font-size:14px; margin:0 0 4px; }
     .ph-app .ph-btn { background:#0e1a2b; color:#fff; border-color:#0e1a2b; }
+    .ph-addr { display:flex; gap:10px; align-items:flex-start; text-align:left; font-size:14px; color:#5a687b; margin:6px 0 10px; font-weight:400; }
+    .ph-addr input { width:20px !important; height:20px; flex:none; margin:1px 0 0 !important; }
     .ph-small { display:inline-block; margin-top:12px; font-size:14px; color:#5a687b; }
     .ph-open { display:block; text-align:center; margin:14px 0 0; font-size:14px; color:#5a687b; }
     .ph-open a { color:#0e1a2b; font-weight:700; }
