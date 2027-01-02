@@ -272,6 +272,7 @@ function renderPage() {
     <p class="sub">Pick a time and a few places, then text your group one link. They vote and RSVP from the link, no app needed.</p>
     <h2 id="h-what">What for?</h2>
     <div class="chips" role="group" aria-labelledby="h-what">${chips}</div>
+    ${TODAY <= '2027-04-04' ? '<p class="note" style="margin:10px 0 0">🎿 Going skiing? <a href="ski-car.html">Fill a ski car</a></p>' : ''}
     <h2 id="h-when">When?</h2>
     <div class="chips" role="group" aria-labelledby="h-when">${dayChips}</div>
     <div class="row2">

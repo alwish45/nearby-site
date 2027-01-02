@@ -11,6 +11,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<script src="ski-cars.js"></script>
 <meta property="og:title" content="You’re invited · a plan on PowHour">
 <meta property="og:description" content="See the plan and say if you’re in. Takes 10 seconds, no app or account.">
 <meta name="description" content="See the plan, vote on places and times, or suggest your own. No app or account needed.">
@@ -167,6 +168,13 @@
   .gstart .downbtn { max-width:280px; }
   @media (prefers-reduced-motion: reduce) { .floaty, .game.shake { animation:none; } .floaty { display:none; } }
   .lockbox { margin:0 0 14px; text-align:left; }
+  .seats { display:flex; flex-wrap:wrap; align-items:stretch; gap:8px; margin:10px 0 2px; }
+  .seat { display:inline-flex; flex-direction:column; align-items:center; justify-content:center; min-height:66px; gap:2px; width:72px; padding:8px 4px; border-radius:12px; border:1.5px solid #9fd8b0; background:#eefaf1; font-size:13px; font-weight:700; overflow-wrap:anywhere; text-align:center; }
+  .seat > span { font-size:20px; line-height:1.2; }
+  .seat.open { border:1.5px dashed #c9d4e0; background:#fff; color:#5a687b; }
+  .skicar .rsvp button.alt { background:#fff; color:var(--fill); }
+  .skicar a { color:#a8321f; font-weight:700; }
+  .skicar .linkbtn { padding:10px 6px 10px 0; }
   .lockbtn { display:block; width:100%; font:inherit; font-size:17px; font-weight:800; color:#fff; background:var(--ink); border:0; border-radius:14px; padding:14px; cursor:pointer; }
   .actrow { display:flex; justify-content:space-between; gap:10px; padding:7px 0; border-top:1px solid var(--line); font-size:15px; text-align:left; }
   .actrow.new span:first-child { font-weight:800; } .actrow.new span:first-child::after { content:' · New'; color:#a8321f; }
@@ -458,6 +466,9 @@ function renderPage() {
   }
   // "Are you in?" shows once there's somewhere to be in for.
   const rsvpShown = rsvpOn && (go >= 0 || parted || !!final || invite);
+  // A ski car is one question, answered in its own card. The day, place and
+  // times show once someone taps “Suggest a change”, or it's made final.
+  const justCar = !!skiResort() && !final && !suggestOn();
   app.innerHTML = `
     <h1>${esc(poll.title || (invite ? 'Who’s in?' : 'Where should we go?'))}</h1>
     ${!isOrg() && !poll.closed ? `<p class="who" style="text-align:left;margin:-6px 0 6px">${poll.host && poll.host !== 'Someone' ? `<b>${esc(poll.host)}</b> invited you${final ? '. Here’s the plan.' : '. Tap what works for you.'}` : final ? 'You’re invited. Here’s the plan.' : 'You’re invited to have your say on this plan.'}</p>` : ''}
@@ -465,9 +476,10 @@ function renderPage() {
     ${peopleHtml()}
     ${activityHtml()}
     ${hangbarHtml(fullyClosed)}
+    ${skiCarHtml(fullyClosed)}
     ${isOrg() && !poll.closed && !poll.final ? '<button class="downbtn" id="invitemore" style="margin:4px 0 12px">📣 Send the link to the group</button>' : ''}
     <p class="sub">${invite
-      ? (poll.closed ? 'This invite has closed.' : rsvpShown ? 'Tap “I’m in” if you’re coming. No app needed.' : 'Tap “I’m down” if you’re in. No app needed.')
+      ? (poll.closed ? 'This invite has closed.' : skiResort() ? 'No app or account needed.' : rsvpShown ? 'Tap “I’m in” if you’re coming. No app needed.' : 'Tap “I’m down” if you’re in. No app needed.')
       : `${poll.closed ? 'Voting has closed.' : final ? 'The plan is final. Say if you’re in below.' : (poll.parts || []).length ? 'Tick the times you can make and vote on places. No app needed.' : multi ? (voted ? 'Thanks! Tap any others you’d be happy with, or tap again to undo.' : 'Tap every one you’d be happy with. No app needed.') : voted ? 'Thanks for voting! Tap another to change it.' : 'Tap your favorite. No app needed.'} ${people ? `· ${people} ${people === 1 ? 'person' : 'people'} voted` : ''}`}</p>
     ${pastDay ? `<p class="off" style="text-align:left">This was for ${esc(day(planDayOf()))}.</p>` : ''}
     ${!poll.closed && !final && poll.closes_at && !(planDayOf() && isoDay(new Date(new Date(poll.closes_at).toLocaleString('en-US', { timeZone: zone() }))) > planDayOf()) ? `<p class="who" style="text-align:left;margin:-4px 0 8px">Voting closes ${esc(new Date(poll.closes_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: zone() }))}</p>` : ''}
@@ -475,20 +487,20 @@ function renderPage() {
     ${nameCard ? `<div class="namecard"><div class="t">👋 ${askName ? 'What’s your name?' : 'Others see you as “Someone”'}</div><div class="m">${askName ? 'So the group knows who voted and who’s in.' : 'Add your name so they know it’s you who’s in and voted.'}</div>
       <div class="namerow"><input id="name" maxlength="30" autocomplete="name" placeholder="Your name (e.g. Sam R.)" value="${esc(savedName)}"><button id="savename">Save</button></div></div>`
       : !poll.closed && savedName ? `<p class="voting-as">Voting as <b>${esc(savedName)}</b> · <button id="chname">Change</button></p>` : ''}
-    ${parted ? nightHtml(final ? final.parts : partWin, people, !!final, pastDay) : ''}
+    ${parted && !justCar ? nightHtml(final ? final.parts : partWin, people, !!final, pastDay) : ''}
     ${isOrg() && !final && !poll.closed && poll.options.length ? `<div class="lockbox"><button class="lockbtn" id="lockin">✅ Make it final</button><div class="who" style="margin:6px 0 0">When the group has decided: makes it the final plan (the winning place at each time, and the day and times most can make) and stops the voting. People with the app get a notification. Send the plan to the group so everyone knows.</div></div>` : ''}
     ${isPotluckPoll() ? bringHtml(fullyClosed) : ''}
-    ${poll.options.length ? showPlanHtml(fullyClosed) : ''}
+    ${poll.options.length && !skiResort() ? showPlanHtml(fullyClosed) : ''}
     ${parted && rsvpShown ? rsvpHtml(final, fullyClosed) : ''}
     ${canSuggest() ? `<button class="edittoggle ${suggestOn() ? 'on' : ''}" id="changeplan" aria-expanded="${suggestOn()}"><b>${suggestOn() ? '✓ Done suggesting' : '✏️ Suggest a change'}</b><span>${suggestOn() ? 'Suggest another place, time or day below' : 'A new time, day or place'}</span></button>` : ''}
-    ${stepsHtml(sections, mine, final, invite, parted, rsvpShown)}
-    ${parted && !final && !poll.closed ? '<h2 class="sec">Help shape it</h2>' : ''}
+    ${justCar ? '' : stepsHtml(sections, mine, final, invite, parted, rsvpShown)}
+    ${parted && !final && !poll.closed && !justCar ? '<h2 class="sec">Help shape it</h2>' : ''}
     ${final ? finalHtml(final) : !invite && !parted ? summaryHtml(sections, partWin, win, lead, mine, people) : ''}
     ${!parted && !invite ? '<div id="step-vote"></div>' : ''}
     ${poll.rain_day && !final ? `<div class="box" style="background:#eef4fb;border-color:#bcd3ea"><h2>🌧️ Rain check on ${esc(wday(poll.rain_day))}</h2><p class="m" style="margin:0">The plan’s moving to another day.${parted && Array.isArray(poll.times) ? ' Tick the days that work below, or suggest one.' : ''}${isOrg() ? ' Make it final again once the group has a day.' : ''}</p></div>` : ''}
-    ${parted && Array.isArray(poll.times) && !final && !poll.closed && !multiDay() ? dayVoteHtml() : ''}
+    ${parted && Array.isArray(poll.times) && !final && !poll.closed && !multiDay() && !justCar ? dayVoteHtml() : ''}
     ${parted && isOrg() && !final && !poll.closed ? `<button class="edittoggle ${editing ? 'on' : ''}" id="edittoggle" aria-expanded="${editing}"><b>${editing ? '✓ Done changing' : '✏️ Change the stops'}</b><span>${editing ? 'Tap ↔ under a place to move it to another time, or ✕ by a time to take that stop out' : 'Only you: move a place to another time, or take a stop out'}</span></button>` : ''}
-    ${sections.map(({ p, pi, idxs }) => {
+    ${(justCar ? [] : sections).map(({ p, pi, idxs }) => {
       // A plan ("Dinner → Drinks"): each part has its own places and winner.
       const w = p ? partWin[pi] : win, secTop = Math.max(0, ...idxs.map(i => poll.counts[i] || 0));
       const fixed = !!p && idxs.length === 1;
@@ -539,6 +551,9 @@ function renderPage() {
     ${go >= 0 && !final && poll.options[go].lat ? `<a class="cta" href="https://maps.google.com/?daddr=${poll.options[go].lat},${poll.options[go].lng}">Directions to ${invite ? '' : 'the leader: '}${esc(poll.options[go].business || poll.options[go].title)}</a>` : ''}
     ${(window.PH ? PH.openAppLink : () => '')(`nearby://vote?p=${code}`)}`;
   if (keep) { const el = document.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch {} } }
+  // A friend with a seat can fill a car of their own next.
+  const ski = skiResort(), cta = document.getElementById('getapp');
+  if (ski && cta) { cta.href = `ski-car.html?resort=${ski.key}`; cta.textContent = 'Fill your own ski car, free, no download'; }
   // Only the places (data-i); time rows and the plan card share the .opt look.
   app.querySelectorAll('.opt[data-i]').forEach(b => b.addEventListener('click', () => vote(Number(b.dataset.i))));
   document.getElementById('downbtn')?.addEventListener('click', () => setDown(!poll.i_am_down));
@@ -2078,7 +2093,10 @@ async function setRsvp(st) {
     const cur = poll.my_rain_check ? null : poll.my_rsvp;
     const next = cur === st ? null : st;
     if (nameAsk && myName()) nameAsk = false;
-    try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next }); render(); if (next === 'in' && cur !== 'in') cheerIn(); else if (next && next !== cur) toast(next === 'maybe' ? '✓ Saved: maybe' : next === 'out' ? '✓ Saved: can’t make it' : '✓ Saved'); }
+    try { poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: next === 'in', p_name: myName(), p_status: next });
+      // In a ski car, "Can't" gives the seat back too.
+      if (next === 'out' && skiResort() && (rides || []).some(r => r.mine)) rides = await rpc('set_poll_ride', { p_code: code, p_voter_key: me, p_name: myName(), p_role: null, p_seats: null });
+      render(); if (next === 'in' && cur !== 'in') cheerIn(); else if (next && next !== cur) toast(next === 'maybe' ? '✓ Saved: maybe' : next === 'out' ? '✓ Saved: can’t make it' : '✓ Saved'); }
     catch (e) { alert(/closed/.test(e.message) ? 'Voting has closed.' : /full/.test(e.message) ? 'This plan is full (300 people).' : saveErr(e, "Couldn't save that. Try again.")); }
   });
 }
@@ -2647,7 +2665,49 @@ function festHtmlFor(o, sh, fullyClosed) {
   const dayTabs = days.length > 1 ? `<div class="chips">${days.map((x, i) => `<button class="chip ${x === d ? 'on' : ''}" data-festday="${i}">${esc(new Date(x + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</button>`).join('')}</div>` : '';
   return `<div class="down" id="step-fest"><h2>🎪 ${esc(o.title)}</h2>${head}${dayTabs}${rows}</div>`;
 }
+// A ski car (ski-car.html): who drives, who has a seat, and whether it's full
+// enough to park free, above everything else. The same ride list as "Getting
+// there", which it replaces. Parking rules: ski-cars.js.
+const skiResort = () => (window.SkiCars ? SkiCars.ofPlan(poll) : null);
+function skiCarHtml(fullyClosed) {
+  const r = skiResort();
+  if (!r || ridesOff) return '';
+  const ds = planDayOf(), t = poll.parts[0].time, p = SkiCars.parking(r, ds, t), c = SkiCars.car(rides), s = SkiCars.standing(c, p);
+  const nm = x => esc(x.mine ? 'You' : x.name === 'Someone' ? 'Taken' : x.name), over = fullyClosed || poll.closed || (ds && ds < planToday());
+  const seat = (icon, label, cls) => `<span class="seat ${cls}"><span aria-hidden="true">${icon}</span>${label}</span>`;
+  const seats = [...c.drivers.map(x => seat('🚗', !x.mine && x.name === 'Someone' ? 'Driver' : nm(x), 'on')), ...c.seated.map(x => seat('🎿', nm(x), 'on')), ...Array.from({ length: Math.min(c.left, 12) }, () => seat('＋', 'Open', 'open'))].join('');
+  const mine = c.mine, waiting = mine && mine.role === 'need' && c.waiting.includes(mine);
+  const buttons = over || rides == null ? '' : !mine ? `<div class="rsvp"><button data-claim="need">${c.left ? '🎿 Claim a seat' : c.drivers.length ? 'Join the line for a seat' : '🎿 I need a seat'}</button><button data-claim="drive" class="alt">🚗 I can drive</button></div>`
+    : mine.role === 'need' ? `<div class="m">${waiting ? (c.drivers.length ? 'No open seat yet. You’re in line for the next one.' : 'You’re on the list. Someone still has to drive.') : '✓ You have a seat.'} <button class="linkbtn" data-claim="leave">${waiting ? 'Leave the line' : 'Give up my seat'}</button> <button class="linkbtn" data-claim="drive">I can drive</button></div>`
+    : `<div class="chips"><span class="who" style="margin:0 4px 0 0">Your free seats:</span>${[1, 2, 3, 4, 5, 6].map(x => `<button class="chip ${mine.seats === x ? 'on' : ''}" data-seats="${x}" aria-pressed="${mine.seats === x}" aria-label="${x} free seat${x === 1 ? '' : 's'}">${x}</button>`).join('')}</div><button class="linkbtn" data-claim="leave">I can’t drive after all</button>`;
+  return `<div class="down skicar" id="step-rides"><h2>${s.ok ? '✅' : '🎿'} ${rides == null ? 'Loading the car…' : esc(s.text)}</h2>
+    <div class="m">${[ds ? esc(longDay(ds)) : '', t ? `leaving ${esc(t12(t))}` : ''].filter(Boolean).join(', ')}${poll.options[0].business ? ` · 📍 Meet at ${esc(poll.options[0].business)}${ownMap(poll.options[0]) ? ` <a href="${esc(ownMap(poll.options[0]))}" target="_blank" rel="noopener">Map</a>` : ''}` : ''}</div>
+    ${seats ? `<div class="seats">${seats}</div>` : ''}
+    ${c.waiting.length && c.drivers.length ? `<div class="who">In line: ${c.waiting.map(nm).join(', ')}</div>` : ''}
+    ${buttons}
+    <div class="who" style="margin-top:10px">🅿️ ${esc(p.line)} Checked ${SkiCars.CHECKED}. <a href="${esc(r.url)}" target="_blank" rel="noopener">Look before you go</a></div></div>`;
+}
+// Claiming a seat also says you're in, and giving it up says you can't make it
+// (or takes you off the drivers), so the two lists agree.
+async function claimSeat(role) {
+  if (!(await askNameFirst())) return;
+  return once(async () => {
+    try {
+      const was = ((rides || []).find(r => r.mine) || {}).role;
+      if (role === 'leave') {
+        rides = await rpc('set_poll_ride', { p_code: code, p_voter_key: me, p_name: myName(), p_role: null, p_seats: null });
+        poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: false, p_name: myName(), p_status: was === 'need' ? 'out' : 'maybe' });
+        render(); toast(was === 'need' ? 'Your seat is open again' : 'You’re off the drivers’ list');
+        return;
+      }
+      if (poll.my_rsvp !== 'in') poll = await rpc('set_down', { p_code: code, p_voter_key: me, p_down: true, p_name: myName(), p_status: 'in' });
+      rides = await rpc('set_poll_ride', { p_code: code, p_voter_key: me, p_name: myName(), p_role: role, p_seats: role === 'drive' ? 3 : null });
+      render(); cheerIn();
+    } catch (e) { render(); alert(/closed/.test(e.message) ? 'This plan has closed.' : /full/.test(e.message) ? 'This plan is full.' : saveErr(e, 'Couldn’t save that. Try again.')); }
+  });
+}
 function bindShowPlan() {
+  app.querySelectorAll('[data-claim]').forEach(b => b.addEventListener('click', () => claimSeat(b.dataset.claim)));
   app.querySelectorAll('[data-ride]').forEach(b => b.addEventListener('click', () => {
     const mine = (rides || []).find(r => r.mine), role = b.dataset.ride;
     setRide(mine && mine.role === role ? null : role, mine && mine.seats ? mine.seats : 3);
