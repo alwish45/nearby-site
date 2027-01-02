@@ -1,0 +1,33 @@
+name: Today page
+
+# Rebuilds today.json (headlines for the app's Today page)
+# and commits it if it changed. See scripts/today.mjs.
+on:
+  schedule:   # morning, noon, late afternoon and night in Utah
+    - cron: '17 12,18,23 * * *'
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node scripts/today.mjs
+      - name: Commit if changed
+        if: always()
+        run: |
+          git add today.json
+          git diff --cached --quiet && { echo "No change"; exit 0; }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Today: $(date -u +'%F %H:%M')"
+          git pull --rebase
+          git push
