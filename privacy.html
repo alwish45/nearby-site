@@ -81,8 +81,8 @@
   </tr>
   <tr>
     <td>Flyers you send</td>
-    <td>If you send a photo of a flyer or poster (on the Send a flyer page): the photo (shrunk on your phone before upload), any note, the email or phone you choose to leave, the group it's for, and a scrambled form of your app ID so one phone can't flood us. We read the flyer to add the event; once published, the flyer shows with the event, and anyone with its link can see it. Your contact is only for us to ask a question and is never shown.</td>
-    <td>Yes. A flyer we don't publish is deleted when we turn it down. Ask us to remove a published one.</td>
+    <td>If you send a photo of a flyer or poster (on the Snap a flyer page): the photo (redrawn on your phone first, so the place and time hidden in it aren't sent), the event details you check, the email or phone you choose to leave, the group it's for, and scrambled forms of your app ID and network address so nobody can flood us. Our AI provider reads the photo to fill in the details. Only PowHour's reviewers can open the photo; it is never shown with the listing. The event details you send are public once we approve them. Your contact is only for us to ask a question and is never shown.</td>
+    <td>We delete the photo and your contact once we've decided on the event, and after 30 days at the latest. The listing stays until it's over. We keep the rest up to about 60 days after that to stop misuse.</td>
   </tr>
   <tr>
     <td>Team up posts and replies</td>
@@ -201,7 +201,7 @@
 <ul>
   <li><strong>Supabase</strong> hosts our database, sign-in and server functions.</li>
   <li><strong>Stripe</strong> processes payments for promoted posts and PowHour Pro. Card details go directly to Stripe; we never see or store your full card number.</li>
-  <li><strong>Anthropic</strong> (our AI provider) processes the text you give "Plan my night", the text a business owner gives "Fill it in for me", support emails (to draft replies a person reviews), and public business information we check. It does not receive your location history or app ID.</li>
+  <li><strong>Anthropic</strong> (our AI provider) processes the text you give "Plan my night", the text a business owner gives "Fill it in for me", photos of flyers people send us, support emails (to draft replies a person reviews), and public business information we check. It does not receive your location history or app ID.</li>
   <li><strong>Google</strong> (Gmail) delivers the emails we send, such as sign-in codes, plan updates and newsletters, and hosts our support inbox.</li>
   <li><strong>Twilio</strong> sends text messages to people who ask for plan updates by text.</li>
   <li><strong>Expo</strong> (and Apple and Google) deliver notifications using your notification token.</li>

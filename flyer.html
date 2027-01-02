@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Send a flyer · PowHour</title>
+<title>Snap a flyer · PowHour</title>
 <meta property="og:url" content="https://powhour.com/flyer.html">
 <meta property="og:image" content="https://powhour.com/img/share.png">
 <meta property="og:image:width" content="1200">
@@ -11,9 +11,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
-<meta property="og:title" content="Send a flyer · PowHour">
-<meta property="og:description" content="Snap a photo of your league's, club's or group's flyer and send it in. PowHour adds it as an event around Salt Lake, free.">
-<meta name="description" content="Snap a photo of your league's, club's or group's flyer and send it in. PowHour adds it as an event around Salt Lake, free.">
+<meta property="og:title" content="Snap a flyer · PowHour">
+<meta property="og:description" content="Take a photo of a flyer or poster and PowHour fills in the event. We check each one before it goes up, free.">
+<meta name="description" content="Take a photo of a flyer or poster and PowHour fills in the event. We check each one before it goes up, free.">
 <style>
   :root { --bg:#f5f8fc; --ink:#0e1a2b; --muted:#5f5950; --accent:#c93f2a; --fill:#a8321f; --line:#e2e9f1; }
   * { box-sizing:border-box; }
@@ -44,6 +44,23 @@
   .ok { text-align:center; }
   .ok .big { font-size:48px; }
   .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .err:empty { display:none; }
+  .warn { background:#fff4e2; border-radius:12px; padding:10px 12px; margin:10px 0; font-size:15px; }
+  .look { background:#ffe2b8; color:#6b3d00; border-radius:8px; padding:1px 7px; font-size:12px; margin-left:4px; }
+  .small { color:var(--muted); font-size:14px; }
+  .small a { color:var(--accent); }
+  .small.ok { text-align:left; margin:8px 0 0; }
+  .row2 { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:0 10px; align-items:end; }
+  .row2 > div { min-width:0; }
+  input[type=date], input[type=time] { display:block; width:100%; max-width:100%; min-width:0; font:inherit; font-size:16px; padding:10px; min-height:48px; border:1.5px solid #d6dfe9; border-radius:12px; background:#fff; color:var(--ink); }
+  .onoff { display:flex; align-items:center; gap:10px; min-height:44px; margin:4px 0; color:var(--ink); font-size:16px; }
+  .onoff input, .chip input { width:20px; height:20px; accent-color:var(--fill); flex:none; }
+  .event.off { opacity:.75; }
+  .days { display:flex; flex-wrap:wrap; gap:6px; }
+  .days[hidden], .fields[hidden] { display:none; }
+  .chip { display:inline-flex; align-items:center; gap:6px; margin:0; padding:8px 10px; min-height:44px; border:1.5px solid #d6dfe9; border-radius:12px; color:var(--ink); }
+  .place { display:block; width:100%; text-align:left; background:#fff; border:1.5px solid #d6dfe9; border-radius:12px; padding:10px 12px; margin:6px 0; min-height:44px; color:var(--ink); font-size:15px; }
+  summary { cursor:pointer; font-weight:700; min-height:28px; }
   ul.tips { margin:6px 0 0; padding-left:20px; color:var(--muted); font-size:14px; }
   footer { margin-top:28px; font-size:13px; color:var(--muted); text-align:center; }
   footer a { color:var(--muted); }
@@ -57,16 +74,19 @@
 </main>
 <script src="share-kit.js"></script>
 <script>
-// Send a flyer (scripts/add_flyers.sql in the app repo): a group snaps a photo
-// of its poster or flyer; the page shrinks it, asks start_flyer for a name,
-// uploads it to the flyers bucket (allowed once, to that name only), then
-// finish_flyer puts it in HQ's queue. HQ reads it and publishes the event.
-// ?g=CODE credits it to that group. No account needed.
+// Send a flyer (scripts/add_flyer_reader.sql and the flyer-read function in the
+// app repo). Someone photographs a flyer; the page redraws it as a 2000px JPEG
+// (so the place and time hidden in a phone photo never leave the phone), the
+// function reads it, the sender checks each event, and it waits in HQ for a
+// person to approve. ?g=CODE credits it to that group. ?e=… is where a listing
+// made from a flyer points. No account needed.
 const SB = 'https://vieoqoczhqbcxpflyjcp.supabase.co';
 const API = SB + '/rest/v1/rpc/';
+const READ = SB + '/functions/v1/flyer-read';
 const KEY = 'sb_publishable_nxsW5dUJNZJJf-gjGzfHLg_hxUXa9RU';
-const MAX_SIDE = 2000, MAX_BYTES = 10 * 1024 * 1024;
-const group = (new URLSearchParams(location.search).get('g') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+const MAX_SIDE = 2000, MAX_BYTES = 3 * 1024 * 1024, MAX_EVENTS = 8;
+const query = new URLSearchParams(location.search);
+const group = (query.get('g') || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
 const app = document.getElementById('app');
 function voterKey() {
   try {
@@ -77,110 +97,209 @@ function voterKey() {
 }
 const me = voterKey();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const cap = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
-async function rpc(fn, body) {
-  const r = await fetch(API + fn, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+const own = msg => Object.assign(new Error(msg), { user: true });
+async function post(url, body) {
+  const r = await fetch(url, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => null);
-  if (!r.ok) { const e = new Error((j && j.message) || 'Something went wrong'); e.user = !!j && j.code === 'P0001'; throw e; }
+  if (!r.ok) { const e = new Error((j && (j.error || j.message)) || 'Something went wrong'); e.user = !!(j && j.error); e.at = j && j.at; throw e; }
   return j;
 }
-const say = (e, fallback) => (e && e.user ? cap(e.message) + (/[.!?]$/.test(e.message) ? '' : '.') : fallback);
+const rpc = (fn, body) => post(API + fn, body);
+const say = (e, fallback) => (e && e.user ? e.message : fallback);
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' });
+const niceDay = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
 
-let photo = null;      // { blob, ext, url }
+let photo = null;      // { b64, url }
 let groupName = '';
-let busy = false;
+let draft = null;      // { code, read, note, events: [...] }
+let sent = null;       // { sent, already }
 
-// A phone photo is often 4000px and several MB: shrink it to 2000px JPEG. If
-// the browser can't read it (HEIC on some browsers), send the original.
+// Redrawn at 2000px: small enough for a phone signal, and only the picture goes.
 async function shrink(file) {
-  try {
-    const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
-    const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas');
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.85));
-    if (blob && blob.size) return { blob, ext: 'jpg', type: 'image/jpeg' };
-  } catch {}
-  const type = String(file.type || '').toLowerCase();
-  const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/heic': 'heic', 'image/heif': 'heic' }[type];
-  if (!ext) throw Object.assign(new Error('That doesn’t look like a photo. Try a JPEG or PNG.'), { user: true });
-  return { blob: file, ext, type: type === 'image/heif' ? 'image/heic' : type };
+  let bmp;
+  try { bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { throw own('We couldn’t open that photo. Take it with your camera here, or try a JPEG or PNG.'); }
+  const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  if (Math.min(c.width, c.height) < 200) throw own('That photo is too small to read.');
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(bmp, 0, 0, c.width, c.height);
+  let blob = null;
+  for (const q of [0.85, 0.7, 0.5]) { blob = await new Promise(res => c.toBlob(res, 'image/jpeg', q)); if (blob && blob.size <= MAX_BYTES) break; }
+  if (!blob || blob.size > MAX_BYTES) throw own('That photo is too big. Try taking it again.');
+  const b64 = await new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
+  return { b64, url: URL.createObjectURL(blob) };
+}
+const blank = () => ({ kind: 'event', title: '', venue: '', city: '', day: '', until: '', days: [], start: '', end: '', price: '', about: '', tags: [], unsure: [], places: [], business_id: null, on: true });
+// A draft event as the form holds it. The place is filled in only when it's
+// clearly one on PowHour; otherwise the sender picks.
+function toForm(e, i) {
+  const sure = (e.places || []).find(p => p.sure);
+  return { ...blank(), ...e, from: i, on: !e.past, business_id: sure ? sure.id : null, venue: sure ? sure.name : e.venue, city: sure ? sure.city || e.city : e.city };
+}
+function start(d) {
+  draft = { code: d.code, read: !!d.read && d.events.length > 0, note: d.note || '', events: d.events.length ? d.events.map(toForm) : [blank()] };
+  if (draft.events.length === 1) draft.events[0].on = true; // nothing to tick when there's only one
+  sent = null; render(); scrollTo(0, 0);
 }
 
-function render(state = 'form', err = '') {
-  if (state === 'done') {
-    app.innerHTML = `<div class="card ok" role="status"><div class="big">🎉</div><h2>Thanks! We’ve got it.</h2>
-      <p class="small">We’ll read the flyer and add it as an event, usually within a day. If something’s unclear we’ll use the contact you left, or skip it.</p>
-      <button class="btn" id="again" type="button">Send another flyer</button>
-      ${group ? `<a class="linkbtn" style="display:inline-block;margin-top:8px" href="group.html?c=${encodeURIComponent(group)}">Back to ${esc(groupName || 'your group')}</a>` : ''}</div>`;
-    if (window.PH) PH.confetti();
-    document.getElementById('again').onclick = () => { photo = null; render(); };
-    return;
-  }
-  app.innerHTML = `<div class="cover"><div class="band"></div><div class="icon">📸</div>
-      <h1>Send a flyer</h1>
-      <p class="sub">${groupName ? `For <b>${esc(groupName)}</b>. ` : ''}Got a poster or flyer for a game, league night, meetup or show? Snap a photo and send it in. We’ll add it as an event on PowHour around Salt Lake, free.</p></div>
+function render(err = '') {
+  if (sent) return renderDone();
+  if (draft) return renderCheck(err);
+  const from = query.get('e');
+  app.innerHTML = `${from ? `<div class="card" role="note"><b>This listing came from a flyer someone sent in.</b><p class="small" style="margin:6px 0 0">A person at PowHour checked it before it went up. The place didn’t write it, so check with them before you go. If something’s wrong, tap <b>Report</b> on the listing in the app or <a href="support.html">tell us</a>.</p></div>` : ''}
+    <div class="cover"><div class="band"></div><div class="icon">📸</div>
+      <h1>Snap a flyer</h1>
+      <p class="sub">${groupName ? `For <b>${esc(groupName)}</b>. ` : ''}Take a photo of a poster or flyer and we’ll fill in the details. You check them, we check them, and it goes on PowHour for everyone, free.</p></div>
     <div class="card">
       <input class="sr" type="file" id="file" accept="image/*" aria-label="Take or choose a photo of the flyer">
       ${photo ? `<img class="preview" src="${esc(photo.url)}" alt="Your flyer"><button class="linkbtn" id="redo" type="button">Use a different photo</button>`
         : `<label class="pick" for="file" style="margin:0"><span class="big">📷</span>Take a photo of the flyer<small>or choose one from your photos</small></label>`}
-      <label for="note">Anything the flyer doesn’t say? (optional)</label>
-      <textarea id="note" maxlength="600" placeholder="Every Tuesday through March. Beginners welcome. Meet at the north fields."></textarea>
-      <label for="contact">Your email or phone, in case we have a question (optional)</label>
-      <input type="text" id="contact" maxlength="120" autocomplete="email" placeholder="Only we see this">
-      <button class="btn" id="send" type="button"${photo && !busy ? '' : ' disabled'}>${busy ? 'Sending…' : 'Send the flyer'}</button>
-      ${err ? `<p class="err" role="alert">${esc(err)}</p>` : ''}
-      <ul class="tips"><li>Get the whole flyer in, flat and in focus.</li><li>Flyers and posters only, please: no photos of people.</li><li>Once it’s an event, the flyer shows with it on PowHour.</li></ul>
+      <button class="btn" id="read" type="button"${photo ? '' : ' disabled'}>Read the flyer</button>
+      <p class="err" role="alert" id="err">${esc(err)}</p>
+      <p class="small">By sending a flyer you agree to the <a href="terms.html">Terms</a>, and that our AI provider, Anthropic, reads the photo. Only we see it, and we delete it once we’ve checked the event. <a href="privacy.html">Privacy</a></p>
+      <ul class="tips"><li>Get the whole flyer in, flat and in focus.</li><li>Public events only: no house parties or yard sales.</li><li>Flyers and posters, please, not people.</li></ul>
     </div>`;
   const file = document.getElementById('file');
   file.onchange = async () => {
     const f = file.files && file.files[0];
     if (!f) return;
-    try {
-      const p = await shrink(f);
-      if (p.blob.size > MAX_BYTES) throw Object.assign(new Error('That photo is too big. Try taking it again.'), { user: true });
-      if (photo?.url) URL.revokeObjectURL(photo.url);
-      photo = { ...p, url: URL.createObjectURL(p.blob) };
-      keep(() => render());
-    } catch (e) { keep(() => render('form', say(e, 'Couldn’t read that photo. Try another.'))); }
+    try { const p = await shrink(f); if (photo) URL.revokeObjectURL(photo.url); photo = p; render(); }
+    catch (e) { render(say(e, 'We couldn’t open that photo. Try another.')); }
   };
   const redo = document.getElementById('redo');
   if (redo) redo.onclick = () => file.click();
-  document.getElementById('send').onclick = send;
-}
-// Re-render without losing what was typed.
-let typed = { note: '', contact: '' };
-function keep(fn) {
-  ['note', 'contact'].forEach(id => { const el = document.getElementById(id); if (el) typed[id] = el.value; });
-  fn();
-  ['note', 'contact'].forEach(id => { const el = document.getElementById(id); if (el) el.value = typed[id]; });
+  document.getElementById('read').onclick = async ev => {
+    const b = ev.currentTarget;
+    b.disabled = true; b.textContent = 'Reading the flyer…'; document.getElementById('err').textContent = '';
+    if (redo) redo.disabled = true;
+    try { start(await post(READ, { step: 'read', device_id: me, photo: photo.b64, ...(group ? { group } : {}) })); }
+    catch (e) { render(say(e, 'We couldn’t reach PowHour. Check your connection and try again.')); }
+  };
 }
 
+const check = (e, k) => ((e.unsure || []).includes(k) ? ' <span class="look">check this</span>' : '');
+function eventCard(e, i) {
+  const many = draft.events.length > 1, id = k => `${k}${i}`;
+  const weekly = e.days.length > 0 || e.weekly;
+  const head = many ? `<label class="onoff"><input type="checkbox" data-k="on"${e.on ? ' checked' : ''}> <b>${esc(e.title || `Event ${i + 1}`)}</b></label>` : '';
+  const past = e.past ? `<p class="warn">This date has passed${e.day ? ` (${esc(niceDay(e.until || e.day))})` : ''}. PowHour only lists what’s coming up, so send it only if the flyer shows a later date.</p>` : '';
+  const places = (e.places || []).slice(0, 4);
+  return `<div class="card event${e.on ? '' : ' off'}" data-i="${i}">${head}${past}
+    <div class="fields"${e.on ? '' : ' hidden'}>
+      <label for="${id('title')}">What’s it called?${check(e, 'title')}</label><input type="text" id="${id('title')}" data-k="title" maxlength="120" value="${esc(e.title)}" autocomplete="off">
+      <label for="${id('venue')}">Where is it?${check(e, 'venue')}</label><input type="text" id="${id('venue')}" data-k="venue" maxlength="120" value="${esc(e.venue)}" placeholder="The place’s name" autocomplete="off">
+      <div class="places" id="${id('places')}">${placeList(e, places)}</div>
+      <div class="row2"><div><label for="${id('day')}">${weekly ? 'First day' : 'Day'}${check(e, 'day')}</label><input type="date" id="${id('day')}" data-k="day" value="${esc(e.day)}" min="${today()}"></div>
+        <div><label for="${id('until')}">Last day (optional)</label><input type="date" id="${id('until')}" data-k="until" value="${esc(e.until)}" min="${today()}"></div>
+        <div><label for="${id('start')}">Starts${check(e, 'time')}</label><input type="time" id="${id('start')}" data-k="start" value="${esc(e.start)}"></div>
+        <div><label for="${id('end')}">Ends</label><input type="time" id="${id('end')}" data-k="end" value="${esc(e.end)}"></div></div>
+      <label class="onoff"><input type="checkbox" data-k="weekly"${weekly ? ' checked' : ''}> It’s on every week</label>
+      <div class="days" role="group" aria-label="Which days"${weekly ? '' : ' hidden'}>${DAYS.map((d, n) => `<label class="chip"><input type="checkbox" data-day="${n}"${e.days.includes(n) ? ' checked' : ''}> ${d}</label>`).join('')}</div>
+      <label for="${id('price')}">Price to get in${check(e, 'price')}</label><input type="text" id="${id('price')}" data-k="price" maxlength="60" value="${esc(e.price)}" placeholder="Free, or $10" autocomplete="off">
+      <label for="${id('about')}">Anything else? (optional)</label><textarea id="${id('about')}" data-k="about" maxlength="400">${esc(e.about)}</textarea>
+      <p class="err" role="alert" id="${id('bad')}"></p>
+    </div></div>`;
+}
+function placeList(e, places) {
+  const city = `<label for="city">City</label><input type="text" id="city" data-k="city" maxlength="80" value="${esc(e.city)}" placeholder="Salt Lake City" autocomplete="off">`;
+  if (e.business_id) { const p = places.find(x => x.id === e.business_id) || {}; return `<p class="small ok">📍 ${esc([p.name || e.venue, p.address, p.city || e.city].filter(Boolean).join(', '))}</p>`; }
+  return `${places.length ? `<p class="small">Is it one of these?</p>${places.map(p => `<button type="button" class="place" data-place="${esc(p.id)}">📍 <b>${esc(p.name)}</b> ${esc([p.address, p.city].filter(Boolean).join(', '))}</button>`).join('')}<p class="small">If not, just tell us the city.</p>` : ''}${e.venue || places.length ? city : ''}`;
+}
+function renderCheck(err = '', busy = false) {
+  const on = draft.events.filter(e => e.on).length;
+  app.innerHTML = `<h1 style="margin-top:18px">${draft.read ? 'Did we get it right?' : 'What does it say?'}</h1>
+    <p class="sub">${draft.read ? 'Check each detail against the flyer and fix anything that’s off.' : 'Type in what the flyer says.'}</p>
+    ${draft.note ? `<p class="warn" role="status">${esc(draft.note)}</p>` : ''}
+    <details class="card"${draft.read ? '' : ' open'}><summary>See the flyer</summary><img class="preview" src="${esc(photo.url)}" alt="Your flyer" style="margin-top:10px"></details>
+    ${draft.events.map(eventCard).join('')}
+    ${draft.events.length < MAX_EVENTS ? '<button class="linkbtn" id="more" type="button">+ Add another event from this flyer</button>' : ''}
+    <div class="card"><label for="contact" style="margin-top:0">Your email or phone, in case we have a question (optional)</label>
+      <input type="text" id="contact" maxlength="120" autocomplete="email" placeholder="Only we see this" value="${esc(draft.contact || '')}">
+      <button class="btn" id="send" type="button"${on && !busy ? '' : ' disabled'}>${busy ? 'Sending…' : on > 1 ? `Send ${on} events` : 'Send it in'}</button>
+      <p class="err" role="alert" id="err">${esc(err)}</p>
+      <p class="small">A person at PowHour checks every flyer before it goes up, usually within a day.</p></div>
+    <button class="linkbtn" id="over" type="button">Start over with another photo</button>`;
+  app.querySelectorAll('.event').forEach(el => wire(el, Number(el.dataset.i)));
+  const more = document.getElementById('more');
+  if (more) more.onclick = () => { const p = draft.events.find(e => e.venue); draft.events.push({ ...blank(), ...(p ? { venue: p.venue, city: p.city, business_id: p.business_id, places: p.places } : {}) }); renderCheck(); document.getElementById(`title${draft.events.length - 1}`).focus(); };
+  document.getElementById('contact').oninput = ev => { draft.contact = ev.target.value; };
+  document.getElementById('over').onclick = () => { draft = null; if (photo) URL.revokeObjectURL(photo.url); photo = null; render(); scrollTo(0, 0); };
+  document.getElementById('send').onclick = send;
+}
+function wire(el, i) {
+  const e = draft.events[i];
+  let timer = null;
+  const wirePlaces = () => {
+    const box = document.getElementById(`places${i}`);
+    box.querySelectorAll('[data-place]').forEach(b => { b.onclick = () => { const p = e.places.find(x => x.id === b.dataset.place); e.business_id = p.id; e.venue = p.name; e.city = p.city || ''; renderCheck(); }; });
+    const c = box.querySelector('[data-k=city]'); if (c) { c.id = `city${i}`; c.previousElementSibling.htmlFor = c.id; c.oninput = () => { e.city = c.value; }; }
+  };
+  el.querySelectorAll('[data-k]').forEach(f => {
+    const k = f.dataset.k;
+    if (k === 'city') return;
+    f.addEventListener(f.type === 'checkbox' ? 'change' : 'input', () => {
+      if (k === 'on') { e.on = f.checked; renderCheck(); return; }
+      if (k === 'weekly') { e.weekly = f.checked; if (!f.checked) e.days = []; else if (!e.days.length && e.day) e.days = [new Date(e.day + 'T12:00:00Z').getUTCDay()]; renderCheck(); return; }
+      e[k] = f.value;
+      if (k === 'day' || k === 'until') e.past = false;
+      if (k === 'venue') {
+        e.business_id = null; clearTimeout(timer);
+        timer = setTimeout(async () => {
+          const q = e.venue.trim();
+          e.places = q.length < 3 ? [] : (await rpc('flyer_place_match', { p_name: q, p_city: null }).catch(() => [])) || [];
+          const box = document.getElementById(`places${i}`);
+          if (!box || e.venue.trim() !== q || e.business_id) return;
+          box.innerHTML = placeList(e, e.places.slice(0, 4)); wirePlaces();
+        }, 400);
+      }
+    });
+  });
+  el.querySelectorAll('[data-day]').forEach(f => { f.onchange = () => { const n = Number(f.dataset.day); e.days = f.checked ? [...new Set([...e.days, n])].sort() : e.days.filter(x => x !== n); if (!e.days.length) e.weekly = true; }; });
+  wirePlaces();
+}
+// What's missing, before anything is sent. The database checks it all again.
+function missing(e) {
+  if (e.title.trim().length < 3) return ['title', 'What’s it called?'];
+  if (e.venue.trim().length < 2) return ['venue', 'Where is it?'];
+  if (!e.business_id && !String(e.city || '').trim()) return ['city', 'Which city is it in?'];
+  if (e.weekly && !e.days.length) return ['day', 'Pick which days it’s on.'];
+  if (!e.day) return ['day', 'Pick the day.'];
+  if ((e.until && e.until < e.day)) return ['until', 'The last day is before the first.'];
+  if ((e.until || (e.days.length ? today() : e.day)) < today()) return ['day', 'That date has passed.'];
+  return null;
+}
 async function send() {
-  if (!photo || busy) return;
-  const note = document.getElementById('note').value.trim();
-  const contact = document.getElementById('contact').value.trim();
-  busy = true; keep(() => render());
+  const on = draft.events.map((e, i) => ({ e, i })).filter(x => x.e.on);
+  const show = (i, field, msg) => { document.getElementById(`bad${i}`).textContent = msg; const f = document.getElementById(`${field}${i}`); if (f) f.focus(); };
+  document.querySelectorAll('.err').forEach(x => { x.textContent = ''; });
+  for (const { e, i } of on) { const m = missing(e); if (m) return show(i, m[0], m[1]); }
+  const b = document.getElementById('send'); b.disabled = true; b.textContent = 'Sending…';
   try {
-    const s = await rpc('start_flyer', { p_key: me, p_details: { ext: photo.ext, note: note || null, contact: contact || null, group: group || null } });
-    const up = await fetch(`${SB}/storage/v1/object/flyers/${s.path}`, {
-      method: 'POST', headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, 'Content-Type': photo.type, 'x-upsert': 'false', 'cache-control': 'max-age=31536000' }, body: photo.blob });
-    if (!up.ok) throw new Error('upload failed ' + up.status);
-    const ok = await rpc('finish_flyer', { p_code: s.code, p_key: me });
-    if (!ok) throw new Error('not saved');
-    busy = false; typed = { note: '', contact: '' };
-    if (photo?.url) URL.revokeObjectURL(photo.url);
-    photo = null;
-    render('done');
+    sent = await post(READ, { step: 'send', device_id: me, code: draft.code, photo: photo.b64, contact: (draft.contact || '').trim() || undefined,
+      events: on.map(({ e }) => ({ from: e.from == null ? '' : String(e.from), kind: e.kind, title: e.title, venue: e.venue, city: e.city, address: e.business_id ? '' : e.address || '', business_id: e.business_id || '',
+        day: e.day, until: e.until, days: e.days, start: e.start, end: e.end, price: e.price, about: e.about, tags: e.tags })) });
+    draft = null; URL.revokeObjectURL(photo.url); photo = null;
+    render(); scrollTo(0, 0);
   } catch (e) {
-    busy = false;
-    keep(() => render('form', say(e, 'Couldn’t send it. Check your connection and try again.')));
+    const msg = say(e, 'Couldn’t send it. Check your connection and try again.');
+    b.disabled = false; b.textContent = on.length > 1 ? `Send ${on.length} events` : 'Send it in';
+    if (e.at && on[e.at - 1]) show(on[e.at - 1].i, 'title', msg); else document.getElementById('err').textContent = msg;
   }
+}
+function renderDone() {
+  const n = sent.sent, al = sent.already || [];
+  app.innerHTML = `<div class="card ok" role="status"><div class="big">${n ? '🎉' : '👍'}</div><h2>${n ? 'Thanks! We’ve got it.' : 'It’s already on PowHour.'}</h2>
+    ${n ? '<p class="small">A person checks every flyer before it goes up, usually within a day. Then everyone nearby can see it.</p>' : '<p class="small">Someone beat you to this one. Thanks for looking out!</p>'}
+    ${n && al.length ? `<p class="small">We already had ${esc(al.join(', '))}.</p>` : ''}
+    <button class="btn" id="again" type="button">Snap another flyer</button>
+    ${group ? `<a class="linkbtn" style="display:inline-block;margin-top:8px" href="group.html?c=${encodeURIComponent(group)}">Back to ${esc(groupName || 'your group')}</a>` : ''}</div>`;
+  if (n && window.PH) PH.confetti();
+  document.getElementById('again').onclick = () => { sent = null; render(); };
 }
 
 render();
-if (group) rpc('get_group', { p_code: group, p_key: me }).then(g => { if (g && g.name) { groupName = g.name; keep(() => render()); } }, () => {});
+if (group) rpc('get_group', { p_code: group, p_key: me }).then(g => { if (g && g.name) { groupName = g.name; if (!draft && !sent && !document.getElementById('read').textContent.includes('…')) render(); } }, () => {});
 </script>
 </body>
 </html>

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src https://vieoqoczhqbcxpflyjcp.supabase.co wss://vieoqoczhqbcxpflyjcp.supabase.co; img-src 'self' data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; connect-src https://vieoqoczhqbcxpflyjcp.supabase.co https://photon.komoot.io wss://vieoqoczhqbcxpflyjcp.supabase.co; img-src 'self' data: https://vieoqoczhqbcxpflyjcp.supabase.co; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>PowHour HQ</title>
 <link rel="icon" type="image/png" href="img/favicon.png">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
@@ -216,7 +216,7 @@ const PKINDS = { hotel: '🏨', college: '🎓', school: '🏫', government: '�
 const ACT_KINDS = { note: '📝', email: '✉️', call: '📞', meeting: '🤝', visit: '🚶', stage: '➡️' };
 const PRIO = { 1: 'High', 2: 'Normal', 3: 'Low' };
 const NEXT_STATUS = { todo: 'doing', doing: 'done', waiting: 'doing', done: 'todo' };
-const AUTO_KINDS = { claim: 'Business claim', ticket: 'Email', report: 'Reported deal', group_listing: 'Group listing', group_claim: 'Group claim',
+const AUTO_KINDS = { claim: 'Business claim', ticket: 'Email', report: 'Reported deal', group_listing: 'Group listing', group_claim: 'Group claim', flyer: 'Flyer to check',
   group_reported: 'Group reported', group_plan_reported: 'Reported in a plan', group_post_reported: 'Post reported', feedback: 'Feedback', partner: 'Partner', automation: 'Automation', cron: 'DB job' };
 const GROUP_KINDS_FALLBACK = ['outdoors', 'ski', 'hike', 'run', 'bike', 'climb', 'sports', 'social', 'food_drink', 'games', 'books',
   'music', 'arts', 'tech', 'career', 'family', 'volunteer', 'wellness', 'community', 'other'];
@@ -463,6 +463,14 @@ async function loadGroups() {
   S.planReports = await rpc('hq_plan_reports').catch(() => null);
   S.bans = await rpc('hq_posting_bans').catch(() => null);
   S.flyers = Array.isArray(fl) ? fl : [];
+  S.flyerSwitch = await rpc('hq_flyer_switch', {}).catch(() => null);
+  // Flyer photos are private: links that work for an hour.
+  const paths = S.flyers.map(f => f.path).filter(Boolean);
+  if (paths.length) {
+    const { data } = await db.storage.from('flyers').createSignedUrls(paths, 3600).catch(() => ({ data: null }));
+    const byPath = Object.fromEntries((data || []).map(x => [x.path, x.signedUrl]));
+    S.flyers.forEach(f => { f.url = byPath[f.path] || ''; });
+  }
   S.teams = Array.isArray(tm) ? tm : [];
   if (!S.kinds) S.kinds = Array.isArray(k) && k.length ? k : GROUP_KINDS_FALLBACK;
 }
@@ -738,7 +746,7 @@ function taskRow(t, inPartner) {
 }
 function autoRow(t) {
   const k = String(t.kind || '');
-  const goTab = k === 'ticket' ? 'inbox' : k.startsWith('group_') ? 'groups' : k === 'partner' ? 'pipeline' : (k === 'automation' || k === 'cron') ? 'automations' : '';
+  const goTab = k === 'ticket' ? 'inbox' : k.startsWith('group_') || k === 'flyer' ? 'groups' : k === 'partner' ? 'pipeline' : (k === 'automation' || k === 'cron') ? 'automations' : '';
   const action = goTab ? `<button class="ghost sm" data-act="goAuto" data-tab="${goTab}" data-kind="${esc(k)}" data-ref="${esc(t.ref)}">Go to →</button>`
     : k === 'report' && t.ref ? `<a class="ghost sm" href="deal.html?d=${encodeURIComponent(t.ref)}" target="_blank" rel="noopener">Deal ↗</a>` : '';
   return `<div class="task"><div class="autoic">AUTO</div>
@@ -988,65 +996,94 @@ function drawGroups() {
     ${castingSection()}`;
 }
 
-// Flyers sent from the website (flyer.html; scripts/add_flyers.sql in deal-finder-v2):
-// read the photo, fill in the event, and publish it; or reject it, which also
-// takes the photo down.
-const FSTATUS = { pending: 'amber', published: 'green', rejected: 'red' };
+// Flyers sent from the website (flyer.html; scripts/add_flyer_reader.sql in
+// deal-finder-v2): the details are already filled in and the sender has checked
+// them. Compare with the photo, fix what's off, and put each event up or turn
+// it down. The photo is private and goes once every event on it is decided.
+const FSTATUS = { pending: 'amber', published: 'green', rejected: 'red', removed: 'red' };
 const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+const FLAGS = { changed_date: 'The sender changed the date', changed_place: 'The sender changed the place', changed_name: 'The sender changed the name', changed_time: 'The sender changed the time',
+  date_not_on_flyer: 'We couldn’t find the date on the flyer', typed_in: 'Typed by hand, not read from the photo', new_place: 'Place isn’t on PowHour yet', claimed_place: 'This place has an owner on PowHour: they can post their own',
+  flyer_gives_orders: 'The flyer has text aimed at the reader: look closely', drink_deal_left_out: 'The flyer also has a drink special, left out' };
 function flyerSection() {
-  const list = Array.isArray(S.flyers) ? S.flyers : [];
-  const filters = [['pending', 'Waiting'], ['published', 'Published'], ['rejected', 'Rejected'], ['all', 'All']];
+  const list = Array.isArray(S.flyers) ? S.flyers : [], sw = S.flyerSwitch;
+  const filters = [['pending', 'Waiting'], ['published', 'Published'], ['rejected', 'Turned down'], ['all', 'All']];
   return `<h2 style="margin-top:28px">📸 Flyers</h2>
-    <p class="small">Read the flyer and fill in what it says. Only publish what the flyer shows: leave out anything you’d be guessing. Reject photos of people, ads, and anything that isn’t an event.</p>
+    <p class="small">Check each event against the photo, fix anything that’s off, then put it up. Turn down ads, private parties and anything you can’t make out.</p>
+    ${sw ? `<div class="card"><div class="row"><span class="badge ${sw.open ? 'green' : 'red'}">${sw.open ? 'Taking flyers' : 'Paused'}</span><span class="badge ${sw.reading ? 'green' : 'amber'}">${sw.reading ? 'Reading photos' : 'Typing only'}</span>
+      <button class="ghost sm" data-act="fswitch" data-what="open" data-on="${sw.open ? '0' : '1'}">${sw.open ? 'Pause flyers' : 'Take flyers again'}</button>
+      <button class="ghost sm" data-act="fswitch" data-what="reading" data-on="${sw.reading ? '0' : '1'}">${sw.reading ? 'Stop reading photos' : 'Read photos again'}</button></div>
+      <div class="tiny" style="margin-top:6px">This month: ${esc(sw.sent)} photos, $${Number(sw.usd || 0).toFixed(2)} of the $${Number(sw.cap_usd || 0).toFixed(0)} limit for reading them</div></div>` : ''}
     <div class="chips">${filters.map(([k, t]) => `<button class="chip${S.ffilter === k ? ' on' : ''}" data-act="ffilter" data-f="${k}">${t}</button>`).join('')}</div>
     ${list.length ? list.map(flyerCard).join('') : `<div class="card empty"><b>${S.ffilter === 'pending' ? 'No flyers waiting' : 'None here'}</b>Flyers people send from the website show up here.</div>`}`;
 }
+const flyerWhen = e => `${(e.days || []).length ? `Every ${e.days.map(d => DAYS[d]).join(', ')} from ` : ''}${e.day}${e.until && e.until !== e.day ? ` to ${e.until}` : ''}${e.start ? `, ${e.start}${e.end ? `–${e.end}` : ''}` : ''}`;
 function flyerCard(f) {
-  const code = esc(f.code);
-  const img = safeUrl(f.url);
-  const meta = [f.group ? `👥 ${f.group.name}${f.group.area ? ` (${f.group.area})` : ''}` : null, `sent ${ago(f.created_at)}`, f.from_phone_today > 2 ? `${f.from_phone_today} from this phone today` : null].filter(Boolean);
-  const form = f.status !== 'pending' ? '' : `<form data-form="flyer" data-code="${code}" style="margin-top:8px">
-      <div class="grid2"><div><label class="f">Title</label><input name="title" required maxlength="120"></div>
-        <div><label class="f">Venue</label><input name="venue" required maxlength="120" placeholder="As it’s known on the map"></div>
-        <div><label class="f">Date (first one if weekly)</label><input name="date" type="date" required></div>
-        <div><label class="f">Last date (optional)</label><input name="until" type="date"></div>
-        <div><label class="f">Starts</label><input name="start" type="time"></div>
-        <div><label class="f">Ends</label><input name="end" type="time"></div></div>
-      <label class="f">Weekly on (leave empty for a one-off)</label>
-      <div class="chips">${DAYS.map((d, i) => `<label class="chip"><input type="checkbox" name="day" value="${i}"> ${d}</label>`).join('')}</div>
-      <div class="grid2"><div><label class="f">City</label><input name="city" maxlength="80" value="Salt Lake City"></div>
-        <div><label class="f">Address (optional)</label><input name="address" maxlength="160"></div>
-        <div><label class="f">Latitude (if the venue isn’t on the map)</label><input name="lat" inputmode="decimal"></div>
-        <div><label class="f">Longitude</label><input name="lng" inputmode="decimal"></div>
-        <div><label class="f">Price as printed (optional)</label><input name="price" maxlength="80" placeholder="Free"></div>
-        <div><label class="f">Link (optional)</label><input name="link" type="url" maxlength="300" placeholder="https://…"></div></div>
-      <label class="f">Description (optional)</label><textarea name="description" maxlength="1000"></textarea>
-      <label class="f">Tags (optional, comma separated)</label><input name="tags" maxlength="200" placeholder="hobby:games">
-      <div class="acts"><button class="btn sm" type="submit">Publish as an event</button>
-        <input id="fnote-${code}" placeholder="Reason, if rejecting (optional)" maxlength="300" style="flex:1 1 160px">
-        <button class="ghost sm danger" type="button" data-act="freject" data-code="${code}" data-path="${esc(f.path)}">Reject</button></div></form>`;
+  const code = esc(f.code), img = safeUrl(f.url), events = Array.isArray(f.events) ? f.events : [];
+  const meta = [f.group ? `👥 ${f.group.name}${f.group.area ? ` (${f.group.area})` : ''}` : null, `sent ${ago(f.created_at)}`,
+    f.sent_before ? `${f.sent_before} of theirs put up before` : 'first from this phone', f.turned_down_before ? `${f.turned_down_before} turned down before` : null].filter(Boolean);
+  const waiting = events.filter(e => e.status === 'pending').length;
   return `<div class="card">
-    ${img ? `<a href="${esc(img)}" target="_blank" rel="noopener noreferrer"><img src="${esc(img)}" alt="Flyer" loading="lazy" style="width:100%;max-height:520px;object-fit:contain;background:#f1f4f8;border-radius:10px"></a>` : ''}
+    ${img ? `<a href="${esc(img)}" target="_blank" rel="noopener noreferrer"><img src="${esc(img)}" alt="Flyer" loading="lazy" style="width:100%;max-height:520px;object-fit:contain;background:#f1f4f8;border-radius:10px"></a>`
+      : f.status === 'pending' ? '<p class="small"><b>The photo didn’t arrive.</b> Turn this down unless you can check it another way.</p>' : ''}
     <div class="row" style="margin-top:6px"><span class="badge ${FSTATUS[f.status] ?? ''}">${esc(label(f.status || '?'))}</span></div>
     <div class="tiny">${esc(meta.join(' · '))}</div>
-    ${f.note ? `<p class="small pre" style="margin:6px 0">“${esc(String(f.note).slice(0, 600))}”</p>` : ''}
     ${f.contact ? `<div class="small">Contact: ${esc(f.contact)}</div>` : ''}
-    ${f.event ? `<div class="small">Event: ${extLink(f.event, 'link ↗')}</div>` : ''}
-    ${f.review_note ? `<p class="tiny pre" style="margin:4px 0">📝 ${esc(String(f.review_note).slice(0, 300))}</p>` : ''}
-    ${form}</div>`;
+    ${events.map(e => flyerEvent(f, e)).join('')}
+    ${waiting ? `<div class="acts" style="margin-top:10px">${waiting > 1 ? `<button class="ghost sm danger" type="button" data-act="fdrop" data-code="${code}" data-path="${esc(f.path || '')}">Turn all down</button>` : ''}
+      <button class="ghost sm danger" type="button" data-act="fdrop" data-ban="1" data-code="${code}" data-path="${esc(f.path || '')}">Turn down and block sender</button></div>` : ''}</div>`;
+}
+function flyerEvent(f, e) {
+  const id = esc(e.id), flags = (e.flags || []).map(k => FLAGS[k]).filter(Boolean);
+  if (e.status !== 'pending') {
+    return `<div style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px"><span class="badge ${FSTATUS[e.status] ?? ''}">${esc(label(e.status))}</span> <b>${esc(e.title)}</b>
+      <div class="small">${esc([e.venue, e.city].filter(Boolean).join(', '))} · ${esc(flyerWhen(e))}</div>
+      ${e.status === 'published' ? `<div class="acts"><button class="ghost sm danger" type="button" data-act="fdown" data-id="${id}" data-path="${esc(f.path || '')}">Take it down</button><button class="ghost sm danger" type="button" data-act="fdown" data-ban="1" data-id="${id}" data-path="${esc(f.path || '')}">Take down and block sender</button></div>` : ''}</div>`;
+  }
+  const v = (k, t, type = 'text', extra = '') => `<div><label class="f">${t}</label><input name="${k}" type="${type}" value="${esc(e[k] ?? '')}"${extra}></div>`;
+  return `<form data-form="flyer" data-id="${id}" data-path="${esc(f.path || '')}" data-biz="${esc(e.business_id || '')}" data-venue="${esc(e.venue)}" style="border-top:1px solid var(--line);margin-top:10px;padding-top:8px">
+      ${flags.length ? `<ul class="small" style="margin:0 0 8px;padding:8px 10px 8px 26px;background:#fff4e2;border-radius:10px;color:var(--ink)">${flags.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      <div class="grid2">${v('title', 'Name', 'text', ' required maxlength="120"')}
+        ${v('venue', e.business_id ? 'Place (on PowHour)' : 'Place (new)', 'text', ' required maxlength="120"')}
+        ${v('day', 'Day (first one)', 'date', ' required')}${v('until', 'Last day', 'date', ' required')}
+        ${v('start', 'Starts', 'time')}${v('end', 'Ends', 'time')}
+        ${v('price', 'Price', 'text', ' maxlength="60"')}${v('city', 'City', 'text', ' maxlength="80"')}
+        ${v('address', 'Address', 'text', ' maxlength="160"')}</div>
+      <div class="chips">${DAYS.map((d, i) => `<label class="chip"><input type="checkbox" name="day_${i}" value="${i}"${(e.days || []).includes(i) ? ' checked' : ''}> ${d}</label>`).join('')}</div>
+      <label class="f">Details</label><textarea name="about" maxlength="400">${esc(e.about || '')}</textarea>
+      <div class="grid2" data-spot${e.business_id ? ' hidden' : ''}><div><label class="f">Latitude</label><input name="lat" inputmode="decimal"></div><div><label class="f">Longitude</label><input name="lng" inputmode="decimal"></div></div>
+      <div class="acts"><button class="btn sm" type="submit">Put it up</button>
+        ${e.business_id ? '' : '<button class="ghost sm" type="button" data-act="ffind">Find it on the map</button>'}
+        <button class="ghost sm danger" type="button" data-act="fdrop" data-event="${id}" data-code="${esc(f.code)}" data-path="${esc(f.path || '')}">Turn down</button></div>
+      <div class="tiny" data-found></div></form>`;
+}
+// The photo goes as soon as nothing on it waits (a nightly job catches any missed).
+async function flyerPhotoGone(r, path) {
+  if (!r?.photo_done || !path) return;
+  const { error } = await db.storage.from('flyers').remove([path]);
+  if (error) console.warn('flyer photo', error.message);
 }
 async function publishFlyer(f) {
   const v = formData(f);
-  const days = Array.from(f.querySelectorAll('input[name=day]:checked')).map(x => Number(x.value));
-  if ((v.lat === '') !== (v.lng === '')) throw new Error('Give both latitude and longitude, or neither');
-  if (v.link && !safeUrl(v.link)) throw new Error('The link should start with https://');
-  const ev = { title: v.title, venue: v.venue, date: v.date, until: v.until || null, days: days.length ? days : null, start: v.start || null, end: v.end || null,
-    city: v.city || null, address: v.address || null, lat: v.lat === '' ? null : Number(v.lat), lng: v.lng === '' ? null : Number(v.lng),
-    price: v.price || null, link: v.link || null, description: v.description || null,
-    tags: v.tags ? v.tags.split(',').map(t => t.trim().toLowerCase()).filter(Boolean) : null };
-  const r = await rpc('hq_flyer_publish', { p_code: f.dataset.code, p_event: ev });
-  if (r && r.ok === false) throw new Error(r.why || 'Couldn’t publish it');
-  toast('Published'); await loadGroups(); renderGroups(); refreshSoon();
+  const days = Array.from(f.querySelectorAll('input[name^=day_]:checked')).map(x => Number(x.value));
+  if (v.until < v.day) throw new Error('The last day is before the first');
+  const same = f.dataset.biz && v.venue.trim() === f.dataset.venue;
+  if (!same && ((v.lat || '') === '') !== ((v.lng || '') === '')) throw new Error('Give both latitude and longitude, or neither');
+  const r = await rpc('hq_flyer_approve', { p_event: f.dataset.id, p: { title: v.title, venue: v.venue, city: v.city || null, address: v.address || null, day: v.day, until: v.until, days, start: v.start || null, end: v.end || null,
+    price: v.price || null, about: v.about || null, business_id: same ? f.dataset.biz : null, lat: same || !v.lat ? null : Number(v.lat), lng: same || !v.lng ? null : Number(v.lng) } });
+  if (r && r.ok === false) { f.querySelector('[data-spot]').hidden = false; throw new Error(r.why || 'Couldn’t put it up'); }
+  await flyerPhotoGone(r, f.dataset.path);
+  toast('It’s on PowHour'); await loadGroups(); renderGroups(); refreshSoon();
+}
+// A new place's spot on the map, from OpenStreetMap (the app's address search uses it too).
+async function findFlyerSpot(f) {
+  const v = formData(f), q = [v.venue, v.address, v.city, 'Utah'].filter(Boolean).join(', ');
+  const look = async t => (await (await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(t)}&limit=1&lang=en&bbox=-114.06,36.99,-109.04,42.01`)).json())?.features?.[0];
+  const hit = (await look(q)) || (v.address ? await look([v.address, v.city, 'Utah'].filter(Boolean).join(', ')) : null);
+  if (!hit) throw new Error('Couldn’t find it. Check the address, or type the latitude and longitude.');
+  const [lng, lat] = hit.geometry.coordinates, p = hit.properties || {};
+  f.elements.lat.value = lat.toFixed(6); f.elements.lng.value = lng.toFixed(6);
+  f.querySelector('[data-found]').innerHTML = `Found: ${esc([p.name, [p.housenumber, p.street].filter(Boolean).join(' '), p.city].filter(Boolean).join(', '))}. ${extLink(`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=18/${lat}/${lng}`, 'Check it ↗')}`;
 }
 
 // Notes and photos people reported in plans, and reported events
@@ -1371,15 +1408,25 @@ const ACTIONS = {
     });
   },
   ffilter: (d, b) => run(b, async () => { S.ffilter = d.f; await loadGroups(); renderGroups(); }),
-  freject: (d, b) => {
-    if (!confirm('Reject this flyer? Its photo is deleted.')) return;
+  fdrop: (d, b) => {
+    if (d.ban && !confirm('Turn this flyer down, take down anything else this person got listed, and stop them posting anywhere in PowHour? You can unblock them below.')) return;
     run(b, async () => {
-      await rpc('hq_flyer_reject', { p_code: d.code, p_note: $('fnote-' + d.code)?.value.trim() || null });
-      const { error } = await db.storage.from('flyers').remove([d.path]);
-      toast(error ? 'Rejected (the photo couldn’t be deleted: try again later)' : 'Rejected and deleted');
+      const r = await rpc('hq_flyer_drop', { p_code: d.code, p_event: d.event || null, p_ban: !!d.ban });
+      await flyerPhotoGone(r, d.path);
+      toast(d.ban ? `Turned down and blocked${r?.removed ? `; ${r.removed} taken down` : ''}` : 'Turned down');
       await loadGroups(); renderGroups(); refreshSoon();
     });
   },
+  fdown: (d, b) => {
+    if (!confirm(d.ban ? 'Take down everything this person got listed, and stop them posting anywhere in PowHour?' : 'Take this off PowHour?')) return;
+    run(b, async () => {
+      const r = await rpc('hq_flyer_takedown', { p_event: d.id, p_ban: !!d.ban });
+      toast(`${r?.removed ?? 1} taken down${d.ban ? ', sender blocked' : ''}`);
+      await loadGroups(); renderGroups(); refreshSoon();
+    });
+  },
+  ffind: (d, b) => run(b, () => findFlyerSpot(b.closest('form'))),
+  fswitch: (d, b) => run(b, async () => { S.flyerSwitch = await rpc('hq_flyer_switch', { [d.what === 'open' ? 'p_open' : 'p_reading']: d.on === '1' }); renderGroups(); }),
   prreview: (d, b) => {
     const ask = { note: 'Remove this note for everyone?', photo: 'Remove this photo for everyone and delete the file?', event: 'Take this event off the public list? People with its link can still open it.' }[d.kind];
     if (d.action === 'remove' && !confirm(ask)) return;
