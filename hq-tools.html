@@ -280,7 +280,8 @@
       <div class="card">
         <p class="deal-sub" style="margin-bottom:12px">
           Owners we couldn't confirm automatically (Gmail and no code yet, or a chain's shared website) wait here.
-          Verify before approving: call the business's <strong>listed</strong> phone number and ask for the person named,
+          Verify before approving: call the business's <strong>listed</strong> phone number and ask for the person named
+          (never the number typed in the claim: anyone can type their own),
           or check the claimant's email against the business's website or social pages.
           After approving, send the approval email (opens your mail app, pre-filled).
         </p>
@@ -805,7 +806,7 @@ async function loadBizClaims() {
         <div class="deal-name">${esc(c.business_name)}${c.already_claimed ? ' <span class="badge badge-off">already claimed</span>' : ''}</div>
         <div class="deal-sub">${esc(c.address)}</div>
         <div class="deal-sub">Listed phone: <strong>${esc(c.listed_phone || '—')}</strong> · Website: ${/^https?:\/\//i.test(c.website || '') ? `<a href="${esc(c.website)}" rel="noopener noreferrer" target="_blank" style="color:#c93f2a">${esc(c.website)}</a>` : esc(c.website || '—')}</div>
-        <div class="deal-sub" style="margin-top:6px">Claimant: <strong>${esc(c.contact_name)}</strong>${c.contact_role ? ' (' + esc(c.contact_role) + ')' : ''} · ${esc(c.claimant_email)}${c.contact_phone ? ' · ' + esc(c.contact_phone) : ''}</div>
+        <div class="deal-sub" style="margin-top:6px">Claimant: <strong>${esc(c.contact_name)}</strong>${c.contact_role ? ' (' + esc(c.contact_role) + ')' : ''} · ${esc(c.claimant_email)}${c.contact_phone ? ` · ${esc(c.contact_phone)} <span style="color:#7f8da0">(their own number, not proof)</span>` : ''}</div>
         ${c.message ? `<div class="deal-sub">"${esc(c.message)}"</div>` : ''}
         <div class="deal-sub">Submitted ${new Date(c.created_at).toLocaleString()}</div>
         <div class="deal-sub" style="margin-top:8px"><strong>${RISK_BADGE[c.ai_risk || c.risk_level] || 'Not scored yet'}</strong>${c.ai_risk && c.risk_level && c.ai_risk !== c.risk_level ? ` <span style="color:#7f8da0">(rules: ${esc(c.risk_level)})</span>` : ''}</div>

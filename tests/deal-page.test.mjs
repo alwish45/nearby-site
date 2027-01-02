@@ -114,4 +114,7 @@ test('a listing PowHour made says so, and that it is not affiliated with the pla
   r = await open([d]);
   assert.doesNotMatch(r.text, /isn’t affiliated/);
   assert.match(r.text, /want it removed\? Tell us/);
+  assert.match(r.text, /✓ Managed by the business/);
+  d.businesses.claimed = false;
+  assert.doesNotMatch((await open([d])).text, /Managed by the business/);
 });

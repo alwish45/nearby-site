@@ -214,7 +214,7 @@ const step = {
         <label for="c-name">Your name</label><input id="c-name" name="name" autocomplete="name" maxlength="80" required value="${esc(who.name || '')}">
         <label for="c-role">Your role <small>(optional)</small></label><input id="c-role" name="role" maxlength="60" placeholder="e.g. owner, manager" value="${esc(who.role || '')}">
         <label for="c-email">Your email</label><input id="c-email" name="email" type="email" autocomplete="email" autocapitalize="none" maxlength="200" required placeholder="you@${esc(site || 'yourbusiness.com')}" value="${esc(who.email || '')}">
-        <label for="c-phone">Best phone to reach you <small>(optional)</small></label><input id="c-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="${esc(who.phone || '')}">
+        <label for="c-phone">Your own phone <small>(optional), if we need to reach you</small></label><input id="c-phone" name="phone" type="tel" autocomplete="tel" maxlength="30" value="${esc(who.phone || '')}">
         <button class="cta" type="submit">Email me a code</button>
       </form>
       <p class="muted" style="margin:12px 0 0;font-size:15px">By continuing you agree to our <a href="business-terms.html">business terms</a> and <a href="privacy.html">privacy policy</a>.</p>`);
@@ -266,7 +266,7 @@ const step = {
         <form id="f-web"><button class="cta alt" type="submit" style="border:1.5px solid #c9d4e0">Check ${esc(site)}</button></form></section>` : '';
     draw(`<h2>${site ? 'Almost there: show us it’s yours' : 'Got it. We’ll check it’s you'}</h2>
       <p class="muted" style="margin:0">${site ? 'Your claim is saved. Do either of these to be approved now.' : 'Your claim is saved.'}</p>${work}${web}
-      <section style="margin-top:22px"><h3>📞 ${site ? 'Or wait for us' : 'What happens next'}</h3><p class="muted" style="margin:0">${biz.hasPhone || (who.phone || '') ? `We’ll call ${biz.hasPhone ? 'the number listed for your business' : 'the number you gave us'}, usually within one business day, and email <b>${esc(who.email)}</b>.`
+      <section style="margin-top:22px"><h3>📞 ${site ? 'Or wait for us' : 'What happens next'}</h3><p class="muted" style="margin:0">${biz.hasPhone ? `We’ll call the number listed for your business, usually within one business day, and email <b>${esc(who.email)}</b>.`
         : `We don’t have a phone number for this business. <a href="${esc(document.getElementById('mail').href)}">Email us</a> how we can confirm it’s you, and we’ll reply to <b>${esc(who.email)}</b>.`}</p></section>`);
     onSend('#f-work', async (f, err) => {
       // A whole address typed in the box is fine too.

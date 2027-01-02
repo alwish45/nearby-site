@@ -149,6 +149,7 @@ async function load() {
     ${d.image_url ? `<img class="photo" src="${esc(d.image_url)}" alt="">` : ''}
     <h1>${esc(d.title)}</h1>
     ${b.name ? `<p class="place">${esc(b.name)}</p>` : ''}
+    ${b.name && b.claimed ? '<p class="sub" id="managed" style="margin-top:2px;font-weight:700">✓ Managed by the business</p>' : ''}
     ${where ? `<p class="sub" style="font-size:17px">${esc(where)}</p>
     <div class="actions" style="margin:10px 0 16px"><a class="ghost" href="${maps}" target="_blank" rel="noopener">📍 Open in Google Maps</a></div>` : ''}
     ${over ? '<p class="when" style="background:#7f1d1d">This one has ended</p>' : whenText(d) ? `<p class="when">${esc(whenText(d))}</p>` : ''}

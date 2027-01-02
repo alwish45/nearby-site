@@ -62,6 +62,7 @@ test('claim: a chain’s address is proven, but a person still looks', async () 
 test('claim: no website of their own means no code offers, and no phone means no promised call', async () => {
   for (const website of [null, 'https://facebook.com/joesbar', 'https://joesbar.square.site']) {
     const p = await open({ businesses: () => [{ website, phone: null }] });
+    await p.page.waitForSelector('#f-start'); await p.page.fill('#c-phone', '801-555-0199'); // their own number is never the one we call
     await signIn(p);
     await waitText(p, 'We’ll check it’s you');
     assert.equal(await p.page.locator('#f-work, #f-web').count(), 0);
