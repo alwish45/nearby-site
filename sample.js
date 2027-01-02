@@ -1,6 +1,7 @@
 // Preview only: answers the pages from made-up data instead of PowHour's
 // database. Kept in window.name, so it lasts from one page to the next here.
 (() => {
+  if (/vote\.html/.test(location.href) && !/^\?p=/.test(location.search)) history.replaceState(null, '', '?p=sample123');
   const clone = x => JSON.parse(JSON.stringify(x));
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/Denver' })), sat = new Date(now); sat.setDate(now.getDate() + (now.getDay() === 6 ? 7 : 6 - now.getDay()));
